@@ -1,6 +1,6 @@
-# avd-ops (pending rewrite as of 12/29/2026)
+# avd-ops
 
-The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the overview, one page for each of the nine sibling public repos centered on any-estate measurement (`avd-current-state`, `avd-assess`), empirical benchmarking (`avd-benchmark`), remediation (`avd-remediate`, `avd-linecheck`), estate memory (`avd-second-brain`), and governed automation (`avd-swarm`), alongside maintenance-mode deployer overlays (`avd-landing-zone`) and the retired HCL reference (`avd-hcl`). Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
+The front door for the three active `avd-ops` repositories published at **<https://avd-ops.dev/>**: `avd-ops` (front-door site, KB, blog, and edge router), [`avd-inspect`](https://github.com/avd-ops/avd-inspect) (physically isolated read-only collector, validator, and `/interrogate/` portal), and [`avd-toolkit`](https://github.com/avd-ops/avd-toolkit) (`standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/`), alongside archived read-only reference stubs and `avd-archive`. Each repo stays the source of truth for itself; avd-ops explains how they fit together and links to them ([decision 0002](docs/knowledge/decisions/0002-avd-ops-is-the-front-door.md), [decision 0053](docs/knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0084](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 <!-- generated:disclaimer begin -->
 > [!WARNING]
@@ -14,19 +14,21 @@ The front door for the AVD repos, published at **<https://avd-ops.dev/>**: the o
 
 ## The family
 
-Ten public repos across five architectural layers (nine sibling repos below plus `avd-ops` as the front door), each the source of truth for itself ([docs/knowledge/repos/](docs/knowledge/repos/README.md)):
+Three active public repos (`avd-ops`, `avd-inspect`, `avd-toolkit`) plus archived read-only stubs and `avd-archive`, each the source of truth for itself ([docs/knowledge/repos/](docs/knowledge/repos/README.md)):
 
 <!-- generated:family begin -->
 | Layer | Repo | Role | Docs |
 |---|---|---|---|
-| Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Discovery collector, validator, and standalone /interrogate/ portal (Assess & Status folded into AVD Workbench) | [page](docs/knowledge/repos/avd-current-state.md) |
-| Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Standards, methods, and shared contracts (zero Azure calls; published as the Standards library) | [page](docs/knowledge/repos/avd-assess.md) |
-| Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Active Tier 1 benchmark harness and interactive explorer | [page](docs/knowledge/repos/avd-benchmark.md) |
-| Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-swarm/remediate/ (ADR 0056) | [page](docs/knowledge/repos/avd-remediate.md) |
+| Assess | [avd-inspect](https://github.com/avd-ops/avd-inspect#readme) | Standalone read-only PowerShell collector, validator, and /interrogate/ portal (replaces avd-current-state, ADR 0084) | [page](docs/knowledge/repos/avd-inspect.md) |
+| Assess | [avd-current-state](https://github.com/avd-ops/avd-current-state#readme) | Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084) | [page](docs/knowledge/repos/avd-current-state.md) |
+| Assess | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084) | [page](docs/knowledge/repos/avd-assess.md) |
+| Assess | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Archived read-only stub; benchmark harness, sandbox runner, and explorer moved to avd-ops/avd-toolkit (benchmark/, ADR 0084) | [page](docs/knowledge/repos/avd-benchmark.md) |
+| Operate | [avd-remediate](https://github.com/avd-ops/avd-remediate#readme) | Archived read-only; troubleshooting portal, C24 probes, and playbooks folded into avd-toolkit (workbench/remediate/, ADR 0056 & ADR 0084) | [page](docs/knowledge/repos/avd-remediate.md) |
 | Operate | [avd-linecheck](https://github.com/avd-ops/avd-linecheck#readme) | Archived read-only; browser network check folded into avd-ops (live at https://avd-ops.app/linecheck/, ADR 0056) | [page](docs/knowledge/repos/avd-linecheck.md) |
-| Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | On top: Desktop DevOps agents across AVD, Windows 365 and Intune | [page](docs/knowledge/repos/avd-swarm.md) |
+| Intelligence | [avd-toolkit](https://github.com/avd-ops/avd-toolkit#readme) | Unified toolkit monorepo: standards/, deploy/, benchmark/, workbench/, and portals/ (ADR 0084) | [page](docs/knowledge/repos/avd-toolkit.md) |
+| Intelligence | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Archived read-only stub; governed Desktop DevOps agents and AVD Workbench moved to avd-ops/avd-toolkit (workbench/, ADR 0084) | [page](docs/knowledge/repos/avd-swarm.md) |
 | Intelligence | [avd-second-brain](https://github.com/avd-ops/avd-second-brain#readme) | Archived read-only; operational KB and runtime engine folded into avd-ops (docs/knowledge/ and brain/, ADR 0056) | [page](docs/knowledge/repos/avd-second-brain.md) |
-| Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and non-Azure planes/ overlays via contracts (hosted browser UI at /workbench/deploy/) | [page](docs/knowledge/repos/avd-landing-zone.md) |
+| Build (maintenance) | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084) | [page](docs/knowledge/repos/avd-landing-zone.md) |
 | Build (maintenance) | [avd-hcl](https://github.com/avd-ops/avd-hcl#readme) | Retired read-only HCL IaC reference (no OpenTofu port; adopt Azure/FederalAVD or upstream AVM) | [page](docs/knowledge/repos/avd-hcl.md) |
 <!-- generated:family end -->
 

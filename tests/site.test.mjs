@@ -105,8 +105,8 @@ test('every page opens in the one shell: same side list, switcher, notice and cr
     const h = read(f);
     assert.equal(nav(h), first, `${f}: a different side list`);
     const expectedSwitcher = f.startsWith('site/blog/')
-      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/interrogate\/">Interrogate<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><\/nav>/
-      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/interrogate\/">Interrogate<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><\/nav>/;
+      ? /<nav class="switcher"[^>]*><a href="[^"]*index\.html">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/interrogate\/">Interrogate<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html" aria-current="true">Blog<\/a><\/nav>/
+      : /<nav class="switcher"[^>]*><a href="[^"]*index\.html" aria-current="true">Docs<\/a><a href="https:\/\/workbench\.avd-ops\.app\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/interrogate\/">Interrogate<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="[^"]*blog\/index\.html">Blog<\/a><\/nav>/;
     assert.match(h, expectedSwitcher, `${f}: switcher`);
     assert.equal((h.match(/aria-current="page"/g) || []).length <= 1, true, `${f}: more than one current page`);
     assert.match((h.match(/<header class="bar">[\s\S]*?<\/header>/) || [''])[0], /<details class="notice">/, `${f}: the notice sits in the brand bar`);
@@ -355,14 +355,14 @@ test('the credits page is built from credits.json and up to date (scripts/site/b
   assert.match(read('site/index.html'), /href="credits\.html#help-us"/, 'Contribute links the credits page');
 });
 
-test('the security page renders avd-assess\'s security review map at its pin, and nothing of its own (scripts/site/build-security.mjs)', () => {
+test('the security page renders avd-toolkit standards security review map at its pin, and nothing of its own (scripts/site/build-security.mjs)', () => {
   execFileSync(process.execPath, [join(root, 'scripts/site/build-security.mjs'), '--check'], { stdio: 'pipe' });
-  // The map lives in avd-assess; this copy must be the file at the locked commit, byte for byte.
+  // The map lives in avd-toolkit/standards; this copy must be the file at the locked commit, byte for byte.
   const lock = JSON.parse(read('site/data/security-review.lock.json'));
   assert.match(lock.commit, /^[0-9a-f]{40}$/, 'lock pins a full commit');
-  assert.match(lock.source, /^https:\/\/github\.com\/[\w-]+\/avd-assess$/, 'lock names avd-assess');
+  assert.match(lock.source, /^https:\/\/github\.com\/[\w-]+\/avd-toolkit$/, 'lock names avd-toolkit');
   const hash = createHash('sha256').update(readFileSync(join(root, 'site/data/security-review.json'))).digest('hex');
-  assert.equal(hash, lock.sha256, 'site/data/security-review.json matches the lock; copy it from avd-assess, never edit it');
+  assert.equal(hash, lock.sha256, 'site/data/security-review.json matches the lock; copy it from avd-toolkit, never edit it');
   const map = JSON.parse(read('site/data/security-review.json'));
   assert.equal(map.schema, 'avd-assess-security-review/v1');
   const html = read('site/security.html');
@@ -377,8 +377,8 @@ test('the security page renders avd-assess\'s security review map at its pin, an
   for (const g of map.gaps) if (g.issue) assert.match(g.issue, /^https:\/\/github\.com\/avd-ops\/[a-z0-9-]+\/issues\/\d+$/, `${g.id}: issue link`);
   for (const o of map.operator) assert.ok(html.includes(`id="o-${o.id}"`), `operator item ${o.id} rendered`);
   for (const q of map.checklist) assert.ok(html.includes(`id="q-${q.id}"`), `question ${q.id} rendered`);
-  // avd-assess's own files are linked at the locked commit, never at a branch.
-  assert.ok(!/github\.com\/avd-ops\/avd-assess\/(blob|tree)\/main\//.test(html), 'no unpinned avd-assess link');
+  // avd-toolkit standards files are linked at the locked commit, never at a branch.
+  assert.ok(!/github\.com\/avd-ops\/avd-toolkit\/(blob|tree)\/main\//.test(html), 'no unpinned avd-toolkit link');
   assert.match(read('.github/dependabot.yml'), /package-ecosystem:\s*"github-actions"/);
   const sbom = JSON.parse(read('sbom.spdx.json'));
   assert.equal(sbom.spdxVersion, 'SPDX-2.3');
@@ -388,10 +388,10 @@ test('the security page renders avd-assess\'s security review map at its pin, an
 test('the threat register matrix on site/security.html is SHA-256 locked and fails closed on unsafe evidence URLs', () => {
   const threatLock = JSON.parse(read('site/data/threat-register.lock.json'));
   assert.match(threatLock.commit, /^[0-9a-f]{40}$/, 'threat-register lock pins a full 40-char commit');
-  assert.match(threatLock.source, /^https:\/\/github\.com\/[\w-]+\/avd-assess$/, 'threat-register lock names avd-assess');
-  assert.equal(threatLock.path, 'threat-register.json', 'threat-register lock path');
+  assert.match(threatLock.source, /^https:\/\/github\.com\/[\w-]+\/avd-toolkit$/, 'threat-register lock names avd-toolkit');
+  assert.equal(threatLock.path, 'standards/threat-register.json', 'threat-register lock path');
   const threatHash = createHash('sha256').update(readFileSync(join(root, 'site/data/threat-register.json'))).digest('hex');
-  assert.equal(threatHash, threatLock.sha256, 'site/data/threat-register.json matches the lock; copy it from avd-assess, never edit it');
+  assert.equal(threatHash, threatLock.sha256, 'site/data/threat-register.json matches the lock; copy it from avd-toolkit, never edit it');
 
   const reg = JSON.parse(read('site/data/threat-register.json'));
   assert.equal(reg.schema, 'avd-threat-register/v1');
@@ -402,8 +402,8 @@ test('the threat register matrix on site/security.html is SHA-256 locked and fai
   assert.ok(html.includes(reg.version), 'c38Version rendered');
   assert.ok(html.includes(threatLock.sha256), 'c38Sha256 rendered');
   assert.ok(html.includes(reg.updated), 'updated date rendered');
-  assert.ok(html.includes(`${threatLock.source}/blob/${threatLock.commit}/threat-register.json`), 'pinned commit link rendered');
-  assert.ok(!/github\.com\/avd-ops\/avd-assess\/(blob|tree)\/main\//.test(html), 'no unpinned avd-assess link');
+  assert.ok(html.includes(`${threatLock.source}/blob/${threatLock.commit}/${threatLock.path}`), 'pinned commit link rendered');
+  assert.ok(!/github\.com\/avd-ops\/avd-toolkit\/(blob|tree)\/main\//.test(html), 'no unpinned avd-toolkit link');
   assert.doesNotMatch(html, /<pre\b/i, 'security.html has no <pre> blocks');
 
   for (const t of reg.threats) {
@@ -541,6 +541,33 @@ test('the architecture page renders logical, network, traffic and Bicep DAG diag
       assert.ok(html.includes(`href="${rel}"`), `architecture.html links ${rel}`);
       assert.ok(existsSync(join(root, 'site', rel)), `site/${rel} exists`);
     }
+  }
+});
+
+test('retiring repo blob/<sha> archival URLs only appear in allowlisted historical/pinned locations', () => {
+  const retiringBlobRe = /https:\/\/github\.com\/avd-ops\/avd-(?:current-state|assess|benchmark|swarm|landing-zone)\/blob\/[0-9a-f]{40}\//i;
+  const allowlistedPrefixes = [
+    'docs/blog/',
+    'docs/research/',
+    'docs/thesis/',
+    'brain/',
+    'migration-factory/contracts/pinned/',
+    'site/blog/',
+    'site/linecheck/packs/',
+    'site/data/',
+    'site/standards/',
+  ];
+  const allowlistedExact = new Set(['site/security.html']);
+  const files = execFileSync('git', ['-C', root, 'ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
+    .split(/\r?\n/)
+    .filter(Boolean);
+  for (const rawPath of files) {
+    const f = rawPath.replace(/\\/g, '/');
+    if (allowlistedExact.has(f) || allowlistedPrefixes.some((p) => f.startsWith(p))) continue;
+    if (!existsSync(join(root, f)) || statSync(join(root, f)).isDirectory()) continue;
+    const text = readFileSync(join(root, f), 'utf8');
+    if (text.includes('\u0000')) continue;
+    assert.doesNotMatch(text, retiringBlobRe, `${f}: retiring repo blob/<sha> URL outside archival allowlist`);
   }
 });
 

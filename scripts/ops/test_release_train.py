@@ -295,6 +295,58 @@ class ReleaseTrainTests(unittest.TestCase):
             written = json.loads(manifest_file.read_text(encoding="utf-8"))
             self.assertEqual([r["name"] for r in written["repos"]], ["avd-assess", "avd-landing-zone"])
 
+    def test_toolkit_component_tags_extracted_and_persisted(self):
+        tags = release_train.extract_component_tags(
+            [
+                {"tag_name": "deploy/v1.2.1-legacy-bicep", "draft": False},
+                {"tag_name": "standards/v4.3.1", "draft": False},
+                {"tag_name": "standards/v4.3.0", "draft": False},
+                {"tag_name": "benchmark/v0.2.0", "draft": True},
+                {"tag_name": "benchmark/v0.1.0", "draft": False},
+            ]
+        )
+        self.assertEqual(
+            tags,
+            {
+                "standards": "standards/v4.3.1",
+                "deploy": "deploy/v1.2.1-legacy-bicep",
+                "benchmark": "benchmark/v0.1.0",
+                "workbench": None,
+            },
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            repos_file = tmp_dir / "repos.json"
+            manifest_file = tmp_dir / "platform-release.json"
+            repos_file.write_text(
+                json.dumps({"repos": [{"name": "avd-toolkit", "repo": "avd-ops/avd-toolkit", "layer": "intelligence", "maturity": "proven"}]}),
+                encoding="utf-8",
+            )
+            fake_result = {
+                "name": "avd-toolkit",
+                "repo": "avd-ops/avd-toolkit",
+                "layer": "intelligence",
+                "maturity": "proven",
+                "lifecycle": "active",
+                "branch": "main",
+                "tag": None,
+                "publishedAt": None,
+                "releaseUrl": None,
+                "aheadBy": None,
+                "suggestedTag": "v0.1.0",
+                "hasChangelog": True,
+                "hasReleaseWorkflow": True,
+                "components": tags,
+            }
+            with mock.patch.object(release_train, "inspect_repo", return_value=fake_result):
+                rc = release_train.main(
+                    ["--repos-file", str(repos_file), "--manifest", str(manifest_file), "--force", "--write-manifest"]
+                )
+            self.assertEqual(rc, 0)
+            written = json.loads(manifest_file.read_text(encoding="utf-8"))
+            self.assertEqual(written["repos"][0]["components"]["standards"], "standards/v4.3.1")
+            self.assertIsNone(written["repos"][0]["components"]["workbench"])
+
 
 if __name__ == "__main__":
     unittest.main()

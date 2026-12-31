@@ -48,8 +48,9 @@ test('webmcp.js /linecheck/ uses active repo avd-ops and matches PORTAL_ROUTES',
   assert.doesNotMatch(JSON.stringify(portalsOut), /avd-linecheck/);
 
   for (const route of PORTAL_ROUTES) {
-    const portal = byUrl.get(`https://avd-ops.app${route.prefix}/`);
-    assert.ok(portal, `webmcp.js missing portal ${route.prefix}/`);
+    const expectedUrl = route.origin ? `${route.origin}/` : `https://avd-ops.app${route.prefix}/`;
+    const portal = byUrl.get(expectedUrl);
+    assert.ok(portal, `webmcp.js missing portal ${expectedUrl}`);
     assert.equal(portal.title, route.title);
     assert.equal(portal.repo, `https://github.com/avd-ops/${route.repo}`);
   }

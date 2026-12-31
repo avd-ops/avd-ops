@@ -18,16 +18,16 @@
 # --- The family: sibling knowledge bases ----------------------------------------
 
 [[source]]
-name = "avd-second-brain: knowledge base"
+name = "avd-ops: knowledge base"
 kind = "github_commits"
-repo = "avd-ops/avd-second-brain"
+repo = "avd-ops/avd-ops"
 path = "docs/knowledge"
-kb_page = "repos/avd-second-brain.md"
+kb_page = "repos/avd-toolkit.md"
 
 [[source]]
-name = "avd-second-brain: decisions"
+name = "avd-ops: decisions"
 kind = "github_commits"
-repo = "avd-ops/avd-second-brain"
+repo = "avd-ops/avd-ops"
 path = "docs/knowledge/decisions"
 kb_page = "concepts/README.md"
 

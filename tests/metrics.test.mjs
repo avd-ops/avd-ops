@@ -7,6 +7,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { computeRepoScore, computeBadges, summarizeMetrics } from '../scripts/site/fetch-metrics.mjs';
+import { filterActiveRepos, parseNextLink } from '../scripts/site/fetch-releases.mjs';
 import { buildMetricsHtml } from '../scripts/site/build-metrics.mjs';
 import {
   GITHUB_REPOS_URL,
@@ -51,8 +52,10 @@ test('summarizeMetrics ranks repos and aggregates layers', () => {
   assert.equal(summary.layers[0].layer, 'assess');
 });
 
-test('buildMetricsHtml renders scoreboard, podium, layers, and all repos', () => {
+test('buildMetricsHtml renders scoreboard, podium, layers, and all active repos', () => {
   const reposDoc = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
+  const lifecycleDoc = JSON.parse(readFileSync(join(root, 'lifecycle.json'), 'utf8'));
+  const activeRepos = filterActiveRepos(reposDoc.repos, lifecycleDoc);
   const metricsDoc = JSON.parse(readFileSync(join(root, 'site/data/metrics.json'), 'utf8'));
   const html = buildMetricsHtml(metricsDoc);
 
@@ -62,13 +65,37 @@ test('buildMetricsHtml renders scoreboard, podium, layers, and all repos', () =>
   assert.match(html, /data-metrics-layers/);
   assert.match(html, /data-metrics-filters/);
   assert.match(html, /Top 3 repositories/);
-  for (const r of reposDoc.repos) {
+  for (const r of activeRepos) {
     assert.ok(html.includes(r.name), `metrics.html includes ${r.name}`);
   }
   assert.match(html, /<script type="module" src="assets\/metrics\.js"><\/script>/);
   assert.match(html, /id="metrics-refresh"/);
   assert.match(html, /id="metrics-status" aria-live="polite"/);
   assert.match(html, /api\.github\.com/);
+});
+
+test('filterActiveRepos and parseNextLink filter archived/parked repos and paginate Link headers', () => {
+  const filtered = filterActiveRepos(
+    [
+      { name: 'avd-inspect', maturity: 'proven' },
+      { name: 'avd-toolkit', maturity: 'proven' },
+      { name: 'avd-assess', maturity: 'parked' },
+      { name: 'avd-old', maturity: 'pre-beta' },
+    ],
+    {
+      repos: [
+        { name: 'avd-inspect', lifecycle: 'active' },
+        { name: 'avd-toolkit', lifecycle: 'active' },
+        { name: 'avd-old', lifecycle: 'archived' },
+      ],
+    },
+  );
+  assert.deepEqual(filtered.map((r) => r.name), ['avd-inspect', 'avd-toolkit']);
+  assert.equal(
+    parseNextLink('<https://api.github.com/repos/avd-ops/avd-toolkit/releases?page=2>; rel="next", <https://api.github.com/repos/avd-ops/avd-toolkit/releases?page=5>; rel="last"'),
+    'https://api.github.com/repos/avd-ops/avd-toolkit/releases?page=2',
+  );
+  assert.equal(parseNextLink('<https://api.github.com/repos/avd-ops/avd-toolkit/releases?page=1>; rel="prev"'), null);
 });
 
 test('metrics-core loadSnapshot makes zero external fetch calls and uses cache no-cache', async () => {

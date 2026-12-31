@@ -25,22 +25,32 @@ from typing import Any
 
 REST_URL = "https://api.github.com"
 SEMVER_RE = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+COMPONENT_TAG_RE = re.compile(r"^([a-z0-9-]+/)v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 PLATFORM_TAG_RE = re.compile(r"^platform-v(20\d{2})\.(0[1-9]|1[0-2])\.(0|[1-9]\d*)$")
 BREAKING_SUBJECT_RE = re.compile(r"^[a-z]+(\([^)]+\))?!:")
 FEAT_SUBJECT_RE = re.compile(r"^(feat|obs|evidence|refs?)(\([^)]+\))?:")
 BAD_CONCLUSIONS = {"failure", "cancelled", "timed_out", "action_required", "stale"}
+TOOLKIT_COMPONENTS = ("standards", "deploy", "benchmark", "workbench")
 MAKEFILE_MAP = {
+    "avd-toolkit:deploy": "LZ_REF",
+    "avd-inspect": "CS_REF",
+    "avd-toolkit:standards": "ASSESS_REF",
     "avd-landing-zone": "LZ_REF",
     "avd-current-state": "CS_REF",
     "avd-assess": "ASSESS_REF",
 }
 
 
-def parse_semver(tag: str | None) -> tuple[int, int, int] | None:
-    """Parse strict vMAJOR.MINOR.PATCH tag into a 3-tuple, else None."""
+def parse_semver(tag: str | None, prefix: str = "") -> tuple[int, int, int] | None:
+    """Parse strict [prefix]vMAJOR.MINOR.PATCH tag into a 3-tuple, else None."""
     if not tag:
         return None
-    m = SEMVER_RE.match(tag.strip())
+    clean = tag.strip()
+    if prefix:
+        if not clean.startswith(prefix):
+            return None
+        clean = clean[len(prefix) :]
+    m = SEMVER_RE.match(clean)
     if not m:
         return None
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
@@ -66,33 +76,36 @@ def compute_next_tag(
     messages: list[str],
     bump: str = "auto",
     version_override: str = "",
+    tag_prefix: str = "",
 ) -> str:
-    """Compute and validate the next SemVer tag."""
+    """Compute and validate the next [tag_prefix]vMAJOR.MINOR.PATCH SemVer tag."""
     if version_override:
         override = version_override.strip()
-        override_v = parse_semver(override)
+        override_v = parse_semver(override, prefix=tag_prefix)
         if override_v is None:
-            raise ValueError(f"Invalid version override '{override}': expected vMAJOR.MINOR.PATCH")
+            raise ValueError(
+                f"Invalid version override '{override}': expected {tag_prefix}vMAJOR.MINOR.PATCH"
+            )
         if latest_tag:
-            latest_v = parse_semver(latest_tag)
+            latest_v = parse_semver(latest_tag, prefix=tag_prefix)
             if latest_v is not None and override_v <= latest_v:
                 raise ValueError(
                     f"Version override '{override}' must be greater than latest tag '{latest_tag}'"
                 )
         return override
 
-    latest_v = parse_semver(latest_tag)
+    latest_v = parse_semver(latest_tag, prefix=tag_prefix)
     if latest_v is None:
-        return "v0.1.0"
+        return f"{tag_prefix}v0.1.0"
 
     effective_bump = detect_bump_from_commits(messages) if bump == "auto" else bump
     major, minor, patch = latest_v
     if effective_bump == "major":
-        return f"v{major + 1}.0.0"
+        return f"{tag_prefix}v{major + 1}.0.0"
     if effective_bump == "minor":
-        return f"v{major}.{minor + 1}.0"
+        return f"{tag_prefix}v{major}.{minor + 1}.0"
     if effective_bump == "patch":
-        return f"v{major}.{minor}.{patch + 1}"
+        return f"{tag_prefix}v{major}.{minor}.{patch + 1}"
     raise ValueError(f"Unsupported bump '{bump}'")
 
 
@@ -163,6 +176,12 @@ def update_makefile_refs(makefile_text: str, manifest: dict[str, Any]) -> str:
         tag = str(entry.get("tag") or "")
         if name in MAKEFILE_MAP and tag:
             tags[MAKEFILE_MAP[name]] = tag
+        components = entry.get("components")
+        if isinstance(components, dict):
+            for comp_name, comp_tag in components.items():
+                comp_key = f"{name}:{comp_name}"
+                if comp_key in MAKEFILE_MAP and comp_tag:
+                    tags[MAKEFILE_MAP[comp_key]] = str(comp_tag)
     updated = makefile_text
     for var_name, tag in tags.items():
         pat = re.compile(rf"^({re.escape(var_name)}\s*\?=\s*)\S+(.*)$", re.MULTILINE)
@@ -267,12 +286,26 @@ def load_lifecycle_doc(path: Path) -> dict[str, Any]:
     return doc
 
 
+def _expand_release_targets(entry: dict[str, Any]) -> list[dict[str, Any]]:
+    if entry.get("name") == "avd-toolkit":
+        return [
+            {
+                **entry,
+                "name": f"avd-toolkit:{comp}",
+                "component": comp,
+                "tag_prefix": f"{comp}/",
+            }
+            for comp in TOOLKIT_COMPONENTS
+        ]
+    return [{**entry, "component": "", "tag_prefix": ""}]
+
+
 def select_repos(
     repos_doc: dict[str, Any],
     target: str,
     lifecycle_doc: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Return active non-parked public repos matching target (excluding avd-ops itself)."""
+    """Return active non-parked public release targets matching target (excluding avd-ops itself)."""
     if target == "platform-only":
         return []
     lc_by_name: dict[str, str] = {}
@@ -289,14 +322,22 @@ def select_repos(
         and lc_by_name.get(str(r.get("name"))) != "archived"
     ]
     if target == "all-changed":
-        return [
-            r
-            for r in non_archived
-            if lc_by_name.get(str(r.get("name"))) not in ("maintenance", "dormant")
-        ]
-    matched = [r for r in non_archived if r.get("name") == target]
+        selected: list[dict[str, Any]] = []
+        for r in non_archived:
+            if lc_by_name.get(str(r.get("name"))) in ("maintenance", "dormant"):
+                continue
+            selected.extend(_expand_release_targets(r))
+        return selected
+
+    expanded_all = [t for r in non_archived for t in _expand_release_targets(r)]
+    if target == "avd-toolkit":
+        toolkit_targets = [t for t in expanded_all if t.get("repo") == "avd-ops/avd-toolkit" or t.get("name", "").startswith("avd-toolkit:")]
+        if toolkit_targets:
+            return toolkit_targets
+
+    matched = [t for t in expanded_all if t.get("name") == target]
     if not matched:
-        valid = ", ".join(str(r.get("name")) for r in non_archived)
+        valid = ", ".join(str(t.get("name")) for t in expanded_all)
         raise ValueError(f"Unknown or parked/archived target repo '{target}'. Valid targets: {valid}")
     return matched
 
@@ -327,15 +368,15 @@ def _latest_platform_tag(tags: list[str]) -> str | None:
     return best_tag
 
 
-def _latest_published_tag(repo: str, token: str) -> str | None:
-    rels = github_request(f"/repos/{repo}/releases?per_page=50", token) or []
+def _latest_published_tag(repo: str, token: str, tag_prefix: str = "") -> str | None:
+    rels = github_request(f"/repos/{repo}/releases?per_page=100", token) or []
     best_tag = None
     best_ver: tuple[int, int, int] | None = None
     for rel in rels:
         if rel.get("draft") or rel.get("prerelease"):
             continue
         t = str(rel.get("tag_name") or "")
-        v = parse_semver(t)
+        v = parse_semver(t, prefix=tag_prefix)
         if v is not None and (best_ver is None or v > best_ver):
             best_ver = v
             best_tag = t
@@ -439,8 +480,10 @@ def main(argv: list[str] | None = None) -> int:
         name = str(entry["name"])
         repo = str(entry["repo"])
         branch = str(entry.get("branch") or "main")
+        component = str(entry.get("component") or "")
+        tag_prefix = str(entry.get("tag_prefix") or "")
 
-        latest_tag = _latest_published_tag(repo, token)
+        latest_tag = _latest_published_tag(repo, token, tag_prefix=tag_prefix)
         branch_obj = github_request(f"/repos/{repo}/branches/{urllib.parse.quote(branch, safe='')}", token)
         if not branch_obj or "commit" not in branch_obj:
             lines.append(f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | ? | - | error | branch-not-found |")
@@ -456,6 +499,13 @@ def main(argv: list[str] | None = None) -> int:
                 token,
             )
             ahead = int((cmp_obj or {}).get("ahead_by") or 0)
+            if component and ahead > 0:
+                comp_files = [
+                    str(f.get("filename") or "")
+                    for f in (cmp_obj or {}).get("files") or []
+                ]
+                if comp_files and not any(fn.startswith(f"{component}/") for fn in comp_files):
+                    ahead = 0
             messages = [
                 str((c.get("commit") or {}).get("message") or "")
                 for c in (cmp_obj or {}).get("commits") or []
@@ -468,7 +518,13 @@ def main(argv: list[str] | None = None) -> int:
             continue
 
         try:
-            next_tag = compute_next_tag(latest_tag, messages, bump=args.bump, version_override=args.version_override)
+            next_tag = compute_next_tag(
+                latest_tag,
+                messages,
+                bump=args.bump,
+                version_override=args.version_override,
+                tag_prefix=tag_prefix,
+            )
         except ValueError as err:
             lines.append(f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | invalid | skipped | `{err}` |")
             failed = True

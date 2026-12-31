@@ -1,6 +1,6 @@
 {
   "schema": "avd-ops-issues/v1",
-  "fetchedAt": "2026-11-09",
+  "fetchedAt": "2026-12-31",
   "issues": [
     {
       "repo": "avd-ops",
@@ -57,103 +57,6 @@
         {"name": "roadmap", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"},
         {"name": "accepted", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"},
         {"name": "status:done", "by": "nickprignano", "at": "2026-10-25T00:00:00Z"}
-      ]
-    },
-    {
-      "repo": "avd-assess",
-      "number": 61,
-      "url": "https://github.com/avd-ops/avd-assess/issues/61",
-      "title": "Handoff: Azure US Government & Microsoft 365 GCC High (usgov) - Phase 2",
-      "state": "open",
-      "stateReason": null,
-      "private": false,
-      "updatedAt": "2026-11-08",
-      "closedAt": null,
-      "lastTitleChange": null,
-      "closingPr": null,
-      "requester": null,
-      "labels": [
-        {"name": "roadmap", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "accepted", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "status:planned", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"}
-      ]
-    },
-    {
-      "repo": "avd-current-state",
-      "number": 67,
-      "url": "https://github.com/avd-ops/avd-current-state/issues/67",
-      "title": "Handoff: Azure US Government & Microsoft 365 GCC High (usgov) - Phase 3",
-      "state": "open",
-      "stateReason": null,
-      "private": false,
-      "updatedAt": "2026-11-08",
-      "closedAt": null,
-      "lastTitleChange": null,
-      "closingPr": null,
-      "requester": null,
-      "labels": [
-        {"name": "roadmap", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "accepted", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "status:planned", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"}
-      ]
-    },
-    {
-      "repo": "avd-landing-zone",
-      "number": 131,
-      "url": "https://github.com/avd-ops/avd-landing-zone/issues/131",
-      "title": "Handoff: Azure US Government & Microsoft 365 GCC High (usgov) - Phase 4",
-      "state": "open",
-      "stateReason": null,
-      "private": false,
-      "updatedAt": "2026-11-08",
-      "closedAt": null,
-      "lastTitleChange": null,
-      "closingPr": null,
-      "requester": null,
-      "labels": [
-        {"name": "roadmap", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "accepted", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"},
-        {"name": "status:exploring", "by": "nickprignano", "at": "2026-11-08T00:00:00Z"}
-      ]
-    },
-    {
-      "repo": "avd-assess",
-      "number": 12,
-      "url": "https://github.com/avd-ops/avd-assess/issues/12",
-      "title": "Research request: published memory-per-user baseline for multi-session hosts",
-      "state": "open",
-      "stateReason": null,
-      "private": false,
-      "updatedAt": "2026-10-21",
-      "closedAt": null,
-      "lastTitleChange": null,
-      "closingPr": null,
-      "requester": null,
-      "gap": "gap:sample-check",
-      "labels": [
-        {"name": "research-request", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"},
-        {"name": "call-for-help", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"},
-        {"name": "accepted", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"}
-      ]
-    },
-    {
-      "repo": "avd-assess",
-      "number": 14,
-      "url": "https://github.com/avd-ops/avd-assess/issues/14",
-      "title": "Research request: endpoint protection CPU and I/O overhead on pooled hosts",
-      "state": "open",
-      "stateReason": null,
-      "private": false,
-      "updatedAt": "2026-10-21",
-      "closedAt": null,
-      "lastTitleChange": null,
-      "closingPr": null,
-      "requester": null,
-      "gap": "gap:security-agents-scope",
-      "labels": [
-        {"name": "research-request", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"},
-        {"name": "call-for-help", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"},
-        {"name": "accepted", "by": "nickprignano", "at": "2026-10-21T00:00:00Z"}
       ]
     }
   ]

@@ -472,6 +472,9 @@
     <loc>https://avd-ops.dev/docs/repos/avd-hcl.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/repos/avd-inspect.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/repos/avd-landing-zone.html</loc>
   </url>
   <url>
@@ -485,6 +488,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/repos/avd-swarm.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/repos/avd-toolkit.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/repos/</loc>
@@ -505,6 +511,9 @@
     <loc>https://avd-ops.dev/family/avd-hcl.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/family/avd-inspect.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/family/avd-landing-zone.html</loc>
   </url>
   <url>
@@ -518,6 +527,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/family/avd-swarm.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/family/avd-toolkit.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/</loc>
@@ -751,6 +763,9 @@
     <loc>https://avd-ops.dev/standards/sources/avd-azure-local.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/avd-classic-retirement.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/avd-clipboard-direction.html</loc>
   </url>
   <url>
@@ -862,6 +877,9 @@
     <loc>https://avd-ops.dev/standards/sources/avd-office-image.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/avd-operator.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/avd-personal-assignment.html</loc>
   </url>
   <url>
@@ -934,6 +952,15 @@
     <loc>https://avd-ops.dev/standards/sources/avdaccelerator.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/azgovviz.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azqr.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-agentops.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/azure-catalyst-overview.html</loc>
   </url>
   <url>
@@ -961,13 +988,34 @@
     <loc>https://avd-ops.dev/standards/sources/azure-government-roadmap.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-hdd-os-disk-retirement.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-local-baseline.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-local-billing.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/azure-local-disconnected.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-local-oem-license.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-local-releases.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/azure-mcp.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/azure-pen-testing.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-policy-avd.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-resiliency-agent.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/azure-sub-tenant-transfer.html</loc>
@@ -1093,6 +1141,9 @@
     <loc>https://avd-ops.dev/standards/sources/defender-side-by-side.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/devbox-retirement.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/diagnostics-log-analytics.html</loc>
   </url>
   <url>
@@ -1118,6 +1169,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/entra-tenant-restrictions-v2.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/epac.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/euc-score.html</loc>
@@ -1205,6 +1259,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/ghosts.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/go-euc.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/graph-device-management-settings.html</loc>
@@ -1333,6 +1390,9 @@
     <loc>https://avd-ops.dev/standards/sources/power-platform-usgov.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/power-platform-vnet-setup.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/power-platform-vnet.html</loc>
   </url>
   <url>
@@ -1427,6 +1487,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/session-lock-behavior.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/sre-agent-plugins.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/start-vm-on-connect-faq.html</loc>
@@ -1537,6 +1600,12 @@
     <loc>https://avd-ops.dev/standards/sources/wdot.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-enterprise-overview.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-flex-overview.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/win365-gov-overview.html</loc>
   </url>
   <url>
@@ -1546,6 +1615,9 @@
     <loc>https://avd-ops.dev/standards/sources/win365-gov.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-gpu-cloud-pc.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/win365-migration-api.html</loc>
   </url>
   <url>
@@ -1553,6 +1625,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/win365-planning-guide.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/win365-rdp-connectivity.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/win365-whats-new-gov-mhn.html</loc>
@@ -1568,6 +1643,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/windows-app-get-started.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/windows-app-kiosk.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/windows-app-logs.html</loc>

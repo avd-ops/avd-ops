@@ -1,5 +1,5 @@
 {
-  "$comment": "Authoritative org-wide repository lifecycle and supersession registry (ADR 0071). Site-facing repos.json stays decoupled.",
+  "$comment": "Authoritative org-wide repository lifecycle and supersession registry (ADR 0071, ADR 0084). Site-facing repos.json stays decoupled.",
   "schema": "avd-ops-lifecycle/v1",
   "repos": [
     {
@@ -10,59 +10,96 @@
       "lifecycle_adr": "0056",
       "github_archived": false,
       "in_repos_json": true,
-      "lifecycle_note": "Active six-repo core front door, KB, site, and centralized CI workflows."
+      "lifecycle_note": "Active three-repo core front door, KB, site, Cloudflare app-router worker, and centralized hygiene workflows (ADR 0084)."
+    },
+    {
+      "name": "avd-inspect",
+      "repo": "avd-ops/avd-inspect",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0084",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active three-repo core standalone read-only estate collector, validator, and /interrogate/ portal (ADR 0084; replaces avd-current-state)."
+    },
+    {
+      "name": "avd-toolkit",
+      "repo": "avd-ops/avd-toolkit",
+      "branch": "main",
+      "lifecycle": "active",
+      "lifecycle_adr": "0084",
+      "github_archived": false,
+      "in_repos_json": true,
+      "lifecycle_note": "Active three-repo core unified toolkit monorepo holding standards/, deploy/, benchmark/, workbench/, and portals/ with V2 component tags (ADR 0084).",
+      "superseded_adr": "0066",
+      "superseded_by": "avd-ops/avd-toolkit (benchmark/scripts/runner/ and benchmark/infra/guard/)",
+      "superseded_paths": [
+        "deploy/scripts/automation/Invoke-AvdSandboxDeadline.ps1",
+        "deploy/scripts/automation/Invoke-AvdDetachedGuardStop.ps1",
+        "deploy/scripts/ops/*Sandbox*.ps1",
+        "deploy/scripts/ops/*Detached*.ps1",
+        "deploy/scripts/ops/*Spend*.ps1",
+        "deploy/scripts/ops/AvdSandboxBatch.psm1",
+        "deploy/scripts/ops/AvdSpend.psm1",
+        "deploy/scripts/ops/Initialize-AvdRunStore.ps1",
+        "deploy/scripts/ops/AvdRunRecorder.psm1",
+        "deploy/bicep/recorder/*.bicep",
+        "deploy/scripts/deploy/*Sandbox*.ps1",
+        "deploy/scripts/runner/**",
+        "deploy/infra/guard/**"
+      ]
     },
     {
       "name": "avd-current-state",
       "repo": "avd-ops/avd-current-state",
       "branch": "main",
-      "lifecycle": "active",
-      "lifecycle_adr": "0056",
-      "github_archived": false,
+      "lifecycle": "archived",
+      "lifecycle_adr": "0084",
+      "github_archived": true,
       "in_repos_json": true,
-      "lifecycle_note": "Active six-repo core read-only estate collector, validator, and interrogation portal."
+      "lifecycle_note": "Archived read-only stub; standalone read-only collector, validator, and /interrogate/ portal moved to avd-ops/avd-inspect (ADR 0084)."
     },
     {
       "name": "avd-assess",
       "repo": "avd-ops/avd-assess",
       "branch": "main",
-      "lifecycle": "active",
-      "lifecycle_adr": "0056",
-      "github_archived": false,
+      "lifecycle": "archived",
+      "lifecycle_adr": "0084",
+      "github_archived": true,
       "in_repos_json": true,
-      "lifecycle_note": "Active six-repo core standards library, citation graph, and shared contracts."
+      "lifecycle_note": "Archived read-only stub; standards, methods, and shared contracts moved to avd-ops/avd-toolkit (standards/, ADR 0084)."
     },
     {
       "name": "avd-benchmark",
       "repo": "avd-ops/avd-benchmark",
       "branch": "main",
-      "lifecycle": "active",
-      "lifecycle_adr": "0056",
-      "github_archived": false,
+      "lifecycle": "archived",
+      "lifecycle_adr": "0084",
+      "github_archived": true,
       "in_repos_json": true,
-      "lifecycle_note": "Active six-repo core benchmark harness, two-tier sandbox runner, and measurement fleet kit (ADR 0066)."
+      "lifecycle_note": "Archived read-only stub; benchmark harness, sandbox runner, and fleet kit moved to avd-ops/avd-toolkit (benchmark/, ADR 0084)."
     },
     {
       "name": "avd-swarm",
       "repo": "avd-ops/avd-swarm",
       "branch": "main",
-      "lifecycle": "active",
-      "lifecycle_adr": "0056",
-      "github_archived": false,
+      "lifecycle": "archived",
+      "lifecycle_adr": "0084",
+      "github_archived": true,
       "in_repos_json": true,
-      "lifecycle_note": "Active six-repo core governed automation, triage, and workbench control plane."
+      "lifecycle_note": "Archived read-only stub; governed automation, triage, and workbench control plane moved to avd-ops/avd-toolkit (workbench/, ADR 0084)."
     },
     {
       "name": "avd-landing-zone",
       "repo": "avd-ops/avd-landing-zone",
       "branch": "master",
-      "lifecycle": "active",
-      "lifecycle_adr": "0078",
-      "github_archived": false,
+      "lifecycle": "archived",
+      "lifecycle_adr": "0084",
+      "github_archived": true,
       "in_repos_json": true,
-      "lifecycle_note": "Active six-repo core AI-assisted AVD and Windows 365 landing-zone front door composing pinned Azure/missionlz, Azure/FederalAVD, and planes/ via contracts (root bicep/ and site/portal/ frozen pending Wave 1 cleanup; avd-benchmark supersedes sandbox orchestration).",
+      "lifecycle_note": "Archived read-only stub; AI-assisted AVD and Windows 365 landing-zone front door moved to avd-ops/avd-toolkit (deploy/, ADR 0084).",
       "superseded_adr": "0066",
-      "superseded_by": "avd-ops/avd-benchmark (scripts/runner/ and infra/guard/)",
+      "superseded_by": "avd-ops/avd-toolkit (benchmark/scripts/runner/ and benchmark/infra/guard/)",
       "superseded_paths": [
         "scripts/automation/Invoke-AvdSandboxDeadline.ps1",
         "scripts/automation/Invoke-AvdDetachedGuardStop.ps1",
@@ -78,6 +115,16 @@
         "scripts/runner/**",
         "infra/guard/**"
       ]
+    },
+    {
+      "name": "avd-archive",
+      "repo": "avd-ops/avd-archive",
+      "branch": "main",
+      "lifecycle": "archived",
+      "lifecycle_adr": "0084",
+      "github_archived": true,
+      "in_repos_json": false,
+      "lifecycle_note": "Archived read-only vault consolidating the 16 older archived public repositories under <repo-name>/ (ADR 0084)."
     },
     {
       "name": "avd-hcl",
@@ -107,7 +154,7 @@
       "lifecycle_adr": "0056",
       "github_archived": true,
       "in_repos_json": true,
-      "lifecycle_note": "Archived read-only; troubleshooting portal, probes, and playbooks folded into avd-swarm."
+      "lifecycle_note": "Archived read-only; troubleshooting portal, probes, and playbooks folded into avd-toolkit (workbench/remediate/)."
     },
     {
       "name": "avd-linecheck",

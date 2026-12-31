@@ -21,7 +21,7 @@
 <!-- shell:top -->
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar"><div class="bar-in"><a class="brand" href="index.html"><img class="mark" src="assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="index.html" aria-current="true">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="blog/index.html">Blog</a></nav>
 <details class="notice"><summary><strong class="long">Community research project. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time for research and learning. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Don't run any of it in production or against tenants that matter. Test in a dedicated lab subscription and tenant first.</li>
@@ -31,7 +31,7 @@
 <div class="layout"><nav class="side" id="side" aria-label="Pages">
 <div class="side-head"><strong>Pages</strong><button class="side-close" type="button" aria-label="Close the pages list">&times;</button></div>
 <details class="side-group tier-group"><summary class="tier">Overview<span class="side-count">3</span></summary><div class="side-links"><a href="index.html">Get started</a><a href="architecture.html">Architecture</a><a href="blog/index.html">Blog</a></div></details>
-<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">10</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
+<details class="side-group tier-group"><summary class="tier">Ecosystem<span class="side-count">12</span></summary><div class="side-links"><a href="docs/repos/index.html">Repo guides</a><details class="side-group"><summary class="group">Assess and benchmark<span class="side-count">4</span></summary><div class="side-links"><a href="family/avd-inspect.html">avd-inspect</a><a href="family/avd-current-state.html">avd-current-state</a><a href="family/avd-assess.html">avd-assess</a><a href="family/avd-benchmark.html">avd-benchmark</a></div></details><details class="side-group"><summary class="group">Remediate and check<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-remediate.html">avd-remediate</a><a href="family/avd-linecheck.html">avd-linecheck</a></div></details><details class="side-group"><summary class="group">Governed automation<span class="side-count">3</span></summary><div class="side-links"><a href="family/avd-toolkit.html">avd-toolkit</a><a href="family/avd-swarm.html">avd-swarm</a><a href="family/avd-second-brain.html">avd-second-brain</a></div></details><details class="side-group"><summary class="group">Deployer overlays (maintenance)<span class="side-count">2</span></summary><div class="side-links"><a href="family/avd-landing-zone.html">avd-landing-zone</a><a href="family/avd-hcl.html">avd-hcl</a></div></details></div></details>
 <details class="side-group tier-group"><summary class="tier">Governance and standards<span class="side-count">6</span></summary><div class="side-links"><a href="security.html">Security review</a><a href="standards/index.html">Standards library</a><a href="docs/decisions/index.html">Decisions</a><a href="roadmap.html">Roadmap</a><a href="docs/roadmap.html">Docs roadmap</a><a href="research.html" aria-current="page">Research projects</a></div></details>
 <details class="side-group tier-group"><summary class="tier">System<span class="side-count">9</span></summary><div class="side-links"><a href="docs/concepts.html">First principles</a><a href="design/index.html">Design system</a><a href="docs/graph.html">Graph</a><a href="story.html">Story</a><a href="releases.html">Release notes</a><a href="metrics.html">Metrics</a><a href="credits.html">Credits</a><a href="legal.html">Legal notice</a><a href="privacy.html">Privacy</a></div></details>
 </nav>
@@ -40,7 +40,7 @@
 <p class="eyebrow">Research projects</p>
 <h1>Open questions we need sources, measurements or runs to answer.</h1>
 <p class="lede">Accepted research questions across the public avd-ops repositories, grouped by repo and gap, with links to send a pinned source, contribute measured evidence or ask a new question.</p>
-<p>Only issues with the <span class="mono">research-request</span> and <span class="mono">accepted</span> labels appear here. Snapshot as of <span class="mono">2026-11-09</span>. Read the working <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/thesis.md">research thesis</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md">pre-registered research design</a> on GitHub, or see the <a href="roadmap.html">roadmap</a> for work already decided or being built.</p>
+<p>Only issues with the <span class="mono">research-request</span> and <span class="mono">accepted</span> labels appear here. Snapshot as of <span class="mono">2026-12-31</span>. Read the working <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/thesis.md">research thesis</a> and <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md">pre-registered research design</a> on GitHub, or see the <a href="roadmap.html">roadmap</a> for work already decided or being built.</p>
 
 <p class="actions">
 <a class="cta" href="https://github.com/avd-ops/avd-ops/issues/new?template=research-request.yml">Ask for research</a>
@@ -48,23 +48,16 @@
 <a class="cta ghost" href="https://github.com/avd-ops/avd-assess/issues/new?template=baseline-evidence.yml">Send baseline evidence</a>
 </p>
 
-<h2 id="open-projects">Accepted research projects (2)</h2>
+<h2 id="open-projects">Accepted research projects (0)</h2>
 <div class="rm-done">
-<article class="card rm-card" id="res-avd-assess-12">
-<div class="rm-top"><span class="chip">avd-assess</span> <span class="chip mono">gap:sample-check</span> <span class="chip">call for help</span> <span class="status s-exploring">Open question</span></div>
-<h3><a href="https://github.com/avd-ops/avd-assess/issues/12">Research request: published memory-per-user baseline for multi-session hosts</a></h3>
-<p class="rm-foot"><a class="mono" href="https://github.com/avd-ops/avd-assess/issues/12">avd-assess#12</a> &middot; updated 2026-10-21 &middot; <a href="https://github.com/avd-ops/avd-assess/issues/new?template=research.yml&amp;target=gap%3Asample-check">I can help</a></p>
-</article>
-<article class="card rm-card" id="res-avd-assess-14">
-<div class="rm-top"><span class="chip">avd-assess</span> <span class="chip mono">gap:security-agents-scope</span> <span class="chip">call for help</span> <span class="status s-exploring">Open question</span></div>
-<h3><a href="https://github.com/avd-ops/avd-assess/issues/14">Research request: endpoint protection CPU and I/O overhead on pooled hosts</a></h3>
-<p class="rm-foot"><a class="mono" href="https://github.com/avd-ops/avd-assess/issues/14">avd-assess#14</a> &middot; updated 2026-10-21 &middot; <a href="https://github.com/avd-ops/avd-assess/issues/new?template=research.yml&amp;target=gap%3Asecurity-agents-scope">I can help</a></p>
-</article>
+<p class="rm-empty">No open research projects right now.</p>
 </div>
 
 <h2 id="by-repo">Per-repository lists on GitHub</h2>
 <p>Each repository filters its own accepted research requests directly on GitHub:</p>
 <ul>
+<li><a href="https://github.com/avd-ops/avd-inspect/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">avd-inspect open research requests</a></li>
+<li><a href="https://github.com/avd-ops/avd-toolkit/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">avd-toolkit open research requests</a></li>
 <li><a href="https://github.com/avd-ops/avd-current-state/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">avd-current-state open research requests</a></li>
 <li><a href="https://github.com/avd-ops/avd-assess/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">avd-assess open research requests</a></li>
 <li><a href="https://github.com/avd-ops/avd-benchmark/issues?q=is%3Aopen+label%3Aresearch-request+label%3Aaccepted">avd-benchmark open research requests</a></li>
@@ -83,7 +76,7 @@
 </div>
 <footer class="foot" id="contribute"><div class="in">
 <div class="foot-open"><div><strong>Built in the open under MIT</strong><p>Fork a repo, run a lab, or open a pull request. See <a href="credits.html#help-us">credits</a> for where research help is needed.</p></div>
-<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 10 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
+<div class="actions"><a class="cta" href="docs/repos/index.html">Browse all 12 repos</a><a class="cta ghost" href="https://github.com/avd-ops">GitHub Organization</a></div></div>
 <div class="foot-meta"><span class="foot-links"><a href="legal.html">Legal notice &amp; trademarks</a><a href="privacy.html">Privacy</a></span><p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p></div>
 </div></footer>
 <button class="backdrop" type="button" tabindex="-1" aria-label="Close the pages list"></button>

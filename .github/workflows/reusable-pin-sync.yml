@@ -1,15 +1,15 @@
-name: Reusable avd-assess pin sync
+name: Reusable standards pin sync
 
-# Downloads the target immutable avd-assess release, verifies Sigstore attestations via
-# `gh attestation verify` against avd-ops/avd-assess, updates PINS.json and vendored files,
+# Downloads the target immutable avd-toolkit standards release, verifies Sigstore attestations via
+# `gh attestation verify` against avd-ops/avd-toolkit, updates PINS.json and vendored files,
 # optionally runs a consumer post-sync rebuild command, and opens/updates a no-kb PR
-# (avd-ops ADR 0046 & ADR 0056).
+# (avd-ops ADR 0046, ADR 0056, & ADR 0084).
 
 on:
   workflow_call:
     inputs:
       target-release:
-        description: 'avd-assess release tag (e.g. v4.6.0) or latest'
+        description: 'avd-toolkit standards release tag (e.g. standards/v5.14.0) or latest'
         type: string
         required: false
         default: 'latest'
@@ -94,7 +94,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Sync attested avd-assess pins
+      - name: Sync attested standards pins
         id: sync
         shell: bash
         run: |
@@ -129,9 +129,9 @@ jobs:
             echo "No tracked file changes after sync."
             exit 0
           fi
-          BRANCH="chore/bump-avd-assess-pin"
+          BRANCH="chore/bump-avd-toolkit-standards-pin"
           BASE="${{ github.event.repository.default_branch }}"
-          TITLE="chore(pins): bump avd-assess to ${TARGET_REL}"
+          TITLE="chore(pins): bump avd-toolkit standards to ${TARGET_REL}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
@@ -139,11 +139,11 @@ jobs:
           git commit -m "$TITLE"
           git push --force-with-lease origin "$BRANCH"
           cat > /tmp/pin-pr-body.md <<EOF
-          Automated attested pin sync to \`avd-ops/avd-assess\` **${TARGET_REL}** (bump: \`${BUMP_KIND}\`).
+          Automated attested pin sync to \`avd-ops/avd-toolkit\` **${TARGET_REL}** (bump: \`${BUMP_KIND}\`).
 
-          Both \`avd-assess\` zip and \`datapackage.json\` passed \`gh attestation verify\` before extraction.
+          Both \`avd-toolkit-standards\` zip and \`datapackage.json\` passed \`gh attestation verify\` before extraction.
 
-          No KB entry: automated attested avd-assess pin sync (ADR 0056).
+          No KB entry: automated attested avd-toolkit standards pin sync (ADR 0084).
           EOF
           EXISTING=$(gh pr list --state open --base "$BASE" --head "$BRANCH" --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then

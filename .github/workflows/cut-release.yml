@@ -10,18 +10,18 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: 'Repository to release (or all-changed / platform-only)'
+        description: 'Repository or V2 component to release (or all-changed / platform-only)'
         type: choice
         required: true
         default: 'all-changed'
         options:
           - all-changed
           - platform-only
-          - avd-assess
-          - avd-current-state
-          - avd-landing-zone
-          - avd-benchmark
-          - avd-swarm
+          - avd-inspect
+          - avd-toolkit:standards
+          - avd-toolkit:deploy
+          - avd-toolkit:benchmark
+          - avd-toolkit:workbench
       bump:
         description: 'SemVer bump mode'
         type: choice
@@ -95,7 +95,7 @@ jobs:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: avd-ops
-          repositories: 'avd-assess,avd-current-state,avd-landing-zone,avd-benchmark,avd-swarm,avd-ops'
+          repositories: 'avd-inspect,avd-toolkit,avd-ops'
 
       - name: Evaluate and cut release tags
         id: cut

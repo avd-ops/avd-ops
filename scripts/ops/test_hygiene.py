@@ -1325,34 +1325,41 @@ class TestLifecycleHygiene(unittest.TestCase):
             )
             self.assertEqual(findings, [])
 
-            # Also verify the real repository lifecycle.json enforces Rule B while active
+            # Also verify the real repository lifecycle.json enforces Rule B on avd-toolkit deploy/ while leaving benchmark/ unblocked
             real_lc = Path(__file__).resolve().parents[2] / "lifecycle.json"
-            state_real, findings_real = check_hygiene.check_lifecycle(
-                lifecycle_path=real_lc,
-                repo="avd-ops/avd-landing-zone",
-                event_name="pull_request",
-                pr_title="feat: add win365 policy",
-                pr_body="Normal active-repo feature PR.",
-                pr_author="contrib",
-                gh_actor="contrib",
-                changed_files_file=str(cf_feat),
-                commit_authors_file="",
-                has_explicit_pr_inputs=True,
-                check_workflows=False,
-            )
-            self.assertEqual(state_real, "active")
-            self.assertEqual(findings_real, [])
+            for allowed_tk in (
+                "deploy/planes/intune/New-W365Policy.ps1",
+                "benchmark/scripts/runner/entrypoint.sh",
+                "benchmark/infra/guard/main.bicep",
+            ):
+                with self.subTest(real_allowed_toolkit=allowed_tk):
+                    cf_tk_ok = self._write_changed_files(root, [allowed_tk])
+                    state_real, findings_real = check_hygiene.check_lifecycle(
+                        lifecycle_path=real_lc,
+                        repo="avd-ops/avd-toolkit",
+                        event_name="pull_request",
+                        pr_title="feat: update toolkit non-superseded path",
+                        pr_body="Normal active-repo feature PR.",
+                        pr_author="contrib",
+                        gh_actor="contrib",
+                        changed_files_file=str(cf_tk_ok),
+                        commit_authors_file="",
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertEqual(state_real, "active")
+                    self.assertEqual(findings_real, [])
 
             for real_blocked in (
-                "scripts/deploy/Invoke-AvdSandboxLab.ps1",
-                "scripts/runner/run.ps1",
-                "infra/guard/main.bicep",
+                "deploy/scripts/deploy/Invoke-AvdSandboxLab.ps1",
+                "deploy/scripts/runner/run.ps1",
+                "deploy/infra/guard/main.bicep",
             ):
                 with self.subTest(real_blocked=real_blocked):
                     cf_real_sup = self._write_changed_files(root, [real_blocked])
                     state_r, findings_r = check_hygiene.check_lifecycle(
                         lifecycle_path=real_lc,
-                        repo="avd-ops/avd-landing-zone",
+                        repo="avd-ops/avd-toolkit",
                         event_name="pull_request",
                         pr_title="fix: touch runner",
                         pr_body="",

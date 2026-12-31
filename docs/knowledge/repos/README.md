@@ -1,56 +1,66 @@
 ---
 title: "The repos"
-summary: "Each AVD repo, its lifecycle stage and where to read more; every repo is the source of truth for itself"
+summary: "Three active public AVD repos (avd-ops, avd-inspect, avd-toolkit), one archive vault, and read-only reference stubs (ADR 0084)"
 topic: repos
 status: verified
-last_reviewed: 2026-12-21
+last_reviewed: 2026-12-31
 ---
 
 # The repos
 
-Nine sibling public repos across four layers ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md), [decision 0035](../decisions/0035-unretire-avd-benchmark-and-formalize-research-boundaries.md)), each its own source of truth.
+Three active public repositories (`avd-ops`, `avd-inspect`, `avd-toolkit`) plus archived reference stubs and `avd-archive` ([decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)), each its own source of truth.
+
+## Active core (ADR 0084) {#layer-active}
+
+One front-door site/KB repo (`avd-ops`), one physically isolated read-only collector (`avd-inspect`), and one unified toolkit monorepo (`avd-toolkit`).
+
+| Repo | Role | Maturity | Portal |
+|---|---|---|---|
+| [avd-inspect](avd-inspect.md) | Standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-toolkit](avd-toolkit.md) | Unified toolkit (`standards/`, `deploy/`, `benchmark/`, `workbench/`, `portals/`) | Proven | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
 
 ## Assess and benchmark {#layer-assess}
 
-Discover any AVD estate, score against pinned standards, and measure live host performance.
+Discover any AVD estate read-only, score against pinned standards, and measure live host performance.
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-current-state](avd-current-state.md) | Any-estate read-only discovery and validation | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
-| [avd-assess](avd-assess.md) | What it should be, and why (pinned standards & contracts) | Pre-beta | — |
-| [avd-benchmark](avd-benchmark.md) | Fail-closed live Tier 1 benchmark harness (`C25`) and explorer | Pre-beta | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
+| [avd-inspect](avd-inspect.md) | Active standalone read-only collector, validator, and `/interrogate/` portal | Proven | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-current-state](avd-current-state.md) | Archived read-only stub; moved to `avd-inspect` | Parked | [avd-ops.app/interrogate](https://avd-ops.app/interrogate/) |
+| [avd-assess](avd-assess.md) | Archived read-only stub; moved to `avd-toolkit/standards/` | Parked | — |
+| [avd-benchmark](avd-benchmark.md) | Archived read-only stub; moved to `avd-toolkit/benchmark/` | Parked | [avd-ops.app/benchmark](https://avd-ops.app/benchmark/) |
 
 ## Remediate and check {#layer-operate}
 
-Deployment-agnostic remediation workflows and client-side network checks.
+Deployment-agnostic remediation workflows (in `avd-toolkit/workbench/remediate/`) and client-side network checks (in `avd-ops/site/linecheck/`).
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-remediate](avd-remediate.md) | Deployment-agnostic C24 remediation workbench (`GenericAvd`, `FederalAvd`, `AvdSwarm`, `LandingZone`) | Pre-beta | — |
-| [avd-linecheck](avd-linecheck.md) | End-user browser network check | Pre-beta | [avd-ops.app/linecheck](https://avd-ops.app/linecheck/) |
+| [avd-remediate](avd-remediate.md) | Archived read-only; folded into `avd-toolkit/workbench/remediate/` | Parked | — |
+| [avd-linecheck](avd-linecheck.md) | Archived read-only; browser network check folded into `avd-ops` | Parked | [avd-ops.app/linecheck](https://avd-ops.app/linecheck/) |
 
 ## Governed automation {#layer-intelligence}
 
-Organizational estate memory and L0-L3 human-gated automation on top.
-
-| Repo | Role | Maturity |
-|---|---|---|
-| [avd-swarm](avd-swarm.md) | Deterministic L0-L3 oversight rubric, gate, and kill switch | Pre-beta |
-| [avd-second-brain](avd-second-brain.md) | Four-pillar estate vault (ADR 0049) and generalized KB | Pre-beta |
-
-## Deployer overlays (maintenance) {#layer-build}
-
-Optional non-Azure control-plane overlays alongside `Azure/FederalAVD` or your existing IaC.
+Organizational estate memory (`avd-ops/brain/`) and L0-L3 human-gated automation (`avd-toolkit/workbench/`).
 
 | Repo | Role | Maturity | Portal |
 |---|---|---|---|
-| [avd-landing-zone](avd-landing-zone.md) | Active AI-assisted AVD and Windows 365 landing-zone front door composing pinned `Azure/missionlz`, `Azure/FederalAVD`, and non-Azure `planes/` overlays (ADR 0078) | Proven | [avd-ops.app/workbench/deploy](https://avd-ops.app/workbench/deploy/) |
-| [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (no OpenTofu port; adopt `Azure/FederalAVD` or upstream AVM) | Parked | — |
+| [avd-toolkit](avd-toolkit.md) | Unified toolkit hosting `workbench/`, `standards/`, `deploy/`, `benchmark/`, `portals/` | Proven | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
+| [avd-swarm](avd-swarm.md) | Archived read-only stub; moved to `avd-toolkit/workbench/` | Parked | [workbench.avd-ops.app](https://workbench.avd-ops.app/) |
+| [avd-second-brain](avd-second-brain.md) | Archived read-only; folded into `avd-ops/docs/knowledge/` and `avd-ops/brain/` | Parked | — |
+
+## Deployer overlays {#layer-build}
+
+Active landing-zone orchestration front door in `avd-toolkit/deploy/` composing `Azure/missionlz`, `Azure/FederalAVD`, and `planes/`.
+
+| Repo | Role | Maturity | Portal |
+|---|---|---|---|
+| [avd-landing-zone](avd-landing-zone.md) | Archived read-only stub; moved to `avd-toolkit/deploy/` (ADR 0078, ADR 0084) | Parked | [avd-ops.app/deploy](https://avd-ops.app/deploy/) |
+| [avd-hcl](avd-hcl.md) | Retired read-only HCL IaC reference (adopt `Azure/FederalAVD` or AVM) | Parked | — |
 
 <!-- more -->
 
-The list lives in [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json), which the site
-and the family check both read ([decision 0034](../decisions/0034-consolidate-control-planes-and-park-layers.md)).
+The list lives in [repos.json](https://github.com/avd-ops/avd-ops/blob/main/repos.json) and [lifecycle.json](https://github.com/avd-ops/avd-ops/blob/main/lifecycle.json), which the site, CI, and family checks read ([decision 0071](../decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md), [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 ## Walkthroughs and guides
 

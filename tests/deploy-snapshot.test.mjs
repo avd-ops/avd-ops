@@ -17,18 +17,18 @@ import {
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (rel) => readFileSync(join(root, rel), 'utf8');
 
-test('hash-locked federalavd-handoff.schema.json and caf-binding.schema.json match avd-assess pins byte for byte', () => {
+test('hash-locked federalavd-handoff.schema.json and caf-binding.schema.json match avd-toolkit pins byte for byte', () => {
   const lock = JSON.parse(read('site/deploy/federalavd-handoff.lock.json'));
   assert.match(lock.commit, /^[0-9a-f]{40}$/);
-  assert.equal(lock.source, 'https://github.com/avd-ops/avd-assess');
+  assert.equal(lock.source, 'https://github.com/avd-ops/avd-toolkit');
   const raw = readFileSync(join(root, 'site/deploy/federalavd-handoff.schema.json'));
   const sha = createHash('sha256').update(raw).digest('hex');
   assert.equal(sha, lock.sha256);
 
   const cafLock = JSON.parse(read('site/deploy/caf-binding.lock.json'));
   assert.match(cafLock.commit, /^[0-9a-f]{40}$/);
-  assert.equal(cafLock.source, 'https://github.com/avd-ops/avd-assess');
-  assert.equal(cafLock.path, 'contracts/schemas/caf-binding.schema.json');
+  assert.equal(cafLock.source, 'https://github.com/avd-ops/avd-toolkit');
+  assert.equal(cafLock.path, 'standards/contracts/schemas/caf-binding.schema.json');
   const cafRaw = readFileSync(join(root, 'site/deploy/caf-binding.schema.json'));
   assert.equal(cafRaw.length, 13575);
   const cafSha = createHash('sha256').update(cafRaw).digest('hex');

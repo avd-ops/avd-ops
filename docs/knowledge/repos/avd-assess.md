@@ -8,15 +8,11 @@ last_reviewed: 2026-12-25
 
 # avd-assess
 
-What an estate should be, and why: the map and the dictionary every other repo reads across all five control planes.
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): the standards library, citation graph, and shared contracts now live in [avd-toolkit](avd-toolkit.md) (`standards/`).
 
 <!-- more -->
 
-An open methodology for assessing Azure Virtual Desktop estates across Azure, Entra ID, Intune, Microsoft 365 and Power Platform: what to collect, how to judge it, what good looks like and how to score it ([decision 0010](../decisions/0010-expand-assess-and-current-state-across-five-control-planes.md)), plus the benchmark profile definitions and public evidence corpus for the benchmark platform (proposed [decision 0041](../decisions/0041-platform-agnostic-dual-ended-benchmark.md)). It is a research index, not a tool.
-
-> **Naming note:** `avd-assess` owns the standards, methods, maps, and shared contracts (`avd-ops.dev/standards/`) with zero Azure or Graph calls. The interactive **`/assess/`** portal and **`/status/`** dashboard live in [avd-current-state](avd-current-state.md).
-
-The repo is the source of truth: [avd-ops/avd-assess](https://github.com/avd-ops/avd-assess). This page says where it fits.
+The historical [avd-ops/avd-assess](https://github.com/avd-ops/avd-assess) repository stays archived read-only to preserve historical pins and attestations. Active standards, methods, `C25`/`C26` contracts, and `C38` threat register updates ship in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit) under `standards/` (`standards/v*` tags).
 
 ## What it does
 

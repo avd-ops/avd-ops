@@ -1,23 +1,23 @@
 flowchart TB
-  subgraph Top["Governed Automation & Organizational Memory (ADR 0053)"]
-    Brain["avd-ops/brain/\nADR 0049 Vault, KB, C18 Lifecycle\n(0056 Fold · Zero Write Credentials)"]
-    Swarm["avd-swarm\nL0-L3 Oversight Rubric,\nGate, Kill Switch, AVD Workbench"]
+  subgraph Top["Governed Automation & Organizational Memory (ADR 0053 / 0084)"]
+    Brain["avd-ops/brain/\nADR 0049 Vault, KB, C18 Lifecycle\n(Zero Write Credentials)"]
+    Swarm["avd-toolkit/workbench/\nL0-L3 Oversight Rubric,\nGate, Kill Switch, AVD Workbench"]
     SRE["Azure SRE Agent\n(Optional Add-on)"]
   end
 
   subgraph Core["Core Stack: Measurement, Benchmarking & Remediation"]
     Sources["Microsoft Sources\nLearn, WARA, AVD Checklist"]
-    Assess["avd-assess\nMethod, C19 Intake, C20 Rules"]
-    CS["avd-current-state\nAny-Estate Collector & Validator\nC11 Facts, C21 Report"]
-    Bench["avd-benchmark\nLive Host & Storage Benchmarks\nC25 Measured Results"]
-    Rem["avd-swarm/remediate\nC24 Target Adapters (0056 Fold)\nC35 Fitness & Rollback"]
-    LC["avd-linecheck\nBrowser Client RTT Probe (0056 Fold)"]
+    Assess["avd-toolkit/standards/\nMethod, C19 Intake, C20 Rules"]
+    CS["avd-inspect\nAny-Estate Collector, Validator & Interrogate\nC11 Facts, C21 Report"]
+    Bench["avd-toolkit/benchmark/\nLive Host & Storage Benchmarks\nC25 Measured Results"]
+    Rem["avd-toolkit/workbench/remediate/\nC24 Target Adapters\nC35 Fitness & Rollback"]
+    LC["avd-ops/linecheck\nBrowser Client RTT Probe (0056 Fold)"]
   end
 
   subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
     Fed["Azure/FederalAVD\n(Default Greenfield Deployer)"]
     BYO["Any Existing AVD IaC\n(Brownfield / Terraform / AVM)"]
-    LZ["avd-landing-zone (Active, ADR 0078)\nAI-assisted front door:\nMissionLZ · FederalAVD · planes/ · Win365"]
+    LZ["avd-toolkit/deploy/ (Maintenance, ADR 0078/0084)\nAI-assisted front door:\nMissionLZ · FederalAVD · planes/ · Win365"]
   end
 
   Estate[("Any AVD Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]

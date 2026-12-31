@@ -8,23 +8,23 @@
 (Learn, WARA, Checklist)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf1f1;strokeColor=#4e5e62;dashed=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="200" height="70" as="geometry"/></mxCell>
         <mxCell id="brain" value="avd-ops/brain/
 (ADR 0049 Vault, C18, 0056 Fold)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="320" y="40" width="220" height="70" as="geometry"/></mxCell>
-        <mxCell id="swarm" value="avd-swarm
+        <mxCell id="swarm" value="avd-toolkit/workbench/
 (L0-L3 Rubric, Gate, AVD Workbench)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="620" y="40" width="220" height="70" as="geometry"/></mxCell>
-        <mxCell id="assess" value="avd-assess
+        <mxCell id="assess" value="avd-toolkit/standards/
 (Method, C19, C20)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="200" width="180" height="70" as="geometry"/></mxCell>
-        <mxCell id="cs" value="avd-current-state
+        <mxCell id="cs" value="avd-inspect
 (Any-Estate, C11, C21)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="250" y="200" width="190" height="70" as="geometry"/></mxCell>
-        <mxCell id="bench" value="avd-benchmark
+        <mxCell id="bench" value="avd-toolkit/benchmark/
 (Live C25 Benchmarks)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="470" y="200" width="180" height="70" as="geometry"/></mxCell>
-        <mxCell id="rem" value="avd-swarm/remediate
-(C24 Adapters, C35, 0056 Fold)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="680" y="200" width="190" height="70" as="geometry"/></mxCell>
-        <mxCell id="lc" value="avd-linecheck
+        <mxCell id="rem" value="avd-toolkit/workbench/remediate/
+(C24 Adapters, C35)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="680" y="200" width="190" height="70" as="geometry"/></mxCell>
+        <mxCell id="lc" value="avd-ops/linecheck
 (Browser RTT Probe, 0056 Fold)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f2ef;strokeColor=#0b7a6e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="900" y="200" width="180" height="70" as="geometry"/></mxCell>
         <mxCell id="fed" value="Azure/FederalAVD
 (Default Greenfield Deployer)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f3e9;strokeColor=#18794e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="350" width="300" height="65" as="geometry"/></mxCell>
         <mxCell id="byo" value="Any Existing AVD IaC
 (Brownfield / Terraform / AVM)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf1f1;strokeColor=#4e5e62;dashed=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="370" y="350" width="290" height="65" as="geometry"/></mxCell>
-        <mxCell id="lz" value="avd-landing-zone (active, ADR 0078)
+        <mxCell id="lz" value="avd-toolkit/deploy/ (maintenance, ADR 0078/0084)
 MissionLZ · FederalAVD · planes/ · Win365" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f3e9;strokeColor=#18794e;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="690" y="350" width="390" height="65" as="geometry"/></mxCell>
         <mxCell id="estate" value="Any AVD Estate: Azure Subscription, Entra ID, Intune, Microsoft 365 &amp; Power Platform" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#edf1f1;strokeColor=#4e5e62;fontStyle=1;fontFamily=IBM Plex Mono;" vertex="1" parent="1"><mxGeometry x="40" y="490" width="1040" height="60" as="geometry"/></mxCell>
         <mxCell id="e1" value="pinned" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4e5e62;fontColor=#0f1c1e;fontFamily=IBM Plex Mono;" edge="1" parent="1" source="sources" target="assess"><mxGeometry relative="1" as="geometry"/></mxCell>

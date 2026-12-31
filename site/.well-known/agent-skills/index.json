@@ -13,14 +13,14 @@
       "type": "skill-md",
       "description": "Follow the safe read-only-first avd-ops lab workflow across discovery, posture assessment, benchmarking, and human-approved remediation.",
       "url": "/.well-known/agent-skills/avd-ops-lab-workflow/SKILL.md",
-      "digest": "sha256:1dbf0ab545e507e9635c016f4768dbc128ec8bce57e115db0102aa4d26e8f757"
+      "digest": "sha256:023870847c614aefd6bf306f86d5b843743f1dd656015a2c6834cfb76b4c3edf"
     },
     {
       "name": "avd-assess-estate",
       "type": "skill-md",
-      "description": "Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-current-state, avd-assess, and scoped read-only Azure MCP tools.",
+      "description": "Collect read-only C11 estate facts and evaluate C21 AVD posture assessments using avd-inspect, avd-toolkit/standards, and scoped read-only Azure MCP tools.",
       "url": "/.well-known/agent-skills/avd-assess-estate/SKILL.md",
-      "digest": "sha256:0a5ed89d4f8d45c660226d88c2bb17401dbe5aeba60f38f40cfefd3ef358fcae"
+      "digest": "sha256:60b22f00e4974879bcae863fbbf1512fa1e04ce66ed5ad9b8a2882e65905174c"
     },
     {
       "name": "avd-design-interrogate",
@@ -34,7 +34,7 @@
       "type": "skill-md",
       "description": "Prepare and verify pinned Azure/FederalAVD lab deployments using the /deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.",
       "url": "/.well-known/agent-skills/avd-deploy-federalavd/SKILL.md",
-      "digest": "sha256:daeb0a60d169e7bddfc08e03b7338e3df86e02df15cbea476b776e267ee46995"
+      "digest": "sha256:af5f3adab8ab3b0174615ee326e5c17d850a9fe8b21bfa252a51df429f117ad1"
     },
     {
       "name": "avd-query-estate-memory",

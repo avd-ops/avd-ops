@@ -1,7 +1,7 @@
 {
-  "description": "site/data/threat-register.json is a byte-identical copy of avd-assess's threat-register.json (C38, avd-threat-register/v1) at commit; tests/site.test.mjs checks the hash. To update: copy the file from avd-assess at a new commit, then update commit and sha256 in the same PR, and rebuild the page (node scripts/site/build-security.mjs).",
-  "source": "https://github.com/avd-ops/avd-assess",
-  "commit": "ebc9c529b94b72d59ca844942247e9aabc111de9",
-  "path": "threat-register.json",
+  "description": "site/data/threat-register.json is a byte-identical copy of avd-toolkit's standards/threat-register.json (C38, avd-threat-register/v1) at commit; tests/site.test.mjs checks the hash. To update: copy the file from avd-toolkit at a new commit, then update commit and sha256 in the same PR, and rebuild the page (node scripts/site/build-security.mjs).",
+  "source": "https://github.com/avd-ops/avd-toolkit",
+  "commit": "0d847a10b828ce3948f8deaf4a776754654a7346",
+  "path": "standards/threat-register.json",
   "sha256": "9194959f572a8cd6d4d4176e985eeaa5a85864dbfbaf7dd84e94a975975e3b4b"
 }

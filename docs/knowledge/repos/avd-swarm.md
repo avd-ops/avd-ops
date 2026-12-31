@@ -8,13 +8,11 @@ last_reviewed: 2026-12-28
 
 # avd-swarm
 
-Unparked under [decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md): governed Desktop DevOps agents across AVD, Windows 365, and Intune with human approval and a kill switch.
+Archived read-only stub ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)): governed Desktop DevOps agents, AVD Workbench, and `remediate/` now live in [avd-toolkit](avd-toolkit.md) (`workbench/`).
 
 <!-- more -->
 
-Agents that manage Azure Virtual Desktop, Windows 365 Cloud PCs and Microsoft Intune policy-as-code without portal click-ops ([decision 0012](../decisions/0012-desktop-devops-for-avd-win365-and-intune.md)). They read freely and change nothing until a person approves the exact plan.
-
-The repo is the source of truth: [avd-ops/avd-swarm](https://github.com/avd-ops/avd-swarm). This page says where it fits.
+The historical [avd-ops/avd-swarm](https://github.com/avd-ops/avd-swarm) repository stays archived read-only to preserve historical references. Active `workbench/` development and `workbench/v*` releases continue in [avd-ops/avd-toolkit](https://github.com/avd-ops/avd-toolkit) alongside the Zone B portal at [workbench.avd-ops.app](https://workbench.avd-ops.app/).
 
 ## What it does
 

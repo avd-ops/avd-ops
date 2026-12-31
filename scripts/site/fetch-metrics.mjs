@@ -1,5 +1,6 @@
-// Fetches 30-day repository activity, CI status, and release counts across repos.json
+// Fetches 30-day repository activity, CI status, and release counts across active repos in repos.json
 // and writes site/data/metrics.json for the avd-ops.dev/metrics.html leaderboard.
+// Filters archived/parked repos before fetching, supports Link-header pagination, and handles zero-release repos.
 // If an API request fails or --offline is passed, keeps the committed snapshot so offline
 // builds and CI never fail on network hiccups.
 // Personal project, not for production, as is; not affiliated with the author's employer or Microsoft.
@@ -9,6 +10,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
+import { fetchAllPages, filterActiveRepos } from './fetch-releases.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const OUT = join(root, 'site/data/metrics.json');
@@ -76,8 +78,9 @@ export function summarizeMetrics(repoEntries, fetchedAt) {
   };
 }
 
-async function fetchJson(url, headers) {
+async function fetchJson(url, headers, { allowNotFound = false, fallback = null } = {}) {
   const res = await fetch(url, { headers });
+  if (allowNotFound && res.status === 404) return fallback;
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.json();
 }
@@ -90,7 +93,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   }
 
   const reposDoc = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8'));
-  const repos = reposDoc.repos || [];
+  const lifecyclePath = join(root, 'lifecycle.json');
+  const lifecycleDoc = existsSync(lifecyclePath) ? JSON.parse(readFileSync(lifecyclePath, 'utf8')) : null;
+  const repos = filterActiveRepos(reposDoc.repos || [], lifecycleDoc);
   const headers = { 'User-Agent': 'avd-ops-site-build', Accept: 'application/vnd.github+json' };
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -105,10 +110,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       const branch = r.branch || 'main';
       const [meta, pulls, commits, releases, runs] = await Promise.all([
         fetchJson(`https://api.github.com/repos/${r.repo}`, headers),
-        fetchJson(`https://api.github.com/repos/${r.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, headers),
-        fetchJson(`https://api.github.com/repos/${r.repo}/commits?sha=${encodeURIComponent(branch)}&since=${encodeURIComponent(since30d)}&per_page=100`, headers),
-        fetchJson(`https://api.github.com/repos/${r.repo}/releases?per_page=30`, headers),
-        fetchJson(`https://api.github.com/repos/${r.repo}/actions/runs?branch=${encodeURIComponent(branch)}&per_page=5`, headers),
+        fetchAllPages(`https://api.github.com/repos/${r.repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100`, headers, { maxPages: 10 }),
+        fetchAllPages(`https://api.github.com/repos/${r.repo}/commits?sha=${encodeURIComponent(branch)}&since=${encodeURIComponent(since30d)}&per_page=100`, headers, { maxPages: 10, allowNotFound: true }),
+        fetchAllPages(`https://api.github.com/repos/${r.repo}/releases?per_page=100`, headers, { maxPages: 10, allowNotFound: true }),
+        fetchJson(`https://api.github.com/repos/${r.repo}/actions/runs?branch=${encodeURIComponent(branch)}&per_page=5`, headers, { allowNotFound: true, fallback: { workflow_runs: [] } }),
       ]);
 
       const merged30 = pulls.filter((p) => p.merged_at && p.merged_at >= since30d);
@@ -120,7 +125,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
       const publishedReleases = Array.isArray(releases) ? releases.filter((rel) => !rel.draft) : [];
       const latestRelease = publishedReleases[0]?.tag_name || null;
 
-      const latestCompletedRun = (runs.workflow_runs || []).find((w) => w.status === 'completed');
+      const latestCompletedRun = (runs?.workflow_runs || []).find((w) => w.status === 'completed');
       const ciConclusion = latestCompletedRun?.conclusion || 'unknown';
       const openIssues = Number(meta.open_issues_count || 0);
       const stars = Number(meta.stargazers_count || 0);

@@ -65,7 +65,7 @@ export const INLINE_SVGS = {
 <text class="d-sub" x="440" y="122" text-anchor="middle">C18 lifecycle · zero write creds</text>
 
 <rect class="d-top" x="640" y="54" width="220" height="90" rx="8"/>
-<text class="d-name" x="750" y="86" text-anchor="middle">avd-swarm</text>
+<text class="d-name" x="750" y="86" text-anchor="middle">avd-toolkit/workbench/</text>
 <text class="d-sub" x="750" y="106" text-anchor="middle">L0-L3 oversight rubric</text>
 <text class="d-sub" x="750" y="122" text-anchor="middle">gate, kill switch, AVD Workbench</text>
 
@@ -74,27 +74,27 @@ export const INLINE_SVGS = {
 <text class="d-sub" x="1020" y="108" text-anchor="middle">optional add-on</text>
 
 <rect class="d-box" x="20" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="118" y="350" text-anchor="middle">avd-assess</text>
+<text class="d-name" x="118" y="350" text-anchor="middle">avd-toolkit/standards/</text>
 <text class="d-sub" x="118" y="370" text-anchor="middle">what it should be</text>
 <text class="d-sub" x="118" y="386" text-anchor="middle">method · C19 · C20 rules</text>
 
 <rect class="d-box" x="236" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="339" y="350" text-anchor="middle">avd-current-state</text>
+<text class="d-name" x="339" y="350" text-anchor="middle">avd-inspect</text>
 <text class="d-sub" x="339" y="370" text-anchor="middle">any-estate discovery</text>
-<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 report</text>
+<text class="d-sub" x="339" y="386" text-anchor="middle">C11 facts · C21 · Interrogate</text>
 
 <rect class="d-box" x="462" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="560" y="350" text-anchor="middle">avd-benchmark</text>
+<text class="d-name" x="560" y="350" text-anchor="middle">avd-toolkit/benchmark/</text>
 <text class="d-sub" x="560" y="370" text-anchor="middle">live host &amp; storage</text>
 <text class="d-sub" x="560" y="386" text-anchor="middle">C25 measured results</text>
 
 <rect class="d-top" x="678" y="318" width="206" height="90" rx="8"/>
-<text class="d-name" x="781" y="350" text-anchor="middle">avd-swarm/remediate</text>
-<text class="d-sub" x="781" y="370" text-anchor="middle">C24 adapters (ADR 0056 fold)</text>
+<text class="d-name" x="781" y="350" text-anchor="middle">avd-toolkit/workbench/</text>
+<text class="d-sub" x="781" y="370" text-anchor="middle">remediate &amp; C24 adapters</text>
 <text class="d-sub" x="781" y="386" text-anchor="middle">C35 fitness · rollback</text>
 
 <rect class="d-info" x="904" y="318" width="196" height="90" rx="8"/>
-<text class="d-name" x="1002" y="350" text-anchor="middle">avd-linecheck</text>
+<text class="d-name" x="1002" y="350" text-anchor="middle">avd-ops/linecheck</text>
 <text class="d-sub" x="1002" y="370" text-anchor="middle">browser RTT probe (0056 fold)</text>
 <text class="d-sub" x="1002" y="386" text-anchor="middle">client reachability</text>
 
@@ -109,8 +109,8 @@ export const INLINE_SVGS = {
 <text class="d-sub" x="514" y="556" text-anchor="middle">hybrid or third-party managed</text>
 
 <rect class="d-good" x="688" y="492" width="412" height="76" rx="8"/>
-<text class="d-name" x="894" y="522" text-anchor="middle">avd-landing-zone (active)</text>
-<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078):</text>
+<text class="d-name" x="894" y="522" text-anchor="middle">avd-toolkit/deploy/ (maintenance)</text>
+<text class="d-sub" x="894" y="542" text-anchor="middle">AI-assisted front door (ADR 0078/0084):</text>
 <text class="d-sub" x="894" y="556" text-anchor="middle">MissionLZ · FederalAVD · planes/ · Win365</text>
 
 <rect class="d-ground" x="20" y="646" width="1080" height="84" rx="8"/>
@@ -355,25 +355,25 @@ function wrapStandaloneSvg(inlineSvg) {
 
 const MERMAID_FILES = {
   'avd-logical-control-planes': `flowchart TB
-  subgraph Top["Governed Automation & Organizational Memory (ADR 0053)"]
-    Brain["avd-ops/brain/\\nADR 0049 Vault, KB, C18 Lifecycle\\n(0056 Fold · Zero Write Credentials)"]
-    Swarm["avd-swarm\\nL0-L3 Oversight Rubric,\\nGate, Kill Switch, AVD Workbench"]
+  subgraph Top["Governed Automation & Organizational Memory (ADR 0053 / 0084)"]
+    Brain["avd-ops/brain/\\nADR 0049 Vault, KB, C18 Lifecycle\\n(Zero Write Credentials)"]
+    Swarm["avd-toolkit/workbench/\\nL0-L3 Oversight Rubric,\\nGate, Kill Switch, AVD Workbench"]
     SRE["Azure SRE Agent\\n(Optional Add-on)"]
   end
 
   subgraph Core["Core Stack: Measurement, Benchmarking & Remediation"]
     Sources["Microsoft Sources\\nLearn, WARA, AVD Checklist"]
-    Assess["avd-assess\\nMethod, C19 Intake, C20 Rules"]
-    CS["avd-current-state\\nAny-Estate Collector & Validator\\nC11 Facts, C21 Report"]
-    Bench["avd-benchmark\\nLive Host & Storage Benchmarks\\nC25 Measured Results"]
-    Rem["avd-swarm/remediate\\nC24 Target Adapters (0056 Fold)\\nC35 Fitness & Rollback"]
-    LC["avd-linecheck\\nBrowser Client RTT Probe (0056 Fold)"]
+    Assess["avd-toolkit/standards/\\nMethod, C19 Intake, C20 Rules"]
+    CS["avd-inspect\\nAny-Estate Collector, Validator & Interrogate\\nC11 Facts, C21 Report"]
+    Bench["avd-toolkit/benchmark/\\nLive Host & Storage Benchmarks\\nC25 Measured Results"]
+    Rem["avd-toolkit/workbench/remediate/\\nC24 Target Adapters\\nC35 Fitness & Rollback"]
+    LC["avd-ops/linecheck\\nBrowser Client RTT Probe (0056 Fold)"]
   end
 
   subgraph Deployers["Deployers & Optional Non-Azure Overlays"]
     Fed["Azure/FederalAVD\\n(Default Greenfield Deployer)"]
     BYO["Any Existing AVD IaC\\n(Brownfield / Terraform / AVM)"]
-    LZ["avd-landing-zone (Active, ADR 0078)\\nAI-assisted front door:\\nMissionLZ · FederalAVD · planes/ · Win365"]
+    LZ["avd-toolkit/deploy/ (Maintenance, ADR 0078/0084)\\nAI-assisted front door:\\nMissionLZ · FederalAVD · planes/ · Win365"]
   end
 
   Estate[("Any AVD Estate: Azure Subscription, Entra ID, Intune, M365 & Power Platform")]
@@ -505,15 +505,15 @@ const DRAWIO_FILES = {
     [
       { id: 'sources', label: 'Microsoft Sources\n(Learn, WARA, Checklist)', x: 40, y: 40, w: 200, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
       { id: 'brain', label: 'avd-ops/brain/\n(ADR 0049 Vault, C18, 0056 Fold)', x: 320, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'swarm', label: 'avd-swarm\n(L0-L3 Rubric, Gate, AVD Workbench)', x: 620, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'assess', label: 'avd-assess\n(Method, C19, C20)', x: 40, y: 200, w: 180, h: 70 },
-      { id: 'cs', label: 'avd-current-state\n(Any-Estate, C11, C21)', x: 250, y: 200, w: 190, h: 70 },
-      { id: 'bench', label: 'avd-benchmark\n(Live C25 Benchmarks)', x: 470, y: 200, w: 180, h: 70 },
-      { id: 'rem', label: 'avd-swarm/remediate\n(C24 Adapters, C35, 0056 Fold)', x: 680, y: 200, w: 190, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
-      { id: 'lc', label: 'avd-linecheck\n(Browser RTT Probe, 0056 Fold)', x: 900, y: 200, w: 180, h: 70 },
+      { id: 'swarm', label: 'avd-toolkit/workbench/\n(L0-L3 Rubric, Gate, AVD Workbench)', x: 620, y: 40, w: 220, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'assess', label: 'avd-toolkit/standards/\n(Method, C19, C20)', x: 40, y: 200, w: 180, h: 70 },
+      { id: 'cs', label: 'avd-inspect\n(Any-Estate, C11, C21)', x: 250, y: 200, w: 190, h: 70 },
+      { id: 'bench', label: 'avd-toolkit/benchmark/\n(Live C25 Benchmarks)', x: 470, y: 200, w: 180, h: 70 },
+      { id: 'rem', label: 'avd-toolkit/workbench/remediate/\n(C24 Adapters, C35)', x: 680, y: 200, w: 190, h: 70, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;' },
+      { id: 'lc', label: 'avd-ops/linecheck\n(Browser RTT Probe, 0056 Fold)', x: 900, y: 200, w: 180, h: 70 },
       { id: 'fed', label: 'Azure/FederalAVD\n(Default Greenfield Deployer)', x: 40, y: 350, w: 300, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
       { id: 'byo', label: 'Any Existing AVD IaC\n(Brownfield / Terraform / AVM)', x: 370, y: 350, w: 290, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;' },
-      { id: 'lz', label: 'avd-landing-zone (active, ADR 0078)\nMissionLZ · FederalAVD · planes/ · Win365', x: 690, y: 350, w: 390, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
+      { id: 'lz', label: 'avd-toolkit/deploy/ (maintenance, ADR 0078/0084)\nMissionLZ · FederalAVD · planes/ · Win365', x: 690, y: 350, w: 390, h: 65, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;' },
       { id: 'estate', label: 'Any AVD Estate: Azure Subscription, Entra ID, Intune, Microsoft 365 & Power Platform', x: 40, y: 490, w: 1040, h: 60, style: 'rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;' }
     ],
     [

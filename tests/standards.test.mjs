@@ -1,6 +1,6 @@
 // The standards library & AVD Reference Atlas (site/standards/, built by scripts/site/build-standards.mjs from
-// a pinned copy of avd-assess in site/data/standards/). The copy is avd-assess's own files byte for byte, every
-// record has its page/row, every citation resolves, and avd-assess is only ever linked at the pinned commit.
+// a pinned copy of avd-toolkit/standards in site/data/standards/). The copy is avd-toolkit's standards files byte for byte, every
+// record has its page/row, every citation resolves, and avd-toolkit is only ever linked at the pinned commit.
 // Run: node --test tests/standards.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,19 +28,19 @@ const pages = ['standards', 'standards/methods', 'standards/sources'].flatMap((d
     .map((f) => `site/${d}/${f}`)
 );
 
-const EXPECTED_COMMIT = 'f8bb90a7852847f1366da1997096773056efa541';
+const EXPECTED_COMMIT = '0d847a10b828ce3948f8deaf4a776754654a7346';
 const EXPECTED_COUNTS = {
-  references: 330,
-  claims: 1255,
-  observations: 58,
+  references: 352,
+  claims: 1305,
+  observations: 59,
   gaps: 55,
   dimensions: 205,
   pillars: 23,
   endpoints: 42,
-  checks: 74,
+  checks: 81,
   routes: 25,
   methods: 22,
-  totalAtlasItems: 1689,
+  totalAtlasItems: 1747,
 };
 
 const escHtml = (s) =>
@@ -63,7 +63,7 @@ function stripTags(html) {
 
 function extractIssueLinks(html) {
   const links = [];
-  for (const [, rawHref, rawText] of html.matchAll(/<a\b[^>]*\bhref="(https:\/\/github\.com\/avd-ops\/avd-assess\/issues\/new\?[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
+  for (const [, rawHref, rawText] of html.matchAll(/<a\b[^>]*\bhref="(https:\/\/github\.com\/avd-ops\/avd-toolkit\/issues\/new\?[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)) {
     const urlStr = decodeHref(rawHref);
     const parsed = new URL(urlStr);
     const text = stripTags(rawText).trim();
@@ -85,12 +85,12 @@ function assertContributionLinks(html, requiredSubstring, contextLabel) {
     assert.ok(link.href.length < 2000, `${contextLabel}: issue URL exceeds 2000 chars (${link.href.length})`);
     assert.doesNotMatch(
       link.href,
-      /github\.com\/[\w-]+\/avd-assess\/(?:blob|tree|commits)\/(?:main|master)\b/,
+      /github\.com\/[\w-]+\/avd-toolkit\/(?:blob|tree|commits)\/(?:main|master)\b/,
       `${contextLabel}: issue URL references unpinned main/master branch`
     );
     assert.doesNotMatch(
       link.body,
-      /github\.com\/[\w-]+\/avd-assess\/(?:blob|tree|commits)\/(?:main|master)\b/,
+      /github\.com\/[\w-]+\/avd-toolkit\/(?:blob|tree|commits)\/(?:main|master)\b/,
       `${contextLabel}: issue body references unpinned main/master branch`
     );
     if (!byLabel.has(link.labels)) byLabel.set(link.labels, []);
@@ -109,10 +109,11 @@ function assertContributionLinks(html, requiredSubstring, contextLabel) {
 
 const sorted = (arr) => [...(arr || [])].sort();
 
-test('the library is built from the locked avd-assess files and is up to date', () => {
-  assert.equal(lock.commit, EXPECTED_COMMIT, 'lock pins expected avd-assess commit');
+test('the library is built from the locked avd-toolkit standards files and is up to date', () => {
+  assert.equal(lock.commit, EXPECTED_COMMIT, 'lock pins expected avd-toolkit commit');
   assert.match(lock.commit, /^[0-9a-f]{40}$/, 'lock pins a full commit');
-  assert.match(lock.source, /^https:\/\/github\.com\/[\w-]+\/avd-assess$/, 'lock names avd-assess');
+  assert.match(lock.source, /^https:\/\/github\.com\/[\w-]+\/avd-toolkit$/, 'lock names avd-toolkit');
+  assert.equal(lock.subdir, 'standards', 'lock pins standards subdir');
   assert.match(lock.date, /^\d{4}-\d{2}-\d{2}$/, 'lock dates the edition');
 
   const requiredFiles = [
@@ -136,9 +137,9 @@ test('the library is built from the locked avd-assess files and is up to date', 
     );
   }
 
-  // The security page and the library show one edition of avd-assess.
+  // The security page and the library show one edition of avd-toolkit standards.
   const secLock = JSON.parse(read('site/data/security-review.lock.json'));
-  assert.equal(secLock.commit, lock.commit, 'one avd-assess pin for the site');
+  assert.equal(secLock.commit, lock.commit, 'one avd-toolkit pin for the site');
   assert.equal(
     createHash('sha256').update(readFileSync(join(root, 'site/data/security-review.json'))).digest('hex'),
     secLock.sha256,
@@ -147,15 +148,15 @@ test('the library is built from the locked avd-assess files and is up to date', 
 
   // Verify pinned dataset cardinalities.
   const claimCount = index.references.reduce((n, r) => n + r.claims.length, 0);
-  assert.equal(index.references.length, EXPECTED_COUNTS.references, '330 references');
-  assert.equal(claimCount, EXPECTED_COUNTS.claims, '1255 claims');
-  assert.equal(index.observations.length, EXPECTED_COUNTS.observations, '58 observations');
-  assert.equal(index.gaps.length, EXPECTED_COUNTS.gaps, '55 gaps');
-  assert.equal(map.dimensions.length, EXPECTED_COUNTS.dimensions, '205 dimensions');
-  assert.equal(map.pillars.length, EXPECTED_COUNTS.pillars, '23 pillars');
-  assert.equal(endpointsData.endpoints.length, EXPECTED_COUNTS.endpoints, '42 endpoints');
-  assert.equal(method.checks.length, EXPECTED_COUNTS.checks, '74 checks');
-  assert.equal(routing.routes.length, EXPECTED_COUNTS.routes, '25 routing.yaml routes');
+  assert.equal(index.references.length, EXPECTED_COUNTS.references, `${EXPECTED_COUNTS.references} references`);
+  assert.equal(claimCount, EXPECTED_COUNTS.claims, `${EXPECTED_COUNTS.claims} claims`);
+  assert.equal(index.observations.length, EXPECTED_COUNTS.observations, `${EXPECTED_COUNTS.observations} observations`);
+  assert.equal(index.gaps.length, EXPECTED_COUNTS.gaps, `${EXPECTED_COUNTS.gaps} gaps`);
+  assert.equal(map.dimensions.length, EXPECTED_COUNTS.dimensions, `${EXPECTED_COUNTS.dimensions} dimensions`);
+  assert.equal(map.pillars.length, EXPECTED_COUNTS.pillars, `${EXPECTED_COUNTS.pillars} pillars`);
+  assert.equal(endpointsData.endpoints.length, EXPECTED_COUNTS.endpoints, `${EXPECTED_COUNTS.endpoints} endpoints`);
+  assert.equal(method.checks.length, EXPECTED_COUNTS.checks, `${EXPECTED_COUNTS.checks} checks`);
+  assert.equal(routing.routes.length, EXPECTED_COUNTS.routes, `${EXPECTED_COUNTS.routes} routing.yaml routes`);
 
   // pages.yml stays npm-free of build-standards.mjs (verified via --check in CI).
   assert.doesNotMatch(read('.github/workflows/pages.yml'), /build-standards\.mjs/, 'pages.yml stays free of build-standards.mjs');
@@ -206,19 +207,19 @@ test('citations are numbered references that resolve, and none is left raw', () 
   }
 });
 
-test('avd-assess is linked only at the pinned commit, and every page states its edition', () => {
+test('avd-toolkit is linked only at the pinned commit, and every page states its edition', () => {
   for (const f of pages) {
     const html = read(f);
-    assert.ok(!/github\.com\/[\w-]+\/avd-assess\/(blob|tree|commits)\/(main|master)\b/.test(html), `${f}: unpinned avd-assess link`);
-    for (const [, sha] of html.matchAll(/github\.com\/[\w-]+\/avd-assess\/(?:blob|tree|commits)\/([^/"#]+)/g)) {
-      assert.equal(sha, lock.commit, `${f}: links avd-assess at ${sha}`);
+    assert.ok(!/github\.com\/[\w-]+\/avd-toolkit\/(blob|tree|commits)\/(main|master)\b/.test(html), `${f}: unpinned avd-toolkit link`);
+    for (const [, sha] of html.matchAll(/github\.com\/[\w-]+\/avd-toolkit\/(?:blob|tree|commits)\/([^/"#]+)/g)) {
+      assert.equal(sha, lock.commit, `${f}: links avd-toolkit at ${sha}`);
     }
-    assert.match(html, new RegExp(`Edition <a class="mono" href="[^"]+">${lock.commit.slice(0, 7)}</a> of avd-assess`), `${f}: edition stamp`);
+    assert.match(html, new RegExp(`Edition <a class="mono" href="[^"]+">${lock.commit.slice(0, 7)}</a> of avd-toolkit standards`), `${f}: edition stamp`);
   }
   const rss = read('site/standards/changes.xml');
-  assert.doesNotMatch(rss, /github\.com\/[\w-]+\/avd-assess\/(?:blob|tree|commits)\/(?:main|master)\b/, 'changes.xml: unpinned avd-assess link');
-  for (const [, sha] of rss.matchAll(/github\.com\/[\w-]+\/avd-assess\/(?:blob|tree|commits)\/([^/"#<]+)/g)) {
-    assert.equal(sha, lock.commit, `changes.xml: links avd-assess at ${sha}`);
+  assert.doesNotMatch(rss, /github\.com\/[\w-]+\/avd-toolkit\/(?:blob|tree|commits)\/(?:main|master)\b/, 'changes.xml: unpinned avd-toolkit link');
+  for (const [, sha] of rss.matchAll(/github\.com\/[\w-]+\/avd-toolkit\/(?:blob|tree|commits)\/([^/"#<]+)/g)) {
+    assert.equal(sha, lock.commit, `changes.xml: links avd-toolkit at ${sha}`);
   }
 });
 
@@ -391,7 +392,7 @@ test('field-reality.html spotlights disagrees and extends observations side-by-s
   assert.match(html, /extends/i);
 
   const extendsObs = index.observations.filter((o) => o.verdict === 'extends');
-  assert.equal(extendsObs.length, 32, '32 extends observations');
+  assert.equal(extendsObs.length, 33, '33 extends observations');
   for (const o of index.observations) {
     assert.ok(html.includes(`id="obs-${o.id}"`), `field-reality.html renders obs-${o.id}`);
   }
@@ -565,7 +566,7 @@ test('library.json and standards-core.js provide 1:1 facet parity and < 50 ms se
     ['gap', 'gap'],
   ]) {
     const url = buildIssueUrl(kind, 'dimension:protocol.graphics-encoding', { commit: lock.commit });
-    assert.ok(url.startsWith('https://github.com/avd-ops/avd-assess/issues/new?'));
+    assert.ok(url.startsWith('https://github.com/avd-ops/avd-toolkit/issues/new?'));
     assert.ok(url.length < 2000, `${kind} URL under 2000 chars`);
     const parsed = new URL(url);
     assert.equal(parsed.searchParams.get('labels'), expectedLabel);

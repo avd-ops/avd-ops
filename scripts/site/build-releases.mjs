@@ -18,6 +18,7 @@ const OUT_HTML = 'site/releases.html';
 const OUT_FEED = 'site/releases-feed.xml';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const safeId = (s) => String(s || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '');
 const MATURITY = { proven: 'Proven', 'pre-beta': 'Pre-beta', design: 'Design', parked: 'Parked' };
 
 function formatBytes(bytes) {
@@ -107,7 +108,7 @@ ${releaseRepos.map((r) => `<button class="chip rm-chip-btn mono" type="button" d
         const assetsHtml = r.assets && r.assets.length
           ? `<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> ${r.assets.map((a) => `<a class="mono" href="${esc(a.downloadUrl)}">${esc(a.name)}</a> (${esc(formatBytes(a.size))})`).join(' &middot; ')}</p></div>`
           : '';
-        return `<article class="card rm-card" id="release-${esc(r.repo)}-${esc(r.tagName)}" data-release-card data-layer="${esc(r.layer)}" data-repo="${esc(r.repo)}" data-channel="${channel}">
+        return `<article class="card rm-card" id="release-${esc(safeId(r.repo))}-${esc(safeId(r.tagName))}" data-release-card data-layer="${esc(r.layer)}" data-repo="${esc(r.repo)}" data-channel="${channel}">
 <div class="rm-top"><span class="chip mono">${esc(r.publishedAt)}</span> <span class="chip mono">${esc(r.repo)}</span> <span class="chip">${esc(r.layer)}</span> <span class="rm-stage">${esc(channelLabel)}</span></div>
 <h3><a href="${esc(r.url)}">${esc(title)}</a></h3>
 <div class="blog-post">
