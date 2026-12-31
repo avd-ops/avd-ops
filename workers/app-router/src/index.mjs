@@ -36,6 +36,7 @@ export const ASSET_MINIMAL_CSP = "default-src 'none'; script-src 'none'; object-
 
 const MAX_REWRITE_BYTES = 1024 * 1024;
 const RAW_TEXT_TAGS = new Set(['script', 'style', 'textarea', 'pre']);
+const ASSET_PREFIX_RE = /^\/[a-z0-9-]+\/$/i;
 
 export const DEPLOY_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
@@ -93,7 +94,7 @@ function isBenchmarkPath(pathname) {
   return lower === '/benchmark' || lower.startsWith('/benchmark/');
 }
 
-function rewriteTagAssetAttrs(tag) {
+function rewriteTagAssetAttrs(tag, assetPrefix) {
   let i = 0;
   const len = tag.length;
   while (i < len && tag[i] !== ' ' && tag[i] !== '\t' && tag[i] !== '\n' && tag[i] !== '\r' && tag[i] !== '>' && tag[i] !== '/') {
@@ -131,7 +132,7 @@ function rewriteTagAssetAttrs(tag) {
       const val = tag.slice(valStart, i);
       const rewritten =
         isTargetAttr && val.startsWith('../assets/') && !/(?:^|\/)\.\.(?:\/|$)/.test(val.slice('../assets/'.length))
-          ? `/inspect-assets/${val.slice('../assets/'.length)}`
+          ? `${assetPrefix}${val.slice('../assets/'.length)}`
           : val;
       out += `${quote}${rewritten}${i < len ? quote : ''}`;
       if (i < len) i += 1;
@@ -175,7 +176,10 @@ async function readTextWithLimit(response, maxBytes) {
   return new TextDecoder().decode(merged);
 }
 
-export function rewriteInspectAssetRefs(html) {
+export function rewriteAssetRefs(html, assetPrefix) {
+  if (typeof assetPrefix !== 'string' || !ASSET_PREFIX_RE.test(assetPrefix)) {
+    throw new RangeError(`Invalid assetPrefix: ${assetPrefix}`);
+  }
   let out = '';
   let i = 0;
   const len = html.length;
@@ -222,7 +226,7 @@ export function rewriteInspectAssetRefs(html) {
     }
     const rawTag = html.slice(lt, j + 1);
     const shouldRewriteTag = tagName === 'link' || tagName === 'script' || tagName === 'img';
-    out += shouldRewriteTag ? rewriteTagAssetAttrs(rawTag) : rawTag;
+    out += shouldRewriteTag ? rewriteTagAssetAttrs(rawTag, assetPrefix) : rawTag;
     i = j + 1;
     if (RAW_TEXT_TAGS.has(tagName) && !rawTag.endsWith('/>')) {
       const closeRe = new RegExp(`</${tagName}\\s*>`, 'gi');
@@ -237,6 +241,10 @@ export function rewriteInspectAssetRefs(html) {
     }
   }
   return out;
+}
+
+export function rewriteInspectAssetRefs(html) {
+  return rewriteAssetRefs(html, '/inspect-assets/');
 }
 
 export function enforceFrameAncestorsNone(upstreamCsp) {
@@ -456,19 +464,24 @@ export async function handleRequest(request, fetchImpl = fetch) {
     });
   }
 
-  const upstream = await fetchImpl(resolved.targetUrl, {
+  const minimalCsp = resolved.assetCsp === 'minimal';
+  const lowerPath = url.pathname.toLowerCase();
+  const isAssetRoute = minimalCsp || lowerPath.startsWith('/assets/');
+  const fetchInit = {
     method: request.method,
     headers: {
       accept: request.headers.get('accept') || '*/*'
     }
-  });
+  };
+  if (isAssetRoute) {
+    fetchInit.cf = { cacheTtlByStatus: { '400-599': 0 } };
+  }
+  const upstream = await fetchImpl(resolved.targetUrl, fetchInit);
 
   const zoneA = resolved.zone === 'A' || (url.hostname !== 'workbench.avd-ops.app' && isZoneAPath(url.pathname));
   const isWorkbench = resolved.zone === 'B';
   const isIntake = url.hostname !== 'workbench.avd-ops.app' && isIntakePath(url.pathname);
   const isBenchmark = url.hostname !== 'workbench.avd-ops.app' && isBenchmarkPath(url.pathname);
-  const minimalCsp = resolved.assetCsp === 'minimal';
-  const lowerPath = url.pathname.toLowerCase();
   const preserveUpstreamCsp = !zoneA && !isWorkbench && !isIntake && !isBenchmark && !minimalCsp && (
     lowerPath.startsWith('/linecheck/') ||
     lowerPath.startsWith('/assets/')
@@ -481,8 +494,13 @@ export async function handleRequest(request, fetchImpl = fetch) {
     minimalCsp,
     preserveUpstreamCsp
   });
+  if (isAssetRoute && upstream.status >= 400) {
+    headers.set('cache-control', 'no-store');
+    headers.delete('etag');
+    headers.delete('expires');
+  }
   const contentType = upstream.headers.get('content-type') || '';
-  if (resolved.rewriteInspectAssets && upstream.status === 200 && /^text\/html\b/i.test(contentType)) {
+  if (resolved.rewriteAssetPrefix && upstream.status === 200 && /^text\/html\b/i.test(contentType)) {
     const rawLen = upstream.headers.get('content-length');
     if (rawLen !== null && Number(rawLen) > MAX_REWRITE_BYTES) {
       return new Response('Bad Gateway', {
@@ -512,7 +530,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
         headers: withSecurityHeaders({ 'cache-control': 'no-store' }, 'text/plain; charset=utf-8', { csp: MINIMAL_CSP })
       });
     }
-    return new Response(rewriteInspectAssetRefs(text), {
+    return new Response(rewriteAssetRefs(text, resolved.rewriteAssetPrefix), {
       status: upstream.status,
       statusText: upstream.statusText,
       headers

@@ -14,7 +14,7 @@ export const PORTAL_ROUTES = [
   {
     prefix: '/intake',
     upstream: 'https://avd-ops.github.io/avd-inspect/interrogate',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     title: 'Intake',
     repo: 'avd-inspect',
     summary: 'Run the zero-LLM deterministic AVD Design Intake & constraint checker (WebCrypto SHA-256 verified rule pack).'
@@ -22,6 +22,7 @@ export const PORTAL_ROUTES = [
   {
     prefix: '/benchmark',
     upstream: 'https://avd-ops.github.io/avd-toolkit/benchmark',
+    rewriteAssetPrefix: '/toolkit-assets/',
     title: 'Benchmark',
     repo: 'avd-toolkit',
     summary: 'Explore Tier 1 AVD benchmark profiles and reference corpus results.'
@@ -214,6 +215,11 @@ export function resolveTarget(url) {
     return { kind: 'proxy', assetCsp: 'minimal', targetUrl: `${INSPECT_ASSET_UPSTREAM}${rest}${search}` };
   }
 
+  if (lower.startsWith('/toolkit-assets/')) {
+    const rest = pathname.slice('/toolkit-assets'.length);
+    return { kind: 'proxy', assetCsp: 'minimal', targetUrl: `${TOOLKIT_ASSET_UPSTREAM}${rest}${search}` };
+  }
+
   if (lower === '/customizer') {
     return { kind: 'redirect', location: `/customizer/${search}` };
   }
@@ -343,7 +349,7 @@ export function resolveTarget(url) {
     return {
       kind: 'proxy',
       zone: 'A',
-      rewriteInspectAssets: true,
+      rewriteAssetPrefix: '/inspect-assets/',
       targetUrl: `${ASSESS_UPSTREAM}${rest}${search}`
     };
   }
@@ -362,7 +368,7 @@ export function resolveTarget(url) {
     return {
       kind: 'proxy',
       zone: 'A',
-      rewriteInspectAssets: true,
+      rewriteAssetPrefix: '/inspect-assets/',
       targetUrl: `${STATUS_UPSTREAM}${rest}${search}`
     };
   }
@@ -398,8 +404,8 @@ export function resolveTarget(url) {
     if (lower.startsWith(`${route.prefix}/`)) {
       const rest = pathname.slice(route.prefix.length);
       const result = { kind: 'proxy', targetUrl: `${route.upstream}${rest}${search}` };
-      if (route.rewriteInspectAssets) {
-        result.rewriteInspectAssets = true;
+      if (route.rewriteAssetPrefix) {
+        result.rewriteAssetPrefix = route.rewriteAssetPrefix;
       }
       return result;
     }
