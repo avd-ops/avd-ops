@@ -93,7 +93,7 @@ export function systemFigure(up) {
 <rect class="sys-hdr-pill" x="356" y="16" width="148" height="22" rx="11"/>
 <text class="sys-hdr-pill-txt" x="430" y="30.5" text-anchor="middle">${activeRepos.length} active repos · MIT</text>
 
-<a class="sys-node" href="${up}docs/repos/index.html#layer-intelligence" aria-label="Governed automation and estate memory">
+<a class="sys-node" href="${up}architecture.html" aria-label="Governed automation and estate memory">
 <rect class="sys-card-top" x="16" y="50" width="488" height="108" rx="10"/>
 <rect class="sys-icon-box" x="30" y="66" width="32" height="32" rx="8"/>
 <path class="sys-icon" d="M46 73.5 L53 76.2 V81.8 C53 86.2 49.9 89.6 46 91 C42.1 89.6 39 86.2 39 81.8 V76.2 Z"/>
@@ -126,7 +126,7 @@ export function systemFigure(up) {
 <path class="sys-icon-gate" d="M303 189 L306 192 L312 186"/>
 <text class="sys-pill-gate-txt" x="394" y="192.5" text-anchor="middle">Human approval gate</text>
 
-<a class="sys-node" href="${up}docs/repos/index.html#layer-assess" aria-label="Inspect and benchmark">
+<a class="sys-node" href="${up}docs/repos/avd-inspect.html" aria-label="Inspect and benchmark">
 <rect class="sys-card-core" x="16" y="218" width="234" height="116" rx="10"/>
 <rect class="sys-bar-accent" x="28" y="218" width="210" height="3" rx="1.5"/>
 <rect class="sys-icon-box-soft" x="30" y="232" width="26" height="26" rx="6"/>
@@ -143,7 +143,7 @@ export function systemFigure(up) {
 
 <path class="sys-edge-muted" d="M251,276 H267" marker-end="url(#sys-ah-muted)"/>
 
-<a class="sys-node" href="${up}docs/repos/index.html#layer-build" aria-label="Deploy and remediate">
+<a class="sys-node" href="${up}docs/repos/avd-toolkit.html" aria-label="Deploy and remediate">
 <rect class="sys-card" x="270" y="218" width="234" height="116" rx="10"/>
 <rect class="sys-icon-box-sunken" x="284" y="232" width="26" height="26" rx="6"/>
 <path class="sys-icon-muted" d="M297 239 L304 242.5 L297 246 L290 242.5 Z"/>
