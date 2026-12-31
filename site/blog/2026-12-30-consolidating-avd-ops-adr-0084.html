@@ -67,7 +67,7 @@
 <figure class="blog-post-cover"><img src="covers/2026-12-30-consolidating-avd-ops-adr-0084.svg" alt="" width="1200" height="630"></figure>
 <div class="blog-post">
 <p>In the eight days after <a href="../docs/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.html">ADR 0056</a>, ceremony ate nearly a quarter of <code>avd-ops</code> commits (58 of 237, or 24.5%).</p>
-<p>On December 30, 2026, we moved <code>github.com/avd-ops</code> from 23 public repositories down to <strong>9</strong>: <strong>three active repos</strong> (<code>avd-ops</code>, <code>avd-inspect</code>, <code>avd-toolkit</code>), <strong>one archived vault</strong> (<code>avd-archive</code>), and <strong>five archived 1-page stubs</strong>, while transferring dormant <code>avd-liquidware</code> out to public <a href="https://github.com/nickprignano/lw-automation"><code>nickprignano/lw-automation</code></a> (<a href="../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">ADR 0084</a>). Because all seven forks across the org were owner-held personal forks (though GitHub fork counts cannot measure off-site clones or downloads), the owner waived ADR 0056 §4&#39;s two consecutive 30-day wait windows—and the monthly soak cycle originally listed in ADR 0084 §1 for deleting the 16 older archives—to finish the repo move before external adopters arrived. Repo moves, Pages cutover, and the first reconciliation wave are done; <a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-toolkit#17</code></a>, package ACLs, follow-up hardening, and docs refreshes remain open.</p>
+<p>On December 30, 2026, we moved <code>github.com/avd-ops</code> from 23 public repositories down to <strong>9</strong>: <strong>three active repos</strong> (<code>avd-ops</code>, <code>avd-inspect</code>, <code>avd-toolkit</code>), <strong>one archived vault</strong> (<code>avd-archive</code>), and <strong>five archived 1-page stubs</strong>, while transferring dormant <code>avd-liquidware</code> out to public <a href="https://github.com/nickprignano/lw-automation"><code>nickprignano/lw-automation</code></a> (<a href="../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">ADR 0084</a>). Because all seven forks across the org were owner-held personal forks (though GitHub fork counts cannot measure off-site clones or downloads), the owner waived ADR 0056 §4&#39;s two consecutive 30-day wait windows—and the monthly soak cycle originally listed in ADR 0084 §1 for deleting the 16 older archives—to finish the repo move before external adopters arrived. Repo moves, Pages cutover, the first reconciliation wave, and the GHCR workflow migration (<a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-toolkit#17</code></a>) are merged; package ACLs, follow-up hardening, and docs refreshes remain open.</p>
 <h2>Why we consolidated before adopters arrived</h2>
 <p>Cross-repo plumbing, pin drift, and a misleading repo name compounded quickly across six active repositories running 91 GitHub Actions workflow files.</p>
 <p>Three concrete friction points drove the decision:</p>
@@ -90,51 +90,43 @@
 <tr>
 <th>Metric</th>
 <th>Before (Dec 30 AM)</th>
-<th>After (landed on <code>main</code>)</th>
-<th>After <a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-toolkit#17</code></a></th>
+<th>After (Dec 30, <code>main</code>)</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Public repos in <code>avd-ops</code></td>
 <td>23 (6 active, 1 dormant, 16 archived)</td>
 <td>9 (3 active, 1 vault, 5 archived stubs)</td>
-<td>9 (unchanged)</td>
 </tr>
 <tr>
 <td>Active code repos (excl. <code>avd-ops</code>)</td>
 <td>5</td>
 <td>2 (<code>avd-inspect</code>, <code>avd-toolkit</code>)</td>
-<td>2 (unchanged)</td>
 </tr>
 <tr>
 <td>Workflow files across active repos</td>
 <td>91 (<code>avd-ops</code> 36, 5 code repos 55)</td>
-<td>53 (<code>avd-ops</code> 36, <code>avd-inspect</code> 8, <code>avd-toolkit</code> 9)</td>
-<td>57 (<code>avd-toolkit</code> 13)</td>
+<td>57 (<code>avd-ops</code> 36, <code>avd-inspect</code> 8, <code>avd-toolkit</code> 13)</td>
 </tr>
 <tr>
 <td>Workflow files across merged toolkit repos</td>
 <td>47 (across 4 repos)</td>
-<td>9 in <code>avd-toolkit</code></td>
 <td>13 in <code>avd-toolkit</code></td>
 </tr>
 <tr>
 <td><code>PINS.json</code> files / schemas</td>
 <td>3 incompatible schemas across sibling repos</td>
 <td>4 intra-repo files in <code>avd-toolkit</code> (distinct schemas; <code>benchmark/PINS.json</code> still at <code>v5.5.0</code>) + 1 cross-repo boundary target</td>
-<td>Same (unification pending)</td>
 </tr>
 <tr>
 <td>Portal origins</td>
 <td>Shared <code>avd-ops.app</code> origin</td>
 <td>Split: Zone A on <code>avd-ops.app</code>, Zone B on <code>workbench.avd-ops.app</code></td>
-<td>Same</td>
 </tr>
 <tr>
 <td>Partner tier (<code>avd-liquidware</code>)</td>
 <td>Dormant inside <code>avd-ops</code></td>
 <td>Public <a href="https://github.com/nickprignano/lw-automation"><code>nickprignano/lw-automation</code></a></td>
-<td>Same</td>
 </tr>
 </tbody></table>
 <p><em>(Workflow counts measure YAML files, not billed Actions minutes. On private forks/clones, GitHub Free caps include 2,000 min/mo, 500 MB combined Actions/GHCR storage, and a 2× Windows minute multiplier.)</em></p>
@@ -153,15 +145,14 @@
 <li><strong>Solo-maintainer ruleset deadlock:</strong> Branch rulesets with <code>require_code_owner_review: true</code> and <code>bypass_actors: []</code> block a solo maintainer from merging their own PRs even when every check is green. Setting <code>require_code_owner_review: false</code> keeps required checks, linear history, thread resolution, and CodeQL enforced without locking out the owner.</li>
 <li><strong>Workflow-only PR CodeQL deadlock:</strong> When a ruleset requires CodeQL, a PR editing only <code>.github/workflows/**</code> stalls if no <code>actions</code> analysis reports. Adding <code>.github/codeql/codeql-config-actions.yml</code> and the <code>actions</code> matrix entry to <code>avd-toolkit</code>&#39;s custom <code>codeql.yml</code> in <a href="https://github.com/avd-ops/avd-toolkit/pull/15"><code>avd-ops/avd-toolkit#15</code></a> unblocked Dependabot PR <a href="https://github.com/avd-ops/avd-toolkit/pull/10"><code>#10</code></a> (<code>azure/login</code> <code>3.1.0 -&gt; 3.1.1</code>) across all four CodeQL matrix languages (<code>actions</code>, <code>csharp</code>, <code>javascript-typescript</code>, and <code>python</code>).</li>
 <li><strong>Org-level CodeQL Default Setup <code>HTTP 422</code> lock:</strong> Disabling Default Setup on <code>avd-toolkit</code> returned <code>HTTP 422</code> (&quot;controlled by organization administrators&quot;) because it inherited an org code-security configuration. Detaching <code>avd-toolkit</code> let us set Default Setup to <code>not-configured</code> for custom SARIF uploads—and because detaching also drops org-managed enforcement of bundled controls, we explicitly verified <code>secret_scanning</code>, <code>secret_scanning_push_protection</code>, and <code>dependabot_security_updates</code> remain <code>enabled</code> on <code>avd-toolkit</code>. (An org config with CodeQL Default Setup disabled is cleaner long-term.)</li>
-<li><strong>Preserving four public GHCR container images:</strong> Pre-deletion checks caught four live public packages (<code>avd-buddy</code>, <code>avd-swarm-mcp</code>, <code>avd-swarm-agents</code>, <code>avd-swarm-alert-job</code>) linked to <code>avd-ops/avd-swarm</code>. Keeping <code>avd-swarm</code> as an archived stub keeps all four digest-pinned images anonymously pullable. <a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-ops/avd-toolkit#17</code></a> migrates all four build workflows under <code>workbench/...</code> (preserving frozen image names per ADR 0055 §1.1, top-level <code>permissions: {}</code>, and <code>packages: write</code> only on publish jobs from protected refs—never PRs). After merge, the owner still needs to grant <code>avd-ops/avd-toolkit</code> Actions <strong>Write</strong> on each package and remove stale <code>avd-swarm</code> linkage after the first push. <em>(Follow-up: deduplicate uncached double Docker builds and add a retention cap for <code>sha-&lt;12&gt;</code> tags.)</em></li>
+<li><strong>Preserving four public GHCR container images:</strong> Pre-deletion checks caught four live public packages (<code>avd-buddy</code>, <code>avd-swarm-mcp</code>, <code>avd-swarm-agents</code>, <code>avd-swarm-alert-job</code>) linked to <code>avd-ops/avd-swarm</code>. Keeping <code>avd-swarm</code> as an archived stub keeps all four digest-pinned images anonymously pullable. <a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-ops/avd-toolkit#17</code></a> migrated all four build workflows under <code>workbench/...</code> (preserving frozen image names per ADR 0055 §1.1, top-level <code>permissions: {}</code>, and <code>packages: write</code> only on publish jobs from protected refs—never PRs). Now that <code>#17</code> is merged, the owner still needs to grant <code>avd-ops/avd-toolkit</code> Actions <strong>Write</strong> on each package and remove stale <code>avd-swarm</code> linkage after the first push. <em>(Follow-up: deduplicate uncached double Docker builds and add a retention cap for <code>sha-&lt;12&gt;</code> tags.)</em></li>
 <li><strong>Disabling GitHub Pages on archived repos:</strong> Three older archived repos (<code>avd-learn</code>, <code>avd-linecheck</code>, <code>avd-migrate</code>) still had <code>has_pages=True</code>. GitHub rejects Pages mutations on archived repos, so after ensuring Actions were disabled, the script ran <code>unarchive</code> → <code>DELETE /repos/.../pages</code> → <code>re-archive</code> in a <code>try</code>/<code>finally</code> block and re-read each repo via GET to confirm <code>archived == true</code> and <code>has_pages == false</code> before later deletion. <em>(Note: <code>try</code>/<code>finally</code> is best-effort against process kills or API <code>5xx</code> errors; always verify post-state via GET.)</em></li>
 <li><strong>Fork-network <code>HTTP 422</code> during repo transfer:</strong> Transferring <code>avd-ops/avd-liquidware</code> to <code>nickprignano/lw-automation</code> initially failed with <code>HTTP 422</code> because the target account already held a fork in the same network. Preserving the fork&#39;s unique branch upstream first, deleting the stale fork, and calling <code>/transfer</code> with <code>new_name=lw-automation</code> moved the repo cleanly without losing a commit.</li>
 </ol>
 <h2>What comes next</h2>
 <p>The repo topology and first reconciliation PRs are landed; workflow migration, package ACLs, follow-up hardening, and docs refreshes remain.</p>
 <ul>
-<li><strong>Merged reconciliation wave:</strong> <a href="https://github.com/avd-ops/avd-ops/pull/585"><code>avd-ops/avd-ops#585</code></a> updated <code>AGENTS.md</code>, <code>repos.json</code>, <code>lifecycle.json</code>, and generated site/KB metadata; <a href="https://github.com/avd-ops/avd-inspect/pull/4"><code>avd-ops/avd-inspect#4</code></a> restored the canonical brand line and family table; <a href="https://github.com/avd-ops/avd-toolkit/pull/16"><code>avd-ops/avd-toolkit#16</code></a> added root <code>AGENTS.md</code>, <code>README.md</code> interlinks, and SHA-pinned <code>reusable-hygiene.yml</code> (ADR 0046).</li>
-<li><strong>Ready to merge:</strong> <a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-ops/avd-toolkit#17</code></a> (GHCR image-build workflows) is now <code>CLEAN</code> with all four Docker build, Trivy, and container smoke tests green.</li>
+<li><strong>Merged follow-up wave:</strong> <a href="https://github.com/avd-ops/avd-ops/pull/585"><code>avd-ops/avd-ops#585</code></a> updated <code>AGENTS.md</code>, <code>repos.json</code>, <code>lifecycle.json</code>, and generated site/KB metadata; <a href="https://github.com/avd-ops/avd-inspect/pull/4"><code>avd-ops/avd-inspect#4</code></a> restored the canonical brand line and family table; <a href="https://github.com/avd-ops/avd-toolkit/pull/16"><code>avd-ops/avd-toolkit#16</code></a> added root <code>AGENTS.md</code>, <code>README.md</code> interlinks, and SHA-pinned <code>reusable-hygiene.yml</code> (ADR 0046); and <a href="https://github.com/avd-ops/avd-toolkit/pull/17"><code>avd-ops/avd-toolkit#17</code></a> migrated all four GHCR image-build workflows (<code>5dcb7934</code>).</li>
 <li><strong>Open follow-ups and gates:</strong> Grant <code>avd-toolkit</code> Actions <strong>Write</strong> on the four GHCR packages; narrow <code>avd-ops-release</code> App scope from <code>&quot;all&quot;</code> to <code>&quot;selected&quot;</code>; unify the four intra-repo <code>PINS.json</code> files inside <code>avd-toolkit</code>; job-path-filter C# CodeQL to <code>benchmark/**</code>; bind <code>benchmark-live.yml</code>&#39;s <code>go_batch</code> validation stub to single-use approval state before live deploys (noting private GitHub Free repos lack Environment required reviewers); verify ADR 0084&#39;s pending Azure residual-meter, <code>BasicRegionalAutomationAccounts = 2</code> quota, and Phase 4 live canary checks; triage <code>avd-toolkit</code>&#39;s 8 initial monthly Dependabot PRs (<code>#6</code>–<code>#13</code>); and complete the full README/docs/website refresh pass.</li>
 </ul>
 <p>Read the full decision record in <a href="../docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.html">ADR 0084</a>, or browse the consolidated historical vault at <a href="https://github.com/avd-ops/avd-archive"><code>avd-ops/avd-archive</code></a>.</p>
