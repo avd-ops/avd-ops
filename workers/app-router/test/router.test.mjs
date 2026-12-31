@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteInspectAssetRefs } from '../src/index.mjs';
+import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteAssetRefs, rewriteInspectAssetRefs } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -45,13 +45,13 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
     kind: 'proxy',
     zone: 'A',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/portal/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/app.js?v=1')), {
     kind: 'proxy',
     zone: 'A',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/portal/app.js?v=1'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), {
@@ -63,19 +63,19 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
     kind: 'proxy',
     zone: 'A',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/status.js')), {
     kind: 'proxy',
     zone: 'A',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/status.js'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/intake')), { kind: 'redirect', location: '/intake/' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/intake/interrogate-core.mjs')), {
     kind: 'proxy',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/interrogate/interrogate-core.mjs'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/interrogate')), {
@@ -216,6 +216,7 @@ test('resolveTarget routes root to hub and portal prefixes to upstreams', () => 
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark')), { kind: 'redirect', location: '/benchmark/' });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark/profile')), {
     kind: 'proxy',
+    rewriteAssetPrefix: '/toolkit-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-toolkit/benchmark/profile'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/linecheck')), { kind: 'redirect', location: '/linecheck/' });
@@ -740,7 +741,7 @@ test('all older portals remain live via 301 or proxy and PORTAL_ROUTES uses 5 ac
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/assess/')), {
     kind: 'proxy',
     zone: 'A',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/portal/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status')), {
@@ -752,11 +753,12 @@ test('all older portals remain live via 301 or proxy and PORTAL_ROUTES uses 5 ac
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/status/')), {
     kind: 'proxy',
     zone: 'A',
-    rewriteInspectAssets: true,
+    rewriteAssetPrefix: '/inspect-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/status/'
   });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/benchmark/')), {
     kind: 'proxy',
+    rewriteAssetPrefix: '/toolkit-assets/',
     targetUrl: 'https://avd-ops.github.io/avd-toolkit/benchmark/'
   });
 
@@ -960,6 +962,21 @@ test('per-repo vendored asset routing enforces ASSET_MINIMAL_CSP and preserves a
     assetCsp: 'minimal',
     targetUrl: 'https://avd-ops.github.io/avd-inspect/assets/fonts/inter.woff2?v=2'
   });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/toolkit-assets/avd-ops.css')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-toolkit/assets/avd-ops.css'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/toolkit-assets/fonts/inter.woff2?v=2')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-toolkit/assets/fonts/inter.woff2?v=2'
+  });
+  assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/TOOLKIT-ASSETS/avd-ops.css')), {
+    kind: 'proxy',
+    assetCsp: 'minimal',
+    targetUrl: 'https://avd-ops.github.io/avd-toolkit/assets/avd-ops.css'
+  });
   assert.deepEqual(resolveTarget(new URL('https://avd-ops.app/ASSETS/avd-ops.css')), {
     kind: 'proxy',
     targetUrl: 'https://avd-ops.dev/assets/avd-ops.css'
@@ -973,6 +990,10 @@ test('per-repo vendored asset routing enforces ASSET_MINIMAL_CSP and preserves a
     [
       'https://avd-ops.app/inspect-assets/avd-ops.css',
       'https://avd-ops.github.io/avd-inspect/assets/avd-ops.css'
+    ],
+    [
+      'https://avd-ops.app/toolkit-assets/avd-ops.css',
+      'https://avd-ops.github.io/avd-toolkit/assets/avd-ops.css'
     ]
   ]) {
     const res = await handleRequest(
@@ -1021,6 +1042,10 @@ test('per-repo vendored asset routing enforces ASSET_MINIMAL_CSP and preserves a
     'https://avd-ops.app/inspect-assets/%2E%2E/portal/',
     'https://avd-ops.app/inspect-assets/%2e%2e%2fportal/',
     'https://avd-ops.app/inspect-assets/a%5cb.css',
+    'https://avd-ops.app/toolkit-assets/%2e%2e/benchmark/',
+    'https://avd-ops.app/toolkit-assets/%2E%2E/benchmark/',
+    'https://avd-ops.app/toolkit-assets/%2e%2e%2fbenchmark/',
+    'https://avd-ops.app/toolkit-assets/a%5cb.css',
     'https://workbench.avd-ops.app/assets/%2e%2e/deploy/',
     'https://workbench.avd-ops.app/assets/%2E%2E/deploy/',
     'https://workbench.avd-ops.app/assets/a%5cb.js'
@@ -1166,6 +1191,8 @@ test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, an
   for (const [reqUrl, status, contentType, body] of [
     ['https://avd-ops.app/intake/app.js', 200, 'application/javascript', 'const p = "<img src=\\"../assets/x.svg\\">";'],
     ['https://avd-ops.app/assess/app.css', 200, 'text/css', '/* ../assets/a.css */'],
+    ['https://avd-ops.app/benchmark/portal.js', 200, 'application/javascript', 'const p = "<img src=\\"../assets/x.svg\\">";'],
+    ['https://avd-ops.app/benchmark/portal.css', 200, 'text/css', '/* ../assets/a.css */'],
     ['https://avd-ops.app/status/missing.html', 404, 'text/html; charset=utf-8', '<link href="../assets/a.css">']
   ]) {
     const res = await handleRequest(
@@ -1181,5 +1208,145 @@ test('rewriteInspectAssetRefs rewrites HTML asset tags on /intake/, /assess/, an
     assert.equal(res.status, status, reqUrl);
     assert.equal(res.headers.get('etag'), '"keep-me"', reqUrl);
     assert.equal(await res.text(), body, reqUrl);
+  }
+});
+
+test('rewriteAssetRefs rewrites /benchmark/ onto /toolkit-assets/ and validates assetPrefix', async () => {
+  for (const badPrefix of ['https://evil.com/', '../evil/', '', '/no-trailing', 'no-leading/', '/a/b/']) {
+    assert.throws(() => rewriteAssetRefs('<link href="../assets/a.css">', badPrefix), RangeError);
+  }
+
+  const sampleHtml = [
+    '<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-abc" crossorigin="anonymous">',
+    "<script src='../assets/portal-theme.js' defer></script>",
+    '<img alt="logo" src="../assets/brand/mark.svg" width="24">',
+    '<!-- <img src="../assets/comment.svg"> -->',
+    '<script>const ex = "<img src=\'../assets/in-script.svg\'>";</script>',
+    '<img src="../assets/../../deploy/escape.svg">'
+  ].join('\n');
+
+  const rewritten = rewriteAssetRefs(sampleHtml, '/toolkit-assets/');
+  assert.ok(rewritten.includes('href="/toolkit-assets/avd-ops.css" integrity="sha384-abc" crossorigin="anonymous"'));
+  assert.ok(rewritten.includes("src='/toolkit-assets/portal-theme.js' defer"));
+  assert.ok(rewritten.includes('src="/toolkit-assets/brand/mark.svg" width="24"'));
+  assert.ok(rewritten.includes('<!-- <img src="../assets/comment.svg"> -->'));
+  assert.ok(rewritten.includes("const ex = \"<img src='../assets/in-script.svg'>\";"));
+  assert.ok(rewritten.includes('<img src="../assets/../../deploy/escape.svg">'));
+
+  const res = await handleRequest(
+    new Request('https://avd-ops.app/benchmark/'),
+    async (targetUrl) => {
+      assert.equal(targetUrl, 'https://avd-ops.github.io/avd-toolkit/benchmark/');
+      return new Response(sampleHtml, {
+        status: 200,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'content-length': '12',
+          'content-encoding': 'gzip',
+          etag: '"orig-etag"',
+          'content-md5': 'orig',
+          'content-digest': 'sha-256=:orig:',
+          'repr-digest': 'sha-256=:orig:',
+          'content-location': '/orig.html',
+          link: '<../assets/avd-ops.css>; rel=preload'
+        }
+      });
+    }
+  );
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-security-policy'), BENCHMARK_CSP);
+  for (const h of ['content-length', 'content-encoding', 'etag', 'content-md5', 'content-digest', 'repr-digest', 'content-location', 'link']) {
+    assert.equal(res.headers.get(h), null, `/benchmark/ should strip ${h}`);
+  }
+  assert.equal(await res.text(), rewritten);
+
+  const hugeRes = await handleRequest(
+    new Request('https://avd-ops.app/benchmark/'),
+    async () => new Response('ok', {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'content-length': String(2 * 1024 * 1024)
+      }
+    })
+  );
+  assert.equal(hugeRes.status, 502);
+  assert.equal(hugeRes.headers.get('cache-control'), 'no-store');
+
+  const headRes = await handleRequest(
+    new Request('https://avd-ops.app/benchmark/', { method: 'HEAD' }),
+    async () => new Response(null, {
+      status: 200,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'content-length': '999',
+        'content-encoding': 'br',
+        etag: '"head-etag"'
+      }
+    })
+  );
+  assert.equal(headRes.status, 200);
+  assert.equal(headRes.headers.get('content-length'), null);
+  assert.equal(headRes.headers.get('content-encoding'), null);
+  assert.equal(headRes.headers.get('etag'), null);
+  assert.equal(await headRes.text(), '');
+});
+
+test('asset routes prevent caching 4xx/5xx responses while preserving 200/304 cache headers', async () => {
+  const assetUrls = [
+    'https://avd-ops.app/assets/avd-ops.css',
+    'https://workbench.avd-ops.app/assets/avd-ops.css',
+    'https://avd-ops.app/inspect-assets/avd-ops.css',
+    'https://avd-ops.app/toolkit-assets/avd-ops.css'
+  ];
+
+  for (const reqUrl of assetUrls) {
+    for (const status of [404, 503]) {
+      let seenInit = null;
+      const res = await handleRequest(
+        new Request(reqUrl),
+        async (_targetUrl, init) => {
+          seenInit = init;
+          return new Response('missing', {
+            status,
+            headers: {
+              'content-type': 'text/html; charset=utf-8',
+              'cache-control': 'public, max-age=14400',
+              etag: '"err-etag"',
+              expires: 'Wed, 01 Jan 2031 00:00:00 GMT'
+            }
+          });
+        }
+      );
+      assert.equal(res.status, status, `${reqUrl} (${status})`);
+      assert.equal(seenInit?.cf?.cacheTtlByStatus?.['400-599'], 0, `${reqUrl} (${status}) cf TTL`);
+      assert.equal(res.headers.get('cache-control'), 'no-store', `${reqUrl} (${status}) cache-control`);
+      assert.equal(res.headers.get('etag'), null, `${reqUrl} (${status}) etag stripped`);
+      assert.equal(res.headers.get('expires'), null, `${reqUrl} (${status}) expires stripped`);
+    }
+
+    for (const status of [200, 304]) {
+      let seenInit = null;
+      const res = await handleRequest(
+        new Request(reqUrl),
+        async (_targetUrl, init) => {
+          seenInit = init;
+          return new Response(status === 304 ? null : 'ok', {
+            status,
+            headers: {
+              'content-type': 'text/css; charset=utf-8',
+              'cache-control': 'public, max-age=14400',
+              etag: '"ok-etag"',
+              expires: 'Wed, 01 Jan 2031 00:00:00 GMT'
+            }
+          });
+        }
+      );
+      assert.equal(res.status, status, `${reqUrl} (${status})`);
+      assert.equal(seenInit?.cf?.cacheTtlByStatus?.['400-599'], 0, `${reqUrl} (${status}) cf TTL`);
+      assert.equal(res.headers.get('cache-control'), 'public, max-age=14400', `${reqUrl} (${status}) cache-control preserved`);
+      assert.equal(res.headers.get('etag'), '"ok-etag"', `${reqUrl} (${status}) etag preserved`);
+      assert.equal(res.headers.get('expires'), 'Wed, 01 Jan 2031 00:00:00 GMT', `${reqUrl} (${status}) expires preserved`);
+    }
   }
 });

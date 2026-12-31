@@ -19,11 +19,12 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/.well-known/workbench-deploy-manifest.json` | Tier 0 Trust Zone A/B deploy, redirect, and CSP manifest (`src/agent.mjs`) |
 | `/assets/*` | `https://avd-ops.dev/assets/*` on `avd-ops.app` (preserves upstream CSP with `frame-ancestors 'none'`); `https://avd-ops.github.io/avd-toolkit/assets/*` on `workbench.avd-ops.app` (`ASSET_MINIMAL_CSP`: `default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `referrer-policy: no-referrer`) |
 | `/inspect-assets/*` | `https://avd-ops.github.io/avd-inspect/assets/*` on `avd-ops.app` (`ASSET_MINIMAL_CSP`, `referrer-policy: no-referrer`) |
+| `/toolkit-assets/*` | `https://avd-ops.github.io/avd-toolkit/assets/*` on `avd-ops.app` (`ASSET_MINIMAL_CSP`, `referrer-policy: no-referrer`) |
 | `/deploy/*` | `https://avd-ops.dev/deploy/*` (Zone A `DEPLOY_CSP`) |
 | `/assess/*` | `https://avd-ops.github.io/avd-inspect/portal/*` (Zone A `DEPLOY_CSP`; rewrites `../assets/` HTML tag refs to `/inspect-assets/`) |
 | `/status/*` | `https://avd-ops.github.io/avd-inspect/status/*` (Zone A `DEPLOY_CSP`; rewrites `../assets/` HTML tag refs to `/inspect-assets/`) |
 | `/intake/*` | `https://avd-ops.github.io/avd-inspect/interrogate/*` (`INTAKE_CSP`; rewrites `../assets/` HTML tag refs to `/inspect-assets/` on `200 text/html`; permanent `301` from `/interrogate/*` on both `avd-ops.app` and `workbench.avd-ops.app`) |
-| `/benchmark/*` | `https://avd-ops.github.io/avd-toolkit/benchmark/*` (`BENCHMARK_CSP`; still loads `/assets/*` from `avd-ops.dev/assets/*` until a follow-up decoupling PR ahead of `avd-toolkit` `ds-v3.1.3` SRI pins) |
+| `/benchmark/*` | `https://avd-ops.github.io/avd-toolkit/benchmark/*` (`BENCHMARK_CSP`; rewrites `../assets/` HTML tag refs to `/toolkit-assets/` on `200 text/html`) |
 | `/linecheck/*` | `https://avd-ops.dev/linecheck/*` |
 | `https://workbench.avd-ops.app/*` | `https://avd-ops.github.io/avd-toolkit/workbench/*` (Zone B `WORKBENCH_CSP` Level 3 on core shell; `/deploy/*`, `/assess/*`, `/status/*` 301-redirect to `https://avd-ops.app/...` with Zone A `DEPLOY_CSP`) |
 | `/workbench/*` | Permanent `301` redirect to `https://workbench.avd-ops.app/*` (`/workbench/{deploy,assess,status}/*` redirect `301` to `/{deploy,assess,status}/*` with Zone A `DEPLOY_CSP` preserved) |
@@ -33,6 +34,8 @@ Routes `https://avd-ops.app/` as the unified public demo hub on static Contoso s
 | `/migrate/*` | Redirects to Decision `0034` (`https://avd-ops.dev/docs/decisions/0034-consolidate-control-planes-and-park-layers.html`) |
 
 Requests with unsafe raw paths (percent-encoded route-control prefixes `/workbench`, `/assess`, `/status`, `/deploy`, double-encoding `%25`, `%00`, backslashes, `..`, or malformed `%ZZ`) fail closed before routing with `HTTP 400`, `Cache-Control: no-store`, and Zone A `DEPLOY_CSP`.
+
+Error responses (`>= 400`) on asset routes (`/assets/*`, `/inspect-assets/*`, `/toolkit-assets/*`) set `Cache-Control: no-store`, strip `ETag` and `Expires`, and pass `cf.cacheTtlByStatus['400-599'] = 0` so transient `404`s are not cached.
 
 ## Test and deploy
 
