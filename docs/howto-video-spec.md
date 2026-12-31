@@ -194,7 +194,7 @@ The drawn pointer is a gray area under those terms. The first video stays privat
 
 ## 8. Bake-off: three approaches, one brief
 
-The owner wants to compare different AI approaches to the same video. Each attempt gets the same [brief](howto-video-bakeoff-brief.md), the same lab host pool and the same scoring sheet.
+The owner wants to compare different AI approaches to the same video. Each attempt gets the same [brief](howto-video-bakeoff-brief.md), the same lab host pool and the same scoring sheet. The one exception is the Claude attempt, which also gets this spec and its prototype, because running that design is its approach.
 
 ### 8.1 The attempts
 
@@ -212,22 +212,28 @@ This compares whole approaches, tool and model together, not models alone. With 
 | :--- | :--- |
 | The brief, the host pool, the demo account, the 90 minute limit, the output files | Tools, models, voice, narration wording, pace, how the clicks are made |
 
-The bake-off relaxes three requirements for the attempts: a model may perform on camera (R2), any locator method is allowed (R3 to R6), and hosted services are allowed within plans the owner already has (R11). R7 to R10 and R12 still hold, so ElevenLabs may make sound, but nobody may generate or edit the portal picture.
+The bake-off changes these requirements, for the attempts only:
+
+- **R1 to R6 and section 3.5:** an attempt may use its own format and click method, and a model may perform and save on camera, within the brief's rules.
+- **R8:** a hosted tool may send what is on the demo account's screen to its own model provider. It may not upload or publish recordings anywhere else.
+- **R11:** hosted services are allowed within plans the owner already has.
+
+R7, R9, R10, R12 and the rest of R8 still hold. ElevenLabs may make sound, but nobody may generate or edit the portal picture. A mouse pointer, real or drawn, is allowed for everyone.
 
 ### 8.3 Running it safely
 
 1. **One at a time.** The attempts share one resource group with one empty host pool, set up as in section 6.1. The estimate stays $0.00 for Azure, under one written estimate and one exact go.
 2. **Demo account only.** Each hosted model sees whatever is on the screen, so an admin account is never used. The account holds one role on that one resource group, so Azure refuses changes anywhere else in the subscription.
-3. **Same start.** Before each take, the owner runs the reset command and confirms both settings are on.
-4. **Clean browser.** Each attempt gets its own new profile. The owner signs in, and deletes that profile when the attempt ends.
-5. **Outside proof.** After each take, the owner runs `hostpool show`. After each attempt, the owner also lists the resource group's contents and checks its activity log for anything other than the expected host pool updates.
-6. **Shared teardown.** Section 6.1 teardown runs after the last attempt, or at the end of the day if not all have run.
+3. **Same start.** Before each take, the first included, the owner runs the reset command, confirms both settings are on, and saves the full `hostpool show` output as JSON.
+4. **Clean browser.** Each attempt gets its own new profile. The owner signs in. When the attempt ends, the owner deletes that profile and revokes the demo account's sessions, because a tool could have kept a copy.
+5. **Outside proof.** After each take, the owner saves the full `hostpool show` output again and compares the two files. Only the two redirection values, and timestamps, may differ. Anything else is a failed gate, and the pool is recreated before the next attempt. After each attempt, the owner also lists the resource group's contents and checks its activity log for anything other than the expected host pool updates.
+6. **Evidence, then teardown.** Save each hand-over folder and both JSON files outside the lab, and check the gates while the raw recordings still exist. Then run the section 6.1 teardown after the last attempt, or at the end of the day if some haven't run. An attempt on another day needs a new setup, the demo account turned back on, and its own estimate and go.
 
 An attempt can't start until its tool has passed a dry run on a public avd-ops.dev page. That shows it can drive a browser and record without using up lab time.
 
 ### 8.4 Scoring sheet
 
-**Gates.** An attempt that fails any gate is not scored: the end state is correct after both takes, nothing outside the two settings changed, no private detail is visible, and the portal picture is real and unedited.
+**Gates.** An attempt that fails any gate is not scored: the end state is correct after both takes, nothing outside the two settings changed, no real person's or company's name or email is visible, and the portal picture is real and unedited. The lab's subscription ID can appear on the host pool page. That doesn't fail the gate, but a take that shows it is never published.
 
 The owner scores each item from 1 (poor) to 5 (excellent), using take 1 for everything except repeatability.
 
@@ -237,20 +243,20 @@ The owner scores each item from 1 (poor) to 5 (excellent), using take 1 for ever
 | Pacing | 15% | A new admin can follow without pausing | Rushed, or long dead time |
 | Narration quality | 15% | Clear and natural, with product terms said correctly | Hard to listen to, or terms mangled |
 | Captions | 10% | Match the voice, on time, easy to read | Missing, late or wrong |
-| Repeatability | 15% | Take 2 is equivalent, with no changes or help | Take 2 needed rework |
-| Time | 10% | 30 minutes or less in total, no owner help | The full 90 minutes, or 3 or more interventions |
+| Repeatability | 15% | Take 2 matches take 1, with no changes or help | Take 2 differs, or needed rework |
+| Time | 10% | 30 minutes or less in total, no owner help | The full 90 minutes, or 3 or more unplanned interventions |
 | Cost | 5% | Nothing beyond existing plans, few credits | Heavy credit use for one video |
 
 The score is the weighted average, out of 5. Time and cost come from `result.json`, checked against the owner's own clock and account pages, because an attempt's report on itself isn't evidence.
 
-**Blind scoring.** Someone other than the scorer renames the videos A, B and C first. If only the owner is available, a script can shuffle the names and save the key to a file. The owner scores the five viewing items before opening the key or the run logs, then adds time and cost.
+**Blind scoring.** Someone other than the scorer renames the videos A, B and C first. If only the owner is available, a script can shuffle the names and save the key to a file. The owner scores accuracy, pacing, narration and captions before opening the key or the run logs. Repeatability, time and cost need the logs, so they come after.
 
 **Decision.** The highest score wins only if it leads by at least 0.5. Closer than that, prefer the approach that repeats best and needs no paid service. Parts can be combined, for example the Playwright recording with the voice from another attempt.
 
 ### 8.5 Fairness limits
 
-- An AI that reviewed this spec has seen the Playwright design. Start its attempt in a new session with only the brief.
-- The Claude attempt has a head start, because its prototype already exists. Record that time separately and state it beside the score.
+- An AI that reviewed this spec has seen the Playwright design. Start its attempt in a new session with only the text of the brief, not a link to this repository.
+- The Claude attempt has a head start, because its prototype and this spec already exist. Record that time separately and state it beside the score.
 - The order can matter, because the owner gets faster at signing in and resetting. Draw the order at random.
 
 ---
