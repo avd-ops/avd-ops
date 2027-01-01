@@ -1682,6 +1682,105 @@ class TestLifecycleHygiene(unittest.TestCase):
                 )
                 self.assertEqual(rc_lock, 0)
 
+    def test_dependabot_pr_body_allows_zwsp_and_fe0f_only_when_verified(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lc_path = self._write_manifest(root)
+            bot_name = "dependabot[bot]"
+            bot_email = "49699333+dependabot[bot]@users.noreply.github.com"
+            ca_ok = self._write_commit_authors(
+                root,
+                [(bot_name, bot_email, "GitHub", "noreply@github.com")],
+            )
+            ca_mixed = self._write_commit_authors(
+                root,
+                [
+                    (bot_name, bot_email, bot_name, bot_email),
+                    ("human", "human@example.com", "human", "human@example.com"),
+                ],
+            )
+            cf_deps = self._write_changed_files(root, ["requirements.txt"])
+
+            # 1. Verified dependabot[bot] with U+200B and U+FE0F in pr_body passes on active repo.
+            _, f_ok = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-ops",
+                event_name="pull_request",
+                pr_title="chore(deps): bump dependencies",
+                pr_body="Note @\u200bmaintainer and release emoji \u2705\ufe0f\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_deps),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertEqual(f_ok, [])
+
+            # 2. Verified dependabot[bot] still blocks bidi, Unicode Tag, and U+200C in pr_body.
+            for label, bad_body, expected in (
+                ("bidi", "text\u202ehidden\n", "bidi control"),
+                ("tag", "text\U000e0041hidden\n", "Unicode Tag smuggling"),
+                ("zwnj", "text\u200chidden\n", "zero-width non-joiner"),
+            ):
+                with self.subTest(body_case=label):
+                    _, findings = check_hygiene.check_lifecycle(
+                        lifecycle_path=lc_path,
+                        repo="avd-ops/avd-ops",
+                        event_name="pull_request",
+                        pr_title="chore(deps): bump dependencies",
+                        pr_body=bad_body,
+                        pr_author=bot_name,
+                        gh_actor=bot_name,
+                        changed_files_file=str(cf_deps),
+                        commit_authors_file=str(ca_ok),
+                        has_explicit_pr_inputs=True,
+                        check_workflows=False,
+                    )
+                    self.assertTrue(any(expected in f for f in findings), findings)
+
+            # 3. Verified dependabot[bot] still blocks U+200B in pr_title.
+            _, f_title = check_hygiene.check_lifecycle(
+                lifecycle_path=lc_path,
+                repo="avd-ops/avd-ops",
+                event_name="pull_request",
+                pr_title="chore(deps): bump\u200bpkg",
+                pr_body="Clean body\n",
+                pr_author=bot_name,
+                gh_actor=bot_name,
+                changed_files_file=str(cf_deps),
+                commit_authors_file=str(ca_ok),
+                has_explicit_pr_inputs=True,
+                check_workflows=False,
+            )
+            self.assertTrue(any("pr-title:1: invisible character zero-width space" in f for f in f_title), f_title)
+
+            # 4. Non-dependabot / unverified actor / mixed commits still fail on U+200B and U+FE0F.
+            for label, author, actor, ca_file in (
+                ("human_edit_actor", bot_name, "human", ca_ok),
+                ("human_author", "human", "human", ca_ok),
+                ("mixed_commits", bot_name, bot_name, ca_mixed),
+            ):
+                for char_label, ch, expected in (
+                    ("zwsp", "\u200b", "zero-width space"),
+                    ("fe0f", "\ufe0f", "variation selector"),
+                ):
+                    with self.subTest(actor_case=label, char=char_label):
+                        _, findings = check_hygiene.check_lifecycle(
+                            lifecycle_path=lc_path,
+                            repo="avd-ops/avd-ops",
+                            event_name="pull_request",
+                            pr_title="chore(deps): bump dependencies",
+                            pr_body=f"body {ch}\n",
+                            pr_author=author,
+                            gh_actor=actor,
+                            changed_files_file=str(cf_deps),
+                            commit_authors_file=str(ca_file),
+                            has_explicit_pr_inputs=True,
+                            check_workflows=False,
+                        )
+                        self.assertTrue(any(expected in f for f in findings), findings)
+
 
 class TestScanAndRedactUntrustedText(unittest.TestCase):
     def test_empty_and_clean_utf8_preserved(self) -> None:
