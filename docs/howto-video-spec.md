@@ -215,6 +215,15 @@ function Save-HowToState([string]$Name) {
   ConvertFrom-RdpPropertyBag $pool.customRdpProperty
 }
 
+# Stops if any other host pool setting differs from the day the lab was created
+function Assert-HowToUnchanged([string]$Name) {
+  $was, $now = foreach ($n in 'created', $Name) { Get-Content -Raw -LiteralPath (Join-Path $localRoot "hostpool-$batch-$n.json") | ConvertFrom-Json }
+  $skip = 'customRdpProperty', 'etag', 'systemData'
+  $changed = @($was.PSObject.Properties.Name + $now.PSObject.Properties.Name | Sort-Object -Unique | Where-Object {
+    $_ -notin $skip -and (ConvertTo-Json $was.$_ -Depth 20 -Compress) -ne (ConvertTo-Json $now.$_ -Depth 20 -Compress) })
+  if ($changed.Count) { throw "Other host pool settings changed: $($changed -join ', '). Rebuild the lab before another take." }
+}
+
 # Stops if the lab holds anything besides the one empty host pool
 function Assert-HowToZeroMeter {
   $hosts = @((Get-AzJson rest --method GET --uri "https://management.azure.com${hpId}/sessionHosts?api-version=2024-04-03").value)
@@ -256,6 +265,8 @@ function New-HowToLab {
   $created = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
   Invoke-Az group create --subscription $subId --name $rg --location centralus --tags 'workload=howto-video' "ttlHours=$keepHours" "createdUtc=$created" --output none
   Invoke-Az desktopvirtualization hostpool create --subscription $subId --name $hp --resource-group $rg --location centralus --host-pool-type Pooled --load-balancer-type BreadthFirst --preferred-app-group-type Desktop --max-session-limit 2 --output none
+  $old = Join-Path $localRoot "hostpool-$batch-created.json"   # left by an earlier setup with this batch ID
+  if (Test-Path -LiteralPath $old) { Move-Item -LiteralPath $old -Destination ($old -replace 'created', "created-old-$(Get-Date -Format yyyyMMddHHmmss)") }
   $null = Save-HowToState 'created'   # settles the default-value question above
   Assert-HowToZeroMeter
 
@@ -295,6 +306,7 @@ function Reset-HowToTake([Parameter(Mandatory)][string]$Take) {
   Invoke-Az desktopvirtualization hostpool update --subscription $subId --name $hp --resource-group $rg --custom-rdp-property 'drivestoredirect:s:*;redirectclipboard:i:1' --output none
   $bag = Save-HowToState "$Take-pre"
   if ($bag['redirectclipboard'] -ne 'i:1' -or $bag['drivestoredirect'] -ne 's:*') { throw 'The reset did not take. Do not start the take.' }
+  Assert-HowToUnchanged "$Take-pre"
   Write-Host "Ready for ${Take}: clipboard and drive redirection are both on."
 }
 
@@ -304,14 +316,20 @@ function Test-HowToTake([Parameter(Mandatory)][string]$Take) {
   if ($bag['redirectclipboard'] -ne 'i:0' -or $bag['drivestoredirect'] -ne 's:') {
     throw "R10 FAILED for ${Take}: redirectclipboard='$($bag['redirectclipboard'])' drivestoredirect='$($bag['drivestoredirect'])'"
   }
+  Assert-HowToUnchanged "$Take-post"
   Assert-HowToZeroMeter
-  Write-Host "R10 passed for ${Take}: both settings are off."
+  Write-Host "R10 passed for ${Take}: both settings are off and nothing else on the pool changed."
+  $other = @($bag.Keys | Where-Object { $_ -notin 'redirectclipboard', 'drivestoredirect' } | Sort-Object)
+  if ($other.Count) { Write-Host "RDP properties the portal also wrote: $(($other | ForEach-Object { "${_}:$($bag[$_])" }) -join '; ')" }
 }
 
 # Tries every step even if one fails, then reports all failures
 function Revoke-HowToAccess {
   $failed = @()
-  try { foreach ($a in Get-HowToAssignment) { Invoke-Az role assignment delete --subscription $subId --ids $a.id } } catch { $failed += "$_" }
+  try { $assignments = @(Get-HowToAssignment) } catch { $assignments = @(); $failed += "$_" }
+  foreach ($a in $assignments) {
+    try { Invoke-Az role assignment delete --subscription $subId --ids $a.id } catch { $failed += "$_" }
+  }
   try { Invoke-Az ad user update --id $demoObjId --account-enabled false --output none } catch { $failed += "$_" }
   try { Invoke-Az rest --method POST --uri "https://graph.microsoft.com/v1.0/users/$demoObjId/revokeSignInSessions" --output none } catch { $failed += "$_" }
   try { if ((Get-HowToAssignment).Count) { $failed += 'The demo user still has Azure access.' } } catch { $failed += "$_" }
@@ -327,10 +345,8 @@ function Remove-HowToLab {
       Invoke-Az role definition delete --subscription $subId --name $roleName --scope $rgId --custom-role-only true --output none
     }
   } catch { $failed += "$_" }
-  try {
-    Invoke-Az resource list --subscription $subId --resource-group $rg --output table
-    Invoke-Az group delete --subscription $subId --name $rg --yes
-  } catch { $failed += "$_" }
+  az resource list --subscription $subId --resource-group $rg --output table
+  try { Invoke-Az group delete --subscription $subId --name $rg --yes } catch { $failed += "$_" }
   try { if ("$(Invoke-Az group exists --subscription $subId --name $rg)".Trim() -ne 'false') { $failed += "$rg still exists. Check it for locks." } } catch { $failed += "$_" }
   if ($failed.Count) { throw "Teardown is NOT complete: $($failed -join ' | ')" }
   Write-Host "Teardown complete: $rg is gone."
@@ -351,6 +367,7 @@ function Remove-HowToLab {
 Use a new label for every take (`A-take1`, `A-take2`, `B-take1`), including rehearsals (`A-rehearsal1`), so no evidence file is overwritten.
 
 - **If `Test-HowToTake` fails on the first live run,** look at the saved file before calling it a failed take. The portal's exact text for "Don't redirect any drives" is unconfirmed. Change the check only if the file shows the portal writes that choice another way.
+- **Other RDP properties:** the portal may write defaults for more properties when it saves. `Test-HowToTake` lists them. Compare the list with the owner's own hand-made change (section 8.3, step 3). Anything different was changed by the entrant.
 - **Access tokens** already issued can live for about an hour after sessions are revoked. Removing the role assignments is what ends Azure access, so `Revoke-HowToAccess` checks that none remain.
 - **The `ttlHours` tag is only a label.** It deletes nothing. Set a reminder for `Remove-HowToLab`. Keeping the lab past the same day needs the owner's explicit opt-in with an expiry ([never-leave-the-meter-running.md](never-leave-the-meter-running.md)).
 - **Local files:** after the handovers are saved and checked, delete each attempt's browser profile, failure screenshots and raw recordings (R8).
@@ -455,14 +472,14 @@ Before the first attempt, fill in this table:
 | `<entrant's provider>` | `<balance or quota>` | `<ceiling>` | Confirm OFF or hard-capped |
 | `<voice provider, if any>` | `<balance or quota>` | `<ceiling>` | Confirm OFF or hard-capped |
 
-1. **Dry run first.** Each entrant must pass a dry run on a public `avd-ops.dev` page, in a throwaway browser profile with no Azure cookies. Only then does the owner set up the lab. A failed dry run costs nothing and doesn't use the 90 minutes.
+1. **Dry run first.** Each entrant must pass a dry run on a public `avd-ops.dev` page, in a throwaway browser profile with no Azure cookies. Paste the **text** of the brief into a new session to start it, without a link to this repository. Only after it passes does the owner set up the lab. A failed dry run doesn't use the 90 minutes.
 2. **One lab, one attempt at a time.** Both attempts use the section 6.1 lab, on the same day, under one written Azure estimate ($0.00, unverified) and one exact `go batch`. Two attempts of up to 90 minutes, plus sign-ins and resets, fit in the 8-hour label. An attempt on another day needs its own setup, estimate and go.
 3. **Try it by hand first.** After `New-HowToLab`, the owner runs `Reset-HowToTake 'owner-check'`, makes the two changes in the portal, then runs `Test-HowToTake 'owner-check'`. This settles whether an empty pool can be edited, and how the portal writes "Don't redirect any drives", before any credits are spent. If it can't be edited, stop and run `Remove-HowToLab`.
 4. **Separate login.** Each attempt runs in its own OS login or VM with none of the owner's credentials, per section 3.5, and a new browser profile with sync, password saving, autofill and extensions off.
-5. **Before each attempt:** run `Grant-HowToAccess`, sign in as the demo user and confirm the account shown in the portal. Paste the **text** of the brief into a new session. Don't link to this repository.
-6. **Around each take:** run `Reset-HowToTake` before it and `Test-HowToTake` after it, with a new label each time.
-7. **After each attempt:** run `Revoke-HowToAccess`, even after a crash. Then check the Azure activity log for changes the brief didn't ask for, alert rules in the resource group, and the Microsoft Entra sign-in log for sign-ins that weren't the owner's. Delete the browser profile.
-8. **Blender comes after access ends.** The entrant makes `take1-blender.mp4` from its own files, in at most 60 more minutes, without the portal.
+5. **Before each attempt:** run `Grant-HowToAccess`, sign in as the demo user and confirm the account shown in the portal. Record the provider's usage page. Then continue in the same session that passed the dry run: give it `HOST_POOL`, the demo user's name and the credit ceiling, and say "portal work starts now". The 90 minutes start there.
+6. **Around each take:** run `Reset-HowToTake` before it and `Test-HowToTake` after it, with a new label each time. Copy the entrant's working folder after each take and compare the two copies, so edits between takes don't depend on the entrant's own count.
+7. **After each attempt:** run `Revoke-HowToAccess`, even after a crash. Then check the Azure activity log for changes the brief didn't ask for, alert rules in the resource group, and the Microsoft Entra sign-in log for sign-ins that weren't the owner's. Delete the browser profile, and record the provider's usage page again.
+8. **Blender comes after access ends.** The entrant makes `take1-blender.mp4` from its own files, in at most 60 more minutes, without the portal and within the same credit ceiling. Record the usage page once more. The cost score in section 8.4 uses only the portal part.
 9. **Finish:** save the handovers outside any git repository, check the gates while the raw recordings still exist, then run `Remove-HowToLab`. Three days later, check Cost Management for the resource group and record the real cost in section 6.2. Delete the handovers 14 days after scoring.
 
 ### 8.4 Scoring: which setup is better
@@ -487,7 +504,7 @@ Before the first attempt, fill in this table:
 | Unplanned help | 5% | Owner's count | None | Once | Twice or more |
 | Cost and quota | 5% | Provider's usage page | No extra charge and 5% or less of the monthly plan | No extra charge and 15% or less | Any extra charge, or more than 15% |
 
-The total is the weighted average out of 5. Use `take1.mp4` for everything except repeatability. If the entrant edited anything between takes, repeatability can't score above 3; the owner applies that at the reveal. Measured items come from the owner's clock and the provider's usage page, not from the entrant's own report.
+The total is the weighted average out of 5. Use `take1.mp4` for everything except repeatability. If the folder copies show an edit between takes, repeatability can't score above 3; the owner applies that at the reveal. Time, help and cost cover the portal work only, from "portal work starts now" until access is removed. They come from the owner's clock and the provider's usage page, not from the entrant's own report.
 
 **Result.** A lead of 0.5 or more picks the winner. With one run each, that is a rule of thumb, not proof. Below 0.5 it's a tie, and the higher repeatability score breaks it. If that ties too, the owner picks.
 

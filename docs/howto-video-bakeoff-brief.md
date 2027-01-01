@@ -18,7 +18,7 @@ You deliver three videos:
 
 ## Before you start
 
-- **Dry run:** record a short test on a public `avd-ops.dev` page, in a throwaway browser profile with no Azure sign-in. Show it to the owner. Work in the portal starts only after that passes, and the dry run doesn't count toward your time.
+- **Dry run:** record a short test on a public `avd-ops.dev` page, in a throwaway browser profile with no Azure sign-in. Show it to the owner. Then wait. Portal work starts in this same session when the owner says "portal work starts now", and your time counts from there.
 - **You get** `HOST_POOL`, the name of one empty host pool in a lab, and a browser profile that a person has already signed in as a demo user.
 
 ## The steps to show
@@ -44,7 +44,7 @@ The labels come from Microsoft's documentation ([clipboard](https://learn.micros
 6. Only these may appear on screen: the lab tenant name, the demo user's sign-in name, the lab subscription's name and its ID. If any other person, company or email, a sign-in page, or a secret appears, stop, log it, and leave that take out of your handover. Put none of these names or IDs in your narration, captions, run log or `result.json`.
 7. Buy nothing. Use only plans and credits the owner already has, and stop at the credit limit the owner gives you.
 8. Ask the owner for a reset before every take, the first included. Start only after the owner confirms that both settings are on. Tell the owner when each take ends, so the result can be checked in Azure.
-9. Stop the portal work 90 minutes after you receive this brief, or at the credit limit, and hand over what you have.
+9. Stop the portal work 90 minutes after the owner says "portal work starts now", or at the credit limit, and hand over what you have.
 10. Use full product names (`Microsoft Azure`, `Azure Virtual Desktop`) and avoid Preview pages.
 11. Don't name or hint at your tool, model or company anywhere in the videos or captions. Put that in the run log only.
 
@@ -85,7 +85,8 @@ One folder, outside any git repository:
 
 - Replace every `null` with a measured number. Leave it `null` only if you couldn't do that part, and say why in `notes`.
 - `ownerInterventions` counts unplanned help only. Sign-in, resets and permission prompts don't count.
-- `changesBetweenTakes` counts edits to your script, prompt or settings after take 1.
+- The minutes for the first take and for the portal work count from "portal work starts now".
+- `changesBetweenTakes` counts edits to your script, prompt or settings after take 1. Keep all your working files in one folder; the owner copies it after each take.
 - `creditsUsed` covers practice and failed takes too. The owner checks it against the provider's usage page.
 
 ### Cards
