@@ -1037,6 +1037,142 @@ class GhOrgAuditTests(unittest.TestCase):
                 self.assertTrue(any(f["check"] == "ruleset-bypass" and f["severity"] == "warn" for f in findings_err))
                 self.assertNotIn("ruleset-required-checks", {f["check"] for f in findings_err})
 
+    def test_audit_repo_governance_online_pvr_dismiss_and_tag_creation(self):
+        import urllib.error
+
+        def _make_api(
+            pvr_response: Any,
+            *,
+            dismiss_stale: bool | None = None,
+            tag_ruleset_list: list[dict[str, Any]] | None = None,
+            tag_ruleset_details: dict[int, Any] | None = None,
+        ):
+            t_details = tag_ruleset_details or {}
+            called: list[str] = []
+
+            def _api(path: str, _token: str):
+                called.append(path)
+                if path == "/repos/org/demo":
+                    return {
+                        "private": False,
+                        "delete_branch_on_merge": True,
+                        "security_and_analysis": {"secret_scanning_push_protection": {"status": "enabled"}},
+                    }
+                if path == "/repos/org/demo/private-vulnerability-reporting":
+                    if isinstance(pvr_response, Exception):
+                        raise pvr_response
+                    return pvr_response
+                if path == "/repos/org/demo/rulesets":
+                    pr_params: dict[str, Any] = {}
+                    if dismiss_stale is not None:
+                        pr_params["dismiss_stale_reviews_on_push"] = dismiss_stale
+                    rs: list[dict[str, Any]] = [
+                        {
+                            "id": 1,
+                            "name": "default",
+                            "target": "branch",
+                            "enforcement": "active",
+                            "rules": [
+                                {"type": "pull_request", "parameters": pr_params},
+                                {
+                                    "type": "required_status_checks",
+                                    "parameters": {
+                                        "required_status_checks": [
+                                            {"context": "gitleaks"},
+                                            {"context": "privacy"},
+                                        ]
+                                    },
+                                },
+                            ],
+                        }
+                    ]
+                    if tag_ruleset_list is not None:
+                        rs.extend(tag_ruleset_list)
+                    else:
+                        rs.append({"id": 2, "name": "tags", "target": "tag", "enforcement": "active"})
+                    return rs
+                for rsid, payload in t_details.items():
+                    if path == f"/repos/org/demo/rulesets/{rsid}":
+                        if isinstance(payload, Exception):
+                            raise payload
+                        return payload
+                if path.startswith("/repos/org/demo/labels"):
+                    return [{"name": "no-kb"}, {"name": "handoff"}]
+                if path.startswith("/repos/org/demo/pulls"):
+                    return []
+                raise urllib.error.HTTPError(path, 404, "not found", {}, None)
+
+            return _api, called
+
+        # PVR disabled => warn; dismiss_stale_reviews_on_push=False => info; tag ruleset missing creation => info (via /rulesets/{id})
+        api_warn, calls_warn = _make_api(
+            {"enabled": False},
+            dismiss_stale=False,
+            tag_ruleset_list=[{"id": 77, "name": "component-tags", "target": "tag", "enforcement": "active"}],
+            tag_ruleset_details={
+                77: {
+                    "id": 77,
+                    "name": "component-tags",
+                    "target": "tag",
+                    "enforcement": "active",
+                    "rules": [{"type": "deletion"}, {"type": "update"}],
+                }
+            },
+        )
+        findings_warn = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_warn)
+        self.assertIn("/repos/org/demo/rulesets/77", calls_warn)
+        by_check = {f["check"]: f for f in findings_warn}
+        self.assertEqual(by_check["private-vulnerability-reporting"]["severity"], "warn")
+        self.assertEqual(by_check["ruleset-dismiss-stale-reviews"]["severity"], "info")
+        self.assertEqual(by_check["tag-ruleset-creation"]["severity"], "info")
+
+        # PVR enabled + tag ruleset with creation => clean
+        api_ok, _ = _make_api(
+            {"enabled": True},
+            dismiss_stale=True,
+            tag_ruleset_list=[
+                {
+                    "id": 78,
+                    "name": "release-tags",
+                    "target": "tag",
+                    "enforcement": "active",
+                    "rules": [{"type": "creation"}, {"type": "update"}, {"type": "deletion"}],
+                }
+            ],
+        )
+        findings_ok = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_ok)
+        self.assertEqual(findings_ok, [])
+
+        # PVR 404 => ignored gracefully
+        api_404, _ = _make_api(
+            urllib.error.HTTPError("/repos/org/demo/private-vulnerability-reporting", 404, "not found", {}, None)
+        )
+        findings_404 = GH_ORG_AUDIT.audit_repo_governance_online("org/demo", "main", "tok", api_fn=api_404)
+        self.assertNotIn("private-vulnerability-reporting", {f["check"] for f in findings_404})
+
+    def test_audit_org_actions_permissions(self):
+        import urllib.error
+
+        # False => info
+        f_false = GH_ORG_AUDIT.audit_org_actions_permissions(
+            "avd-ops", "tok", api_fn=lambda _p, _t: {"sha_pinning_required": False}
+        )
+        self.assertEqual(len(f_false), 1)
+        self.assertEqual(f_false[0]["check"], "org-sha-pinning")
+        self.assertEqual(f_false[0]["severity"], "info")
+
+        # True => clean
+        f_true = GH_ORG_AUDIT.audit_org_actions_permissions(
+            "avd-ops", "tok", api_fn=lambda _p, _t: {"sha_pinning_required": True}
+        )
+        self.assertEqual(f_true, [])
+
+        # 403 => ignored
+        def _deny(path: str, _t: str):
+            raise urllib.error.HTTPError(path, 403, "forbidden", {}, None)
+
+        self.assertEqual(GH_ORG_AUDIT.audit_org_actions_permissions("avd-ops", "tok", api_fn=_deny), [])
+
 
 class HardenedWorkflowStructureTests(unittest.TestCase):
     def test_dependabot_auto_merge_workflow_hardened(self):

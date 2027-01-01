@@ -34,7 +34,7 @@ export function renderFamilyTable(reposJson) {
     '|---|---|---|---|',
     ...members.map((r) => {
       const layer = LAYER_LABELS[r.layer] || r.layer;
-      const role = r.role.replace(/\|/g, '\\|');
+      const role = r.role.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
       return `| ${layer} | [${r.name}](https://github.com/${r.repo}#readme) | ${role} | [page](${r.docs}) |`;
     }),
   ];

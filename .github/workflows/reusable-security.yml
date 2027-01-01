@@ -190,7 +190,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
-          ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'
+          ref: ${{ inputs.tools-ref }}
           path: '.avd-ops-tools'
           sparse-checkout: 'scripts/ops/sbom.py'
           persist-credentials: false
