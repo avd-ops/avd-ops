@@ -10,4 +10,4 @@ avd-ops is a community research project, not for production, provided as is, and
 
 ## What is in scope here
 
-This repo is the static site at avd-ops.dev and the scripts that build it; it has no Azure access. A flaw in a repo that runs against Azure belongs to that repo (`avd-inspect` or `avd-toolkit`). The [security review page](https://avd-ops.dev/security.html), rendered from `avd-toolkit` (`standards/`) security review map, says which repo does what.
+This repo is the static site at avd-ops.dev and the scripts that build it; it has no Azure access. A flaw in a repo that runs against Azure belongs to that repo (`avd-inspect` or `avd-toolkit`). The [security review page](https://avd-ops.dev/security.html), rendered from `avd-toolkit` (`standards/`) security review map, says which repo does what. For the unified three-plane threat model covering maintainers, adopters, and AVD tooling-to-estate seams (including agentic threats), see [`docs/ecosystem-threat-model.md`](docs/ecosystem-threat-model.md) and its [published overview](https://avd-ops.dev/docs/concepts/ecosystem-threat-model.html).

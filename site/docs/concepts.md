@@ -141,6 +141,12 @@ A starting-point attack-surface-reduction lens that complements baseline complia
 
 Read [defensive minimalism and LASR](concepts/defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in `avd-toolkit/standards/`, and the offline security review bundle mode.
 
+## Ecosystem threat model
+
+A unified three-plane threat model mapping residual risks across maintainers, adopters, and the seam where avd-ops tooling touches an AVD estate.
+
+Read [ecosystem threat model](concepts/ecosystem-threat-model.md) (and the full specification in [docs/ecosystem-threat-model.md](https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md)) for the solo-maintainer OSS boundary, Mermaid trust-boundary diagram, ranked classic and agentic residual risks (`ECO-M*`, `ECO-A*`, `ECO-E*`), non-duplication seam with `C38` and ADR 0047, and 90-day plus event-driven review cadence.
+
 ## DART agentic containment and recovery
 
 Maps Microsoft DART's agentic intrusion containment and recovery guidance (`4582026`) onto AVD control planes, service principals, and clean-room recovery.
