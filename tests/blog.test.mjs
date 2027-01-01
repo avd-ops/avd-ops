@@ -20,7 +20,19 @@ import {
   defaultDigestRange,
   fetchPages,
 } from '../scripts/site/draft-blog.mjs';
-import { loadPosts, buildFeedXml, inferAutoTags, inferAutoRepos, formatByline, parseFrontMatter, STANDARDS_REF_RE } from '../scripts/site/build-blog.mjs';
+import {
+  loadPosts,
+  buildFeedXml,
+  buildPostHtml,
+  inferAutoTags,
+  inferAutoRepos,
+  inferPrimaryCategory,
+  formatByline,
+  parseFrontMatter,
+  renderMarkdownWithMath,
+  renderSeriesBox,
+  STANDARDS_REF_RE,
+} from '../scripts/site/build-blog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -379,6 +391,109 @@ test('fetchPages fails closed when maxPages is exhausted before stopWhen fires',
     },
   });
   assert.equal(stopped.length, 200);
+});
+
+test('renderMarkdownWithMath emits pure HTML5 MathML and preserves currency and code', () => {
+  const md = [
+    'Inline formula $p_{\\min} = 2^{1-N}$ works.',
+    '',
+    '$$',
+    '0 \\le s \\le \\frac{R}{2} \\cdot \\begin{cases} \\sqrt{\\frac{n}{n-1}} & n \\text{ even} \\\\ \\sqrt{\\frac{n+1}{n}} & n \\text{ odd} \\end{cases}',
+    '$$',
+    '',
+    'Currency stays literal: $0 floor, $20 budget, range $100–$200, and `go batch <id> $<total>`.',
+    '',
+    'Inline code `$x + y$` stays untouched.',
+    '',
+    '```sh',
+    'echo "$HOME and $x$"',
+    '```',
+  ].join('\n');
+  const html = renderMarkdownWithMath(md);
+  assert.match(html, /<math\b/);
+  assert.match(html, /<div class="math-display"><span class="katex"><math\b/);
+  assert.doesNotMatch(html, /\bstyle\s*=/i, 'no inline style attributes in MathML');
+  assert.doesNotMatch(html, /<script\b/i, 'no script tags in MathML');
+  assert.doesNotMatch(renderMarkdownWithMath('$p_{\\min} = \\min(1, \\Pr(A))$'), /[\u2061-\u2064]/, 'invisible MathML operators escaped as HTML entities');
+  assert.ok(html.includes('$0 floor, $20 budget, range $100–$200'), 'currency literals preserved');
+  assert.ok(html.includes('go batch &lt;id&gt; $&lt;total&gt;'), 'batch placeholder preserved');
+  assert.ok(html.includes('<code>$x + y$</code>'), 'inline code preserved');
+  assert.ok(html.includes('echo &quot;$HOME and $x$&quot;'), 'fenced code block preserved');
+
+  assert.equal(inferPrimaryCategory({}, 'story', ['math', 'statistics']), 'Math');
+  assert.equal(inferPrimaryCategory({ category: 'Math' }, 'story', ['note']), 'Math');
+
+  const box = renderSeriesBox({
+    series: 'The Math of AVD Operations',
+    seriesPart: '1',
+    mathNote: 'math/001-small-n-exact-validation',
+    mathStatus: 'verified-numeric',
+  });
+  assert.match(box, /class="blog-series-box"/);
+  assert.match(box, /The Math of AVD Operations &middot; Part 1/);
+  assert.match(box, /verified-numeric/);
+  assert.match(box, /math\/001-small-n-exact-validation\/paper\.md/);
+  assert.match(box, /math\/001-small-n-exact-validation\/verify\.py/);
+
+  const postHtml = buildPostHtml({
+    slug: '2027-01-01-test-math',
+    url: '2027-01-01-test-math.html',
+    coverUrl: 'covers/2027-01-01-test-math.svg',
+    date: '2027-01-01',
+    title: 'Test Math',
+    summary: 'Summary',
+    repos: ['avd-ops'],
+    tags: ['math'],
+    readTimeLabel: '2 min read',
+    primaryCategory: 'Math',
+    author: 'Nick Prignano',
+    byline: { text: 'By Nick.', html: 'By Nick.' },
+    series: 'The Math of AVD Operations',
+    seriesPart: '1',
+    mathNote: 'math/001-small-n-exact-validation',
+    mathStatus: 'verified-numeric',
+    htmlBody: html,
+  });
+  assert.match(postHtml, /class="blog-series-box"/);
+  assert.match(postHtml, /<math\b/);
+
+  // Regression tests for Grok & red-team findings:
+  // 1. Rejected currency '$' must NOT swallow a later formula on the same line.
+  const mixed = renderMarkdownWithMath('The $0 floor and bound $p_{\\min} = 2^{1-N}$ hold alongside $1,000$ and $100-200$.');
+  assert.ok(mixed.includes('The $0 floor and bound '), 'leading currency preserved');
+  assert.match(mixed, /<math\b/, 'later formula still rendered');
+  assert.ok(mixed.includes('$1,000$ and $100-200$'), 'comma/range currency preserved');
+
+  // 2. Indented 4-space code blocks, raw <pre>, and longer closing fences stay untouched.
+  const codeHtml = renderMarkdownWithMath([
+    'Intro paragraph.',
+    '',
+    '    const price = "$x + y$";',
+    '',
+    '<pre>$a + b$</pre>',
+    '',
+    '<!-- comment $c + d$ --> and <span title="$e + f$">label</span>',
+    '',
+    '```sh',
+    'echo "$z$"',
+    '````',
+    '',
+    'Literal `@@AVDMATH0@@` and link [x](https://example.com/?q=@@AVDMATH0@@).',
+  ].join('\n'));
+  assert.doesNotMatch(codeHtml, /<math\b/, 'no math rendered inside indented/raw/fenced code');
+  assert.ok(codeHtml.includes('@@AVDMATH0@@'), 'literal sentinel-shaped text stays intact');
+
+  // 3. seriesPart "0" is preserved and KaTeX errors include context.
+  const zeroBox = renderSeriesBox({ series: 'Test', seriesPart: '0' });
+  assert.match(zeroBox, /Part 0/);
+  assert.throws(
+    () => renderMarkdownWithMath('$\\invalidcommand$', 'unit-test-post'),
+    /unit-test-post/,
+  );
+  assert.throws(
+    () => renderMarkdownWithMath('$\\fcolorbox{red}{blue}{x}$', 'style-test'),
+    /inline style/,
+  );
 });
 
 test('standardsRefs front matter is strictly validated and exposed on loadPosts()', () => {

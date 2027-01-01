@@ -11,7 +11,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/getting-star
 
 Go from an empty lab subscription to a deployed Azure Virtual Desktop landing zone, validate it with `avd-inspect`, archive raw evidence privately, and tear down cleanly.
 
-This walkthrough connects [avd-toolkit (`deploy/` and `standards/`)](../repos/avd-toolkit.md) and [avd-inspect](../repos/avd-inspect.md) in self-contained Azure Cloud Shell (PowerShell) steps ([working from Cloud Shell](cloud-shell.md), [deploy lesson 0015](https://github.com/avd-ops/avd-toolkit/blob/main/deploy/build/lessons/0015-cloud-shell-ergonomics.md)). It requires zero standing Azure run store and zero GitHub Actions OIDC ([decision 0026](../decisions/0026-github-free-limits-and-near-zero-azure-hosting.md), [decision 0032](../decisions/0032-decouple-adopter-operations-from-github-actions.md)).
+This walkthrough connects [avd-toolkit (`deploy/` and `standards/`)](../repos/avd-toolkit.md) and [avd-inspect](../repos/avd-inspect.md) in self-contained Azure Cloud Shell (PowerShell) steps ([working from Cloud Shell](cloud-shell.md), [deploy lesson 0015](https://github.com/avd-ops/avd-toolkit/blob/main/deploy/build/lessons/0015-cloud-shell-ergonomics.md)). It requires zero standing Azure run store and zero GitHub Actions OIDC ([decision 0026](../decisions/0026-github-free-limits-and-near-zero-azure-hosting.md), [decision 0032](../decisions/0032-decouple-adopter-operations-from-github-actions.md)). If your network blocks GitHub, follow [Use avd-ops without GitHub access (Phase 1)](offline-delivery.md) instead of cloning directly from `github.com`.
 
 ## 0. Create a private companion repo and print the replication checklist ($0)
 
