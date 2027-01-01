@@ -421,6 +421,9 @@
     <loc>https://avd-ops.dev/docs/decisions/0087-upstream-map-graph-search-and-blog-sot.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/docs/decisions/0088-keep-origin-check-and-add-approved-mirrors.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>
   </url>
   <url>
@@ -455,6 +458,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/getting-started/near-zero-security-validation.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/getting-started/offline-delivery.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/getting-started/remediate-and-swarm.html</loc>

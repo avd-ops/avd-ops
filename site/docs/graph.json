@@ -730,6 +730,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md",
+   "title": "0088. Keep the origin check and add approved mirrors",
+   "url": "decisions/0088-keep-origin-check-and-add-approved-mirrors.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -812,6 +819,13 @@
    "url": "getting-started/near-zero-security-validation.html",
    "topic": "getting-started",
    "status": "verified"
+  },
+  {
+   "id": "getting-started/offline-delivery.md",
+   "title": "Use avd-ops without GitHub access (Phase 1)",
+   "url": "getting-started/offline-delivery.html",
+   "topic": "getting-started",
+   "status": "partial"
   },
   {
    "id": "getting-started/remediate-and-swarm.md",
@@ -3662,6 +3676,22 @@
    "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
   },
   {
+   "source": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md",
+   "target": "getting-started/offline-delivery.md"
+  },
+  {
+   "source": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -4018,6 +4048,10 @@
    "target": "decisions/0087-upstream-map-graph-search-and-blog-sot.md"
   },
   {
+   "source": "decisions/README.md",
+   "target": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md"
+  },
+  {
    "source": "getting-started/ai-ready-toolkit.md",
    "target": "getting-started/workbench-adopter-onboarding.md"
   },
@@ -4195,6 +4229,10 @@
   },
   {
    "source": "getting-started/lab-walkthrough.md",
+   "target": "getting-started/offline-delivery.md"
+  },
+  {
+   "source": "getting-started/lab-walkthrough.md",
    "target": "decisions/0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md"
   },
   {
@@ -4296,6 +4334,10 @@
   {
    "source": "getting-started/near-zero-security-validation.md",
    "target": "repos/avd-inspect.md"
+  },
+  {
+   "source": "getting-started/offline-delivery.md",
+   "target": "decisions/0088-keep-origin-check-and-add-approved-mirrors.md"
   },
   {
    "source": "getting-started/remediate-and-swarm.md",
