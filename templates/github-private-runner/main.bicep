@@ -1,4 +1,4 @@
-// Personal project, not for production, provided as is; not affiliated with the author's employer or Microsoft.
+// Community research project. Use at your own risk. No warranty. Not affiliated with the author's employer or Microsoft.
 // Optional scale-to-zero ($0/mo idle) GitHub Actions self-hosted runner on Azure Container Apps Jobs (ADR 0032).
 // Not required for default avd-ops operation; deploy only if you opt in to GitHub Actions with private runners.
 
@@ -29,7 +29,7 @@ param githubRepos array = [
 param runnerScope string = 'repo'
 
 @secure()
-@description('GitHub Personal Access Token (fine-grained: Administration read/write) for KEDA polling and ephemeral runner registration. Leave empty when githubPatKeyVaultSecretUri is set.')
+@description('GitHub Personal Access Token (fine-grained: Actions read-only, Administration read/write, and Metadata read-only) for KEDA polling and ephemeral runner registration. Leave empty when githubPatKeyVaultSecretUri is set.')
 param githubPat string = ''
 
 @description('Key Vault secret URI holding the GitHub PAT (preferred over githubPat). The job reads it with its managed identity, so the token is never passed at deploy time.')
@@ -44,10 +44,13 @@ param runnerImage string = 'ghcr.io/actions/actions-runner:latest'
 @description('Comma-separated labels applied to the self-hosted runner.')
 param runnerLabels string = 'self-hosted,linux,x64,avd-private'
 
+@description('When true, ignore default runner labels (self-hosted, linux, x64) in KEDA scaling and config.sh so only explicit custom runnerLabels match.')
+param noDefaultLabels bool = false
+
 @description('Maximum concurrent runner job executions.')
 @minValue(1)
 @maxValue(10)
-param maxExecutions int = 2
+param maxExecutions int = 4
 
 @description('Maximum job execution duration in seconds before Azure terminates the replica.')
 @minValue(300)
@@ -158,6 +161,7 @@ fi
 # self-hosted, Linux and X64 are added by the runner itself; pass only the other labels.
 extra="$(printf '%s' "${RUNNER_LABELS}" | tr ',' '\n' | grep -viE '^(self-hosted|linux|x64)$' | paste -sd, - || true)"
 set -- --url "${GH_URL}" --unattended --ephemeral --disableupdate --name "aca-$(hostname)"
+if [ "${NO_DEFAULT_LABELS:-false}" = "true" ]; then set -- "$@" --no-default-labels; fi
 if [ -n "$extra" ]; then set -- "$@" --labels "$extra"; fi
 ACTIONS_RUNNER_INPUT_TOKEN="$token" ./config.sh "$@"
 unset token
@@ -215,22 +219,25 @@ resource runnerJobs 'Microsoft.App/jobs@2024-03-01' = [
               {
                 name: 'github-runner'
                 type: 'github-runner'
-                metadata: runnerScope == 'repo'
-                  ? {
-                      githubAPIURL: 'https://api.github.com'
-                      owner: githubOwner
-                      repos: target.repos
-                      runnerScope: 'repo'
-                      targetWorkflowQueueLength: '1'
-                      labels: runnerLabels
-                    }
-                  : {
-                      githubAPIURL: 'https://api.github.com'
-                      owner: githubOwner
-                      runnerScope: 'org'
-                      targetWorkflowQueueLength: '1'
-                      labels: runnerLabels
-                    }
+                metadata: union(
+                  runnerScope == 'repo'
+                    ? {
+                        githubAPIURL: 'https://api.github.com'
+                        owner: githubOwner
+                        repos: target.repos
+                        runnerScope: 'repo'
+                        targetWorkflowQueueLength: '1'
+                        labels: runnerLabels
+                      }
+                    : {
+                        githubAPIURL: 'https://api.github.com'
+                        owner: githubOwner
+                        runnerScope: 'org'
+                        targetWorkflowQueueLength: '1'
+                        labels: runnerLabels
+                      },
+                  noDefaultLabels ? { noDefaultLabels: 'true' } : {}
+                )
                 auth: [
                   {
                     secretRef: 'github-pat'
@@ -278,6 +285,10 @@ resource runnerJobs 'Microsoft.App/jobs@2024-03-01' = [
               {
                 name: 'RUNNER_LABELS'
                 value: runnerLabels
+              }
+              {
+                name: 'NO_DEFAULT_LABELS'
+                value: noDefaultLabels ? 'true' : 'false'
               }
               {
                 name: 'AZURE_CLIENT_ID'
