@@ -2,7 +2,7 @@
 title: "0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0086-agentic-five-portal-admin-workbench.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0086-agentic-five-portal-admin-workbench.md
 ---
