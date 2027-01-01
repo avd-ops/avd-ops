@@ -1412,6 +1412,70 @@ class HardenedWorkflowStructureTests(unittest.TestCase):
 
         self.assertEqual(GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven"), [])
 
+    def test_slice2b_ci_hash_pins_and_workflow_hygiene(self):
+        # 1. Every hash-locked requirements file must carry --hash=sha256: for every pinned package
+        for rel in (
+            "scripts/kb/requirements.txt",
+            "migration-factory/requirements-dev.txt",
+            "scripts/ops/requirements-dev-pip-audit.txt",
+        ):
+            req_path = ROOT / rel
+            self.assertTrue(req_path.is_file(), f"missing {rel}")
+            lines = [ln.strip() for ln in req_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            pkg_count = 0
+            in_pkg = False
+            has_hash = False
+            for ln in lines:
+                if ln.startswith("--hash=sha256:"):
+                    self.assertTrue(in_pkg, f"orphan hash line in {rel}: {ln}")
+                    has_hash = True
+                else:
+                    if in_pkg:
+                        self.assertTrue(has_hash, f"package missing sha256 hash in {rel}")
+                    self.assertRegex(ln, r"^[A-Za-z0-9_.-]+==", f"unpinned package line in {rel}: {ln}")
+                    pkg_count += 1
+                    in_pkg = True
+                    has_hash = False
+            self.assertGreater(pkg_count, 0, f"no packages found in {rel}")
+            self.assertTrue(has_hash, f"last package missing sha256 hash in {rel}")
+
+        # 2. Every workflow pip install against requirements files must pass --require-hashes
+        wf_dir = ROOT / ".github" / "workflows"
+        for wf_path in sorted(wf_dir.glob("*.yml")):
+            text = wf_path.read_text(encoding="utf-8")
+            self.assertNotIn(
+                "-SkipPublisherCheck",
+                text,
+                f"{wf_path.name} must not use -SkipPublisherCheck",
+            )
+            for idx, line in enumerate(text.splitlines(), 1):
+                if "pip install" in line and ("scripts/kb/requirements.txt" in line or "requirements-dev.txt" in line):
+                    self.assertIn(
+                        "--require-hashes",
+                        line,
+                        f"{wf_path.name}:{idx} must pass --require-hashes: {line.strip()}",
+                    )
+
+        # 3. kb-curator.yml and kb-freshness.yml must not interpolate inputs.* in run:
+        for wf_name in ("kb-curator.yml", "kb-freshness.yml"):
+            text = (wf_dir / wf_name).read_text(encoding="utf-8")
+            for idx, line in enumerate(text.splitlines(), 1):
+                if "run:" in line:
+                    self.assertNotIn(
+                        "${{ inputs.",
+                        line,
+                        f"{wf_name}:{idx} must bind inputs.* via env:, not run:",
+                    )
+
+        # 4. reusable-security.yml preserves literal SHA checkout and uses hashed pip-audit lock
+        rs_text = (wf_dir / "reusable-security.yml").read_text(encoding="utf-8")
+        self.assertIn("ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'", rs_text)
+        self.assertIn("--require-hashes -r scripts/ops/requirements-dev-pip-audit.txt", rs_text)
+
+        # 5. hygiene.yml checks Install-PinnedPsModule.ps1 help parity
+        hygiene_text = (wf_dir / "hygiene.yml").read_text(encoding="utf-8")
+        self.assertIn("scripts/ops/Install-PinnedPsModule.ps1", hygiene_text)
+
 
 class L0SubstantiveDiffTests(unittest.TestCase):
     def test_has_substantive_upstream_changes(self):

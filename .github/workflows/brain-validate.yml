@@ -39,8 +39,8 @@ jobs:
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          ../scripts/ops/Install-PinnedPsModule.ps1 -Name PSScriptAnalyzer -RequiredVersion '1.24.0' -ExpectedSha256 'e86c97d44bb1bc8a1de35e753b85ea1d938f6f9f881639a181507e079bca4556'
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.24.0' -Force
           foreach ($p in 'scripts', 'vault') {
             Invoke-ScriptAnalyzer -Path $p -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
           }
@@ -50,7 +50,8 @@ jobs:
       - name: Pester
         shell: pwsh
         run: |
-          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          ../scripts/ops/Install-PinnedPsModule.ps1 -Name Pester -RequiredVersion '5.7.1' -ExpectedSha256 '4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580'
+          Import-Module Pester -RequiredVersion '5.7.1' -Force
           Invoke-Pester -Path ./tests -CI -Output Detailed
 
   other-os:
@@ -75,7 +76,8 @@ jobs:
         shell: pwsh
         run: |
           ./scripts/Test-Knowledge.ps1
-          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          ../scripts/ops/Install-PinnedPsModule.ps1 -Name Pester -RequiredVersion '5.7.1' -ExpectedSha256 '4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580'
+          Import-Module Pester -RequiredVersion '5.7.1' -Force
           Invoke-Pester -Path ./tests -CI -Output Detailed
 
       - name: Vault script in Windows PowerShell 5.1
