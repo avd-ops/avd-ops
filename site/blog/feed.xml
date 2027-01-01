@@ -464,7 +464,7 @@
 &lt;li&gt;&lt;strong&gt;Zero-variance Spearman:&lt;/strong&gt; Returns &lt;code&gt;None&lt;/code&gt; instead of &lt;code&gt;1.0&lt;/code&gt; when either rank vector has zero variance.&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2&gt;Reproduce it offline&lt;/h2&gt;
-&lt;p&gt;&lt;code&gt;verify.py&lt;/code&gt; uses pure Python 3.9+ standard library modules with zero network calls and zero third-party packages; &lt;code&gt;scripts/math/build_math.py&lt;/code&gt; additionally uses &lt;code&gt;pyyaml&lt;/code&gt; and &lt;code&gt;jsonschema&lt;/code&gt; from &lt;code&gt;scripts/kb/requirements.txt&lt;/code&gt;. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;verify.py&lt;/code&gt; uses pure Python 3.10+ standard library modules with zero network calls and zero third-party packages; &lt;code&gt;scripts/math/build_math.py&lt;/code&gt; additionally uses &lt;code&gt;pyyaml&lt;/code&gt; and &lt;code&gt;jsonschema&lt;/code&gt; from &lt;code&gt;scripts/kb/requirements.txt&lt;/code&gt;. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:&lt;/p&gt;
 &lt;pre&gt;&lt;code class=&quot;language-powershell&quot;&gt;if (-not (Test-Path ~/avd-ops)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
 python3 math/001-small-n-exact-validation/verify.py

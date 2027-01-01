@@ -368,13 +368,14 @@ export function renderMarkdownWithMath(markdown, contextLabel = 'blog') {
   }
   text = outLines.join('\n');
 
-  // 1c. Shield raw HTML comments, raw <pre>/<code>/<script>/<style> blocks, and HTML tags.
+  // 1c. Shield inline backtick code spans (multi-backtick aware) before raw HTML so
+  // placeholders like `<id>` or `<!-- ... -->` inside code spans take CommonMark precedence.
+  text = text.replace(/(`+)([^\r\n]*?)\1/g, (m) => stashCode(m));
+
+  // 1d. Shield raw HTML comments, raw <pre>/<code>/<script>/<style> blocks, and HTML tags.
   text = text.replace(/<!--[\s\S]*?-->/g, stashCode);
   text = text.replace(/<(pre|code|script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, stashCode);
-  text = text.replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:"[^"]*"|'[^']*'|[^>"'])*>/g, stashCode);
-
-  // 1d. Shield inline backtick code spans (multi-backtick aware).
-  text = text.replace(/(`+)([^\r\n]*?)\1/g, (m) => stashCode(m));
+  text = text.replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s(?:"[^"]*"|'[^']*'|[^>"'])*)?\/?>/g, stashCode);
 
   // 2. Render and shield display math $$...$$.
   const mathTokens = [];

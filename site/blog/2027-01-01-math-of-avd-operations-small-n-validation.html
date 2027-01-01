@@ -222,7 +222,7 @@
 <li><strong>Zero-variance Spearman:</strong> Returns <code>None</code> instead of <code>1.0</code> when either rank vector has zero variance.</li>
 </ul>
 <h2>Reproduce it offline</h2>
-<p><code>verify.py</code> uses pure Python 3.9+ standard library modules with zero network calls and zero third-party packages; <code>scripts/math/build_math.py</code> additionally uses <code>pyyaml</code> and <code>jsonschema</code> from <code>scripts/kb/requirements.txt</code>. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:</p>
+<p><code>verify.py</code> uses pure Python 3.10+ standard library modules with zero network calls and zero third-party packages; <code>scripts/math/build_math.py</code> additionally uses <code>pyyaml</code> and <code>jsonschema</code> from <code>scripts/kb/requirements.txt</code>. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:</p>
 <pre><code class="language-powershell">if (-not (Test-Path ~/avd-ops)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }
 Set-Location ~/avd-ops; git checkout -q main; git pull -q --ff-only
 python3 math/001-small-n-exact-validation/verify.py

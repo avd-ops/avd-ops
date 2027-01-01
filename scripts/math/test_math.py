@@ -50,6 +50,7 @@ class MathCatalogTest(unittest.TestCase):
         sketch = copy.deepcopy(self.catalog)
         sketch["entries"][0]["verificationTier"] = "proof-sketch"
         del sketch["entries"][0]["verifier"]
+        sketch["entries"][0].pop("blogPost", None)
         sketch_errors = build_math.validate_catalog(sketch)
         self.assertEqual(sketch_errors, [], f"Published proof-sketch without verifier should pass: {sketch_errors}")
 
@@ -60,10 +61,17 @@ class MathCatalogTest(unittest.TestCase):
         errors = build_math.validate_catalog(lean_bad)
         self.assertTrue(any("lean" in e.lower() for e in errors), f"Expected lean error, got {errors}")
 
-        # Planned entry claiming verified-numeric must fail.
+        # Planned entry claiming verified-numeric must fail (schema requires verifier; validator requires published).
         planned_bad = copy.deepcopy(self.catalog)
         planned_bad["entries"][1]["verificationTier"] = "verified-numeric"
         errors = build_math.validate_catalog(planned_bad)
+        self.assertTrue(
+            any("verifier" in e or "published" in e for e in errors),
+            f"Expected verifier/status error, got {errors}",
+        )
+        planned_with_ver = copy.deepcopy(planned_bad)
+        planned_with_ver["entries"][1]["verifier"] = "math/002-deterministic-design-interrogation-csp/verify.py"
+        errors = build_math.validate_catalog(planned_with_ver)
         self.assertTrue(any("published" in e for e in errors), f"Expected tier/status error, got {errors}")
 
         # Path traversal and absolute Windows path in linkedSpecs must fail.

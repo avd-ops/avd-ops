@@ -103,5 +103,6 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0085](0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md) | Deterministic canary lures, keyed redaction, and giveaway self-audits | Proposed |
 | [0086](0086-agentic-five-portal-admin-workbench.md) | Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench | Accepted |
 | [0087](0087-upstream-map-graph-search-and-blog-sot.md) | Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it | Accepted |
-| [0088](0088-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
+| [0088](0088-keep-origin-check-and-add-approved-mirrors.md) | Keep the origin check and add approved mirrors | Accepted |
+| [0089](0089-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
 <!-- END GENERATED: decision-index -->
