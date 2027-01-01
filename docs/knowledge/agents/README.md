@@ -65,6 +65,7 @@ How the AVD repos separate Dev-loop coding agents, Operator AI harnesses (`avd-t
 - [workbench spec](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/spec.md), [workbench UI spec](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/workbench-spec.md), [MCP server spec](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/mcp-server-spec.md), and [identities](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/identities.md)
 - [Decision 0079](../decisions/0079-evidence-and-swarm-learn-skills.md), [learning-capture skills spec](../../learn-skills-spec.md), and [prior-art record](../sources/learn-skills-prior-art.md) (`accepted`)
 - [Decision 0082](../decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md) and [monitoring prior-art record](../sources/avd-monitoring-agent-prior-art.md) (`proposed`): deterministic-first AVD Insights replacement and triage inside `avd-toolkit/workbench/`
+- [Decision 0086](../decisions/0086-agentic-five-portal-admin-workbench.md), [five-portal workbench spec](../../agentic-five-portal-workbench-spec.md), and [five-portal prior-art record](../sources/agentic-five-portal-workbench-prior-art.md) (`proposed`): five-portal agentic admin workbench across Azure, Entra, Intune, M365, and PAC with Tier 1 human-confirmed routine L2 writes
 - [How Workbench answers a question](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/spec.md) (spec §4a): split, fan out, claim check, merge
 
 ## Human-invoked learning-capture skills (ADR 0079)
