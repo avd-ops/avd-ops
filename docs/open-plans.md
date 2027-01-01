@@ -53,6 +53,7 @@ The one list of plans that are designed or being built in the public avd-ops rep
 | Add pick-up items without Claude | To do, not started (owner, 2026-10-22: log it, no build yet) | Build later: a "Pick-up item" issue form (title, repo, goal, acceptance check) with a `pick-up` label, here for public items and in the owner's private repo for private ones; `checklist.html` lists open `pick-up` issues through the anonymous GitHub API it already uses, so no workflow, secret or paid service is needed. Check the existing issue forms and the org board sync first so nothing is duplicated; private items never land in a public repo | anyone | this row |
 | Square favicon and installable app icon | Logged, nothing built | Items 1 to 5 below in avd-ops, then 6 and 7 in the portals | anyone, owner tags | [items below](#favicon-and-app-icon-pick-up-list) |
 | CI/CD and repo opsec hardening | Eight recommendations proposed, open for outside review | Review, then the owner picks which ones to build | anyone (review), owner (decision) | [`docs/cicd-opsec-hardening-spec.md`](cicd-opsec-hardening-spec.md) |
+| Offline delivery (use avd-ops without GitHub access) | Spec in review, owner decisions D1 to D4 recorded (2027-01-01); checkout check tested with GitHub blocked, nothing built | Outside review, then the phase 1 walkthrough and moving the deploy scripts to `avd-toolkit` | anyone (review, build), owner (merge) | [`docs/offline-delivery-spec.md`](offline-delivery-spec.md) |
 
 ## Assessment portal on the wizard layout
 

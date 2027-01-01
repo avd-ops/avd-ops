@@ -36,8 +36,10 @@ Open, common formats only:
   page, and new knowledge goes on the page it belongs to, never in a new file. Claims not yet
   confirmed are marked *unverified*.
 - **Decisions:** [MADR 4](https://adr.github.io/madr/) records in `decisions/NNNN-title.md`, with
-  `status`, `date` and `decision-makers` in front matter. A decision stays `proposed` until the
-  maintainer says yes, and a reversal gets a new record that supersedes the old one.
+  `status`, `date` and `decision-makers` in front matter. A decision already approved by the
+  maintainer in-session may open directly as `accepted` (merging the PR is formal acceptance);
+  unattended drafts, external PRs, and parked options stay `proposed` until the maintainer says
+  yes. A reversal gets a new record that supersedes the old one.
 - **Structured data:** YAML files, each with a JSON Schema in `schema/`. They cover known errors,
   field reports, the experts study, the family and directives. The Markdown tables
   are generated from them.

@@ -44,6 +44,13 @@
    "status": "unverified"
   },
   {
+   "id": "concepts/ecosystem-threat-model.md",
+   "title": "Ecosystem threat model",
+   "url": "concepts/ecosystem-threat-model.html",
+   "topic": "concepts",
+   "status": "verified"
+  },
+  {
    "id": "concepts/glossary.md",
    "title": "Glossary",
    "url": "concepts/glossary.html",
@@ -1013,6 +1020,10 @@
   },
   {
    "source": "concepts/README.md",
+   "target": "concepts/ecosystem-threat-model.md"
+  },
+  {
+   "source": "concepts/README.md",
    "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
@@ -1218,6 +1229,34 @@
   {
    "source": "concepts/digital-twin.md",
    "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "repos/avd-inspect.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "repos/avd-toolkit.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
   },
   {
    "source": "concepts/glossary.md",

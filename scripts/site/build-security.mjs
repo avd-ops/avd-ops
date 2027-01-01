@@ -305,7 +305,7 @@ ${table(['Claim', 'Repo', 'Standing', 'Evidence'], a.claims.map((c) => row(`c-${
 ${table(['Decision', 'See'], map.operator.map((o) => row(`o-${o.id}`, [esc(o.says), refs(o.see)])))}
 
 <h2 id="threats">What each repo can touch</h2>
-<p>A short summary per repo, not a formal threat model. ${formal.length ? `A formal review exists for ${formal.map(repoLink).join(', ')}; the others have none yet.` : 'No repo has a formal review yet.'}</p>
+<p>A short summary per repo, not a formal threat model. ${formal.length ? `A formal review exists for ${formal.map(repoLink).join(', ')}; the others have none yet.` : 'No repo has a formal review yet.'} For the unified three-plane ecosystem threat model (maintainers, adopters, and tooling-to-estate seams, including agentic threats), see the ${link('docs/concepts/ecosystem-threat-model.html', 'published overview')} and the canonical spec at ${link('https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md', 'docs/ecosystem-threat-model.md')}.</p>
 <div class="credit-cards">
 ${map.threats.map((t) => `<div class="card"><h3>${repoLink(t.repo)}</h3><p>${esc(t.touches)}</p><p><b>Risks:</b> ${t.risks.map(esc).join('; ')}.</p><p><b>Limited by:</b> ${refs(t.limits)}</p>${t.formal === 'none' ? '<p class="note">No formal threat model yet.</p>' : `<p>${link(t.formal.url, 'Red team review')}</p>`}</div>`).join('\n')}
 </div>
