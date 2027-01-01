@@ -165,9 +165,12 @@ On Windows, substitute `py -3` if `python3` is not mapped.
 
 ---
 
-## 8. Automated public-data leak guard for issues, comments, and PR text (`reusable-issue-guard.yml`)
+## 8. Automated public-data leak guard for issues, comments, and PR text (`reusable-issue-guard.yml` & `reusable-pr-text-guard.yml`)
 
-Because public GitHub issues and comments bypass git push protection and preserve edit history, active repositories can opt into `.github/workflows/reusable-issue-guard.yml` backed by `scripts/ops/scan_issue_leaks.py` (Python stdlib only; **never echoes matched raw values**):
+Because public GitHub issues and comments bypass git push protection and preserve edit history, active repositories can opt into two separate least-privilege reusable workflows backed by `scripts/ops/scan_issue_leaks.py` (Python stdlib only; **never echoes matched raw values**):
+
+- `.github/workflows/reusable-issue-guard.yml` (called by `issue-guard.yml` on `issues` and `issue_comment` with `contents: read` and `issues: write`)
+- `.github/workflows/reusable-pr-text-guard.yml` (called by `pr-text-guard.yml` on `pull_request` with `contents: read` only, keeping fork PRs read-only and avoiding caller/callee permission mismatches)
 
 - **High-severity secrets** (PEM private keys, JWTs, Bearer tokens, Azure SAS `sig=`, `AccountKey=`/`SharedAccessKey=`/`InstrumentationKey=`, GitHub tokens, assigned passwords/API keys): immediately replaces the offending issue or comment body with a safe placeholder, minimizes comments via GraphQL, applies `needs-redaction`, and posts an idempotent category-only warning reminding the author to rotate credentials and ask a maintainer to permanently delete the item.
 - **Medium-severity identifiers** (non-placeholder ARM `/subscriptions/<guid>`, standalone GUIDs, `*.onmicrosoft.{com,us}`, sovereign/commercial storage & Key Vault hostnames, emails/UPNs, public IPv4s, workstation user paths): applies `needs-redaction` and posts an idempotent category-only warning (on `pull_request`, fails closed via `--mode pr-text`).

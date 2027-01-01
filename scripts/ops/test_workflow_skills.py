@@ -1176,57 +1176,106 @@ class GhOrgAuditTests(unittest.TestCase):
 
 
 class HardenedWorkflowStructureTests(unittest.TestCase):
-    def test_dependabot_auto_merge_workflow_hardened(self):
+    def test_dependabot_auto_merge_workflow_retired(self):
         wf_path = ROOT / ".github" / "workflows" / "dependabot-auto-merge.yml"
-        self.assertTrue(wf_path.is_file(), "dependabot-auto-merge.yml must exist")
-        text = wf_path.read_text(encoding="utf-8")
-        wf = CHECK_HYGIENE.parse_workflow_yaml(text)
-
-        self.assertIn("pull_request_target", wf.triggers)
-        self.assertIsNotNone(wf.top_permissions)
-        assert wf.top_permissions is not None
-        self.assertTrue(wf.top_permissions.is_empty, "top-level permissions must be {}")
-
-        self.assertIn("auto-merge", wf.jobs)
-        job = wf.jobs["auto-merge"]
-        self.assertTrue(
-            GH_ORG_AUDIT._is_safe_pull_request_target_job(job, top_permissions=wf.top_permissions),
-            "auto-merge job must satisfy hardened pull_request_target guards",
-        )
-        self.assertIsNotNone(job.if_expr)
-        assert job.if_expr is not None
-        self.assertIn("github.actor == 'dependabot[bot]'", job.if_expr)
-        self.assertIn("github.event.pull_request.user.login == 'dependabot[bot]'", job.if_expr)
-        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", job.if_expr)
-
-        # Every third-party uses ref is SHA-pinned with # vX.Y.Z comment
-        self.assertTrue(job.uses_refs)
-        for target, _ in job.uses_refs:
-            if not target.startswith("./"):
-                self.assertRegex(target, r"^[^@]+@[0-9a-f]{40}$", f"unpinned action: {target}")
-                self.assertRegex(
-                    text,
-                    re.escape(target) + r"\s+#\s*v\d+",
-                    f"missing version comment for {target}",
-                )
-
-        # Commit authorship verification guard and no gh pr review --approve command
-        run_blob = "\n".join(step.run_text or "" for step in job.steps)
-        self.assertIn("pulls/${PR_NUMBER}/commits", run_blob)
-        self.assertIn("dependabot[bot]", run_blob)
-        self.assertIn("web-flow", run_blob)
-        self.assertIn("gh pr merge --auto --squash", run_blob)
-        non_comment_run_lines = [
-            line for line in run_blob.splitlines() if not line.lstrip().startswith("#")
-        ]
         self.assertFalse(
-            any("gh pr review --approve" in line for line in non_comment_run_lines),
-            "dependabot-auto-merge.yml must not execute gh pr review --approve",
+            wf_path.exists(),
+            "dependabot-auto-merge.yml must remain retired (owner merges all PRs)",
         )
-
         findings = GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven")
-        dam_findings = [f for f in findings if "dependabot-auto-merge.yml" in f.get("detail", "")]
-        self.assertEqual(dam_findings, [], f"unexpected audit findings: {dam_findings}")
+        self.assertEqual(findings, [], f"unexpected audit findings: {findings}")
+
+    def test_issue_guard_and_pr_text_guard_workflows_hardened(self):
+        wf_dir = ROOT / ".github" / "workflows"
+        expected_files = (
+            "issue-guard.yml",
+            "pr-text-guard.yml",
+            "reusable-issue-guard.yml",
+            "reusable-pr-text-guard.yml",
+        )
+        parsed = {}
+        texts = {}
+        for name in expected_files:
+            wf_path = wf_dir / name
+            self.assertTrue(wf_path.is_file(), f"{name} must exist")
+            text = wf_path.read_text(encoding="utf-8")
+            texts[name] = text
+            wf = CHECK_HYGIENE.parse_workflow_yaml(text)
+            self.assertIsNotNone(wf.top_permissions, f"{name}: missing top-level permissions")
+            assert wf.top_permissions is not None
+            self.assertTrue(wf.top_permissions.is_empty, f"{name}: top-level permissions must be {{}}")
+            parsed[name] = wf
+
+        ig = parsed["issue-guard.yml"]
+        self.assertIn("issues", ig.triggers)
+        self.assertIn("issue_comment", ig.triggers)
+        self.assertNotIn("pull_request", ig.triggers)
+        self.assertEqual(set(ig.jobs), {"guard-issues"})
+        ig_job = ig.jobs["guard-issues"]
+        self.assertEqual(
+            [ref for ref, _ in ig_job.uses_refs],
+            ["./.github/workflows/reusable-issue-guard.yml"],
+        )
+        self.assertIsNotNone(ig_job.permissions)
+        assert ig_job.permissions is not None
+        self.assertEqual(ig_job.permissions.scopes, {"contents": "read", "issues": "write"})
+
+        pt = parsed["pr-text-guard.yml"]
+        self.assertIn("pull_request", pt.triggers)
+        self.assertNotIn("issues", pt.triggers)
+        self.assertNotIn("issue_comment", pt.triggers)
+        self.assertEqual(set(pt.jobs), {"guard-pr-text"})
+        pt_job = pt.jobs["guard-pr-text"]
+        self.assertEqual(
+            [ref for ref, _ in pt_job.uses_refs],
+            ["./.github/workflows/reusable-pr-text-guard.yml"],
+        )
+        self.assertIsNotNone(pt_job.permissions)
+        assert pt_job.permissions is not None
+        self.assertEqual(pt_job.permissions.scopes, {"contents": "read"})
+        self.assertNotIn("issues", pt_job.permissions.scopes)
+
+        rig = parsed["reusable-issue-guard.yml"]
+        self.assertEqual(set(rig.jobs), {"issue-guard"})
+        rig_job = rig.jobs["issue-guard"]
+        self.assertIsNotNone(rig_job.permissions)
+        assert rig_job.permissions is not None
+        self.assertEqual(rig_job.permissions.scopes, {"contents": "read", "issues": "write"})
+
+        rpt = parsed["reusable-pr-text-guard.yml"]
+        self.assertEqual(set(rpt.jobs), {"pr-text-leak-check"})
+        rpt_job = rpt.jobs["pr-text-leak-check"]
+        self.assertIsNotNone(rpt_job.permissions)
+        assert rpt_job.permissions is not None
+        self.assertEqual(rpt_job.permissions.scopes, {"contents": "read"})
+        self.assertNotIn("issues", rpt_job.permissions.scopes)
+
+        for name, job in (
+            ("reusable-issue-guard.yml", rig_job),
+            ("reusable-pr-text-guard.yml", rpt_job),
+        ):
+            text = texts[name]
+            self.assertEqual(len(job.checkouts), 2, f"{name}: must have local + remote checkout steps")
+            for co in job.checkouts:
+                self.assertEqual(co.persist_credentials, "false", f"{name}: persist-credentials must be false")
+            self.assertIn("if: ${{ inputs.use-local-tools }}", text)
+            self.assertIn("if: ${{ !inputs.use-local-tools }}", text)
+            self.assertEqual(
+                len(re.findall(r"sparse-checkout-cone-mode:\s*false", text)),
+                2,
+                f"{name}: both sparse-checkout steps must set sparse-checkout-cone-mode: false",
+            )
+            for target, _ in job.uses_refs:
+                if not target.startswith("./"):
+                    self.assertRegex(target, r"^[^@]+@[0-9a-f]{40}$", f"{name}: unpinned action: {target}")
+                    self.assertRegex(
+                        text,
+                        re.escape(target) + r"\s+#\s*v\d+",
+                        f"{name}: missing version comment for {target}",
+                    )
+            run_blob = "\n".join(step.run_text or "" for step in job.steps)
+            self.assertNotIn("${{", run_blob, f"{name}: must not interpolate expressions in run:")
+            self.assertIn('python3 "$script_path"', run_blob, f"{name}: must invoke selected script_path")
 
     def test_blog_digest_workflow_hardened(self):
         wf_path = ROOT / ".github" / "workflows" / "blog-digest.yml"
@@ -1260,12 +1309,108 @@ class HardenedWorkflowStructureTests(unittest.TestCase):
         self.assertIn("steps.creds.outputs.repo_name", text)
         self.assertIn("RELEASE_APP_ID", text)
         self.assertIn("RELEASE_APP_PRIVATE_KEY", text)
+        self.assertIn("permission-contents: write", text)
+        self.assertIn("permission-metadata: read", text)
+        self.assertIn("permission-pull-requests: write", text)
+        self.assertNotIn("permission-issues:", text)
         self.assertIn("git ls-remote --heads", text)
         self.assertIn("--force-with-lease=refs/heads/${BRANCH}:${REMOTE_SHA}", text)
 
         findings = GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven")
         bd_findings = [f for f in findings if "blog-digest.yml" in f.get("detail", "")]
         self.assertEqual(bd_findings, [], f"unexpected audit findings: {bd_findings}")
+
+    def test_cut_release_board_sync_and_secrets_workflows_hardened(self):
+        wf_dir = ROOT / ".github" / "workflows"
+
+        def _load_wf(name: str):
+            text = (wf_dir / name).read_text(encoding="utf-8")
+            wf = CHECK_HYGIENE.parse_workflow_yaml(text)
+            self.assertIsNotNone(wf.top_permissions, f"{name}: missing top-level permissions")
+            assert wf.top_permissions is not None
+            self.assertTrue(wf.top_permissions.is_empty, f"{name}: top-level permissions must be {{}}")
+            return text, wf
+
+        # cut-release.yml: split dry-run-read/tag-only token vs avd-ops-only BOM PR token
+        cr_text, cr_wf = _load_wf("cut-release.yml")
+        cr_job = cr_wf.jobs["cut"]
+        self.assertIsNotNone(cr_job.permissions)
+        assert cr_job.permissions is not None
+        self.assertEqual(cr_job.permissions.scopes, {"contents": "read"})
+        for target, _ in cr_job.uses_refs:
+            if not target.startswith("./"):
+                self.assertRegex(target, r"^[^@]+@[0-9a-f]{40}$", f"cut-release.yml: unpinned action: {target}")
+                self.assertRegex(
+                    cr_text,
+                    re.compile(re.escape(target) + r"[ \t]+#[ \t]*v\d+\.\d+\.\d+[ \t]*$", re.MULTILINE),
+                    f"cut-release.yml: missing clean version comment for {target}",
+                )
+        cr_tag_match = re.search(
+            r"- name: Mint avd-ops-release App token \(tag\)(.*?)(?=\n      - name:|\Z)",
+            cr_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(cr_tag_match, "cut-release.yml must have tag App token mint step")
+        cr_tag_block = cr_tag_match.group(1)
+        self.assertIn("repositories: 'avd-inspect,avd-toolkit,avd-ops'", cr_tag_block)
+        self.assertIn("permission-contents: ${{ inputs.dry_run && 'read' || 'write' }}", cr_tag_block)
+        self.assertIn("permission-metadata: read", cr_tag_block)
+        self.assertNotIn("permission-pull-requests:", cr_tag_block)
+        cr_bom_match = re.search(
+            r"- name: Mint avd-ops-release App token \(BOM PR\)(.*?)(?=\n      - name:|\Z)",
+            cr_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(cr_bom_match, "cut-release.yml must have BOM PR App token mint step")
+        cr_bom_block = cr_bom_match.group(1)
+        self.assertIn("id: bom_app", cr_bom_block)
+        self.assertIn("repositories: avd-ops", cr_bom_block)
+        self.assertIn("permission-contents: write", cr_bom_block)
+        self.assertIn("permission-metadata: read", cr_bom_block)
+        self.assertIn("permission-pull-requests: write", cr_bom_block)
+        self.assertIn("BOM_PR_TOKEN: ${{ steps.bom_app.outputs.token }}", cr_text)
+        self.assertIn('REMOTE_URL="https://x-access-token:${BOM_PR_TOKEN}@github.com/${{ github.repository }}.git"', cr_text)
+        self.assertIn('export GH_TOKEN="$BOM_PR_TOKEN"', cr_text)
+
+        # board-sync.yml: clean version comment, repos lockstep with scripts/board/repos.txt, minimal permissions
+        bs_text, bs_wf = _load_wf("board-sync.yml")
+        bs_job = bs_wf.jobs["sync"]
+        self.assertIsNotNone(bs_job.permissions)
+        assert bs_job.permissions is not None
+        self.assertEqual(bs_job.permissions.scopes, {"contents": "read"})
+        self.assertRegex(
+            bs_text,
+            r"actions/create-github-app-token@[0-9a-f]{40} # v2\.2\.2\r?\n",
+            "board-sync.yml must have clean trailing '# v2.2.2' comment",
+        )
+        repos_txt_entries = [
+            line.strip().removeprefix("avd-ops/")
+            for line in (ROOT / "scripts" / "board" / "repos.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        bs_repos_match = re.search(r"^\s*repositories:\s*['\"]?([^'\"\r\n]+)['\"]?\s*$", bs_text, re.MULTILINE)
+        self.assertIsNotNone(bs_repos_match, "board-sync.yml must explicitly scope repositories:")
+        bs_repos = [r.strip() for r in bs_repos_match.group(1).split(",") if r.strip()]
+        self.assertEqual(bs_repos, repos_txt_entries, "board-sync.yml repositories: must match scripts/board/repos.txt")
+        self.assertIn("permission-issues: read", bs_text)
+        self.assertIn("permission-metadata: read", bs_text)
+        self.assertIn("permission-organization-projects: write", bs_text)
+        self.assertIn("permission-pull-requests: read", bs_text)
+        self.assertNotIn("permission-contents:", bs_text)
+
+        # secrets.yml: top-level {}, job contents: read, gitleaks pinned by sha256 digest
+        sec_text, sec_wf = _load_wf("secrets.yml")
+        sec_job = sec_wf.jobs["gitleaks"]
+        self.assertIsNotNone(sec_job.permissions)
+        assert sec_job.permissions is not None
+        self.assertEqual(sec_job.permissions.scopes, {"contents": "read"})
+        self.assertRegex(
+            sec_text,
+            r"zricethezav/gitleaks:v8\.28\.0@sha256:[0-9a-f]{64}",
+            "secrets.yml must pin zricethezav/gitleaks:v8.28.0 by @sha256 digest",
+        )
+
+        self.assertEqual(GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven"), [])
 
 
 class L0SubstantiveDiffTests(unittest.TestCase):

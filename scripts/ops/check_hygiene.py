@@ -3008,6 +3008,8 @@ DEPENDABOT_COMMITTERS = frozenset(
         ("GitHub", "noreply@github.com"),
     }
 )
+# Dependabot injects U+200B to neutralize @mentions and U+FE0F inside release-note emoji.
+DEPENDABOT_PR_BODY_ALLOWED_CHARS: frozenset[str] = frozenset({"\u200b", "\ufe0f"})
 MAINTENANCE_SCOPE_PATTERNS: dict[str, tuple[str, ...]] = {
     "planes-overlay": (
         "planes/**",
@@ -3110,13 +3112,17 @@ def _normalize_changed_path(raw: str) -> str:
     return p
 
 
-def _scan_hidden_chars(label: str, text: str) -> list[str]:
+def _scan_hidden_chars(
+    label: str, text: str, *, allow_chars: frozenset[str] = frozenset()
+) -> list[str]:
     findings: list[str] = []
     if not text:
         return findings
     normalized = text.replace("\r\n", "\n").replace("\r", "\n")
     for line_no, line in enumerate(normalized.split("\n"), 1):
         for col_idx, ch in enumerate(line):
+            if ch in allow_chars:
+                continue
             if ch in BIDI_CONTROLS:
                 findings.append(f"{label}:{line_no}: bidi control {BIDI_CONTROLS[ch]}")
             elif ch in INVISIBLE_CHARS:
@@ -3363,9 +3369,11 @@ def check_lifecycle(
         except (OSError, UnicodeDecodeError, ValueError) as exc:
             return state, [f"unable to parse --commit-authors-file {ca_path}: {exc}"]
 
+    verified_dependabot = is_verified_dependabot(pr_author, gh_actor, commit_authors)
+    body_allowed = DEPENDABOT_PR_BODY_ALLOWED_CHARS if verified_dependabot else frozenset()
     findings: list[str] = []
     findings.extend(_scan_hidden_chars("pr-title", pr_title))
-    findings.extend(_scan_hidden_chars("pr-body", pr_body))
+    findings.extend(_scan_hidden_chars("pr-body", pr_body, allow_chars=body_allowed))
 
     superseded_override, maintenance_scope, header_errors = parse_lifecycle_headers(pr_body)
     findings.extend(header_errors)

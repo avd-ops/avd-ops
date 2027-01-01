@@ -56,6 +56,19 @@
 > replication remains parked for this 6-month window. See
 > [operations KB](../knowledge/operations/README.md#tier-4-live-repeatability-validation-2026-12-26).
 
+> **Post-registration amendment (2027-01-01, ADR 0087):** Superseding the `WAF AVD + CAF AVD`
+> denominator referenced in §3 (`H2.2`), §8, and §10 without modifying the locked 2026-12-10 text
+> below, [Decision 0087](../knowledge/decisions/0087-upstream-map-graph-search-and-blog-sot.md)
+> updates the `H2.2` coverage yardstick because all 10 `caf-avd-*` references are `deprecated: true`
+> and redirect upstream (while 9 `waf-*` references remain `deprecated: false`). `H2.2` now tracks
+> two versioned, SHA-256-hashed external corpora pinned in `avd-toolkit/standards/references/`:
+> the **AVD Review Checklist** (`review-checklists-avd`, 130 items) and **Microsoft APRL AVD
+> advisories** (active-only snapshot frozen at commit SHA in the Phase 2 manifest so upstream
+> disables cannot silently shrink the denominator: 4 active in `aprl-desktop-virtualization` + 23
+> active in `aprl-specialized-avd` = 27 active items). Checklist and APRL coverage percentages are
+> reported **separately** (never pooled) to disclose APRL's Reliability-only scope and `0/27`
+> baseline, alongside legacy CAF status until Phase 2 freezes the hashed manifest.
+
 ## Abstract
 
 Desktop virtualization estates are usually built by hand or from templates, and judged by

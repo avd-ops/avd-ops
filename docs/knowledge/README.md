@@ -42,6 +42,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [concepts/dart-agentic-containment-recovery.md](concepts/dart-agentic-containment-recovery.md) | Aligns AVD repos with Microsoft DART guidance (4582026) across service principals, four-phase identity containment, Tier 0 cloud isolation, and companion checks. | verified |
 | [concepts/defensive-minimalism-lasr.md](concepts/defensive-minimalism-lasr.md) | How Layered Attack Surface Reduction (LASR) complements AVD baseline checks across three threat starting points, four AVD gaps, and offline review bundles | verified |
 | [concepts/digital-twin.md](concepts/digital-twin.md) | Contract-driven offline State & Simulation Twin ($0), spend-gated Ephemeral Execution Twin, and private-vault Admin Digital Twin | unverified |
+| [concepts/ecosystem-threat-model.md](concepts/ecosystem-threat-model.md) | Unified three-plane threat model covering avd-ops maintainers, adopters, and AVD tooling-to-estate seams across classic supply-chain and agentic threats | verified |
 | [concepts/glossary.md](concepts/glossary.md) | One-line definitions of the terms and contracts the AVD repos share, with links to the repo or doc that owns each term | verified |
 | [concepts/itsm-change-gate-adapter.md](concepts/itsm-change-gate-adapter.md) | Generalized 5+2 method adapter connecting avd-toolkit (workbench/ and remediate/) and the C35 RSI loop to any ITSM or GitHub-native change regime | plan |
 | [concepts/near-zero-vs-e5-design.md](concepts/near-zero-vs-e5-design.md) | How to design and assess Azure Virtual Desktop estates along per-user license tier and standing Azure infrastructure posture without landing in the Muddy Middle | verified |
@@ -74,6 +75,7 @@ add it to the topic page it belongs to instead of starting a new file.
 | [operations/](operations/README.md) | Day-2 operations: detections, playbooks, episodes, and the handoff to avd-toolkit/workbench/ for anything that changes an estate | partial |
 | [operations/cross-tenant-subscription-creation-and-transfer.md](operations/cross-tenant-subscription-creation-and-transfer.md) | Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants | verified |
 | [agents/](agents/README.md) | How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-toolkit/workbench, and M365 Copilot | partial |
+| [sources/agentic-five-portal-workbench-prior-art.md](sources/agentic-five-portal-workbench-prior-art.md) | Verified Microsoft, PnP, and OSS MCP/CLI/Playwright upstreams and endpoint/scope checks evaluated on 2027-01-01 to inform ADR 0086. | verified |
 | [sources/avd-monitoring-agent-prior-art.md](sources/avd-monitoring-agent-prior-art.md) | Verified MIT and Apache-2.0 monitoring upstreams and commercial Azure AIOps comparison informing ADR 0082 | verified |
 | [sources/learn-skills-prior-art.md](sources/learn-skills-prior-art.md) | Verified permissive prior-art repositories and protocol specs informing ADR 0079, plus excluded unlicensed candidates | verified |
 | [sources/oss-cua-uat-prior-art.md](sources/oss-cua-uat-prior-art.md) | Reviewed permissive prior-art repositories and docs informing proposed ADR 0081, plus excluded copyleft and archived candidates | partial |
@@ -113,8 +115,9 @@ Every change follows the [guardrails](../guardrails.md). Run the prior-art check
 - **With a pull request:** add a bullet to the matching topic page, say what happened, the fix and
   the versions it applies to, and mark anything you haven't confirmed as *unverified*. Known errors
   go in [troubleshooting/known-errors.yaml](troubleshooting/known-errors.yaml). Decisions are a copy
-  of [decisions/template.md](decisions/template.md) at the next number, `proposed` until the
-  maintainer says yes. Run `python3 scripts/kb/build.py` and `python3 scripts/kb/validate.py`
+  of [decisions/template.md](decisions/template.md) at the next number — `accepted` when the
+  maintainer already approved the decision in-session (merging the PR is formal acceptance), or
+  `proposed` for unattended drafts, external PRs, and parked options. Run `python3 scripts/kb/build.py` and `python3 scripts/kb/validate.py`
   before pushing.
 - **How a published page reads** (owner, 2026-10-21: one screen at a time, bottom line first). On
   [avd-ops.dev/docs](https://avd-ops.dev/docs/) the title and intro are the first screen and each

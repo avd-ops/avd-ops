@@ -208,6 +208,12 @@ A starting-point attack-surface-reduction lens that complements baseline complia
 
 Read [defensive minimalism and LASR](concepts/defensive-minimalism-lasr.md) for how Nextron Labs' Layered Attack Surface Reduction (LASR) maps onto three AVD attacker starting points, four high-leverage attack-surface gaps in `avd-toolkit/standards/`, and the offline security review bundle mode.
 
+## Ecosystem threat model
+
+A unified three-plane threat model mapping residual risks across maintainers, adopters, and the seam where avd-ops tooling touches an AVD estate.
+
+Read [ecosystem threat model](concepts/ecosystem-threat-model.md) (and the full specification in [docs/ecosystem-threat-model.md](https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md)) for the solo-maintainer OSS boundary, Mermaid trust-boundary diagram, ranked classic and agentic residual risks (`ECO-M*`, `ECO-A*`, `ECO-E*`), non-duplication seam with `C38` and ADR 0047, and 90-day plus event-driven review cadence.
+
 ## DART agentic containment and recovery
 
 Maps Microsoft DART's agentic intrusion containment and recovery guidance (`4582026`) onto AVD control planes, service principals, and clean-room recovery.
@@ -741,6 +747,58 @@ Every simulation enforces freshness TTLs, fail-closed redaction checks, and expl
 - **Fail-closed redaction:** Public twin math rejects GUIDs, IPv4 addresses, emails, and secrets; unredacted topology and Admin Twin data stay strictly inside the adopter's private `vault/`.
 - **Git-reviewed Admin Twin anchoring:** Operator preferences anchor strictly to Git-reviewed `C18` decisions and checksummed `C10` logs, preventing gradual "boiling-the-frog" drift.
 - **Advisory only:** Twin outputs are before/after impact diffs, never auto-approval.
+
+---
+
+<!-- source: https://avd-ops.dev/docs/concepts/ecosystem-threat-model.md -->
+---
+title: "Ecosystem threat model"
+summary: "Unified three-plane threat model covering avd-ops maintainers, adopters, and AVD tooling-to-estate seams across classic supply-chain and agentic threats"
+topic: "concepts"
+status: "verified"
+canonical: https://avd-ops.dev/docs/concepts/ecosystem-threat-model.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/concepts/ecosystem-threat-model.md
+---
+
+# Ecosystem threat model
+
+A unified three-plane living threat model covering avd-ops maintainers, adopters, and AVD tooling-to-estate seams across classic supply-chain and agentic threats.
+
+This overview summarizes the canonical accepted specification in [docs/ecosystem-threat-model.md](https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md). It models classic supply-chain and cloud threats alongside **agentic attackers** — automated PR/repo probing, indirect prompt injection (`ASI01` / NIST AI 100-2), and fast credential/token replay — using Markdown-as-Code with Mermaid trust-boundary diagrams rather than GUI tooling.
+
+## Scope and non-goals
+
+This model covers the three active avd-ops repositories under a strict solo-maintainer OSS boundary and excludes cloud provider or endpoint compromise.
+
+- **In scope:** [avd-ops](https://github.com/avd-ops/avd-ops), [avd-inspect](../repos/avd-inspect.md), and [avd-toolkit](../repos/avd-toolkit.md) ([ADR 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)), CI/CD and release workflows, CI GitHub App tokens (`cut-release.yml`, `blog-digest.yml`, `board-sync.yml`), the Cloudflare edge router (`workers/app-router/`), static browser portals, Cloud Shell and local PowerShell 7 paste-backs, coding-agent and MCP seams, and the tooling-to-estate seam.
+- **Out of scope:** Compromised GitHub/Cloudflare/Azure control planes, compromised adopter browser extensions or OS hosts, physical/endpoint compromise outside an AVD session host, production SLA or 24×7 SOC operations, zero-day LLM model-weight flaws, and the 13 archived repositories.
+
+## Three planes and ranked residual risks
+
+Residual risks use stable IDs per plane and an ordinal Exploitability times Blast Radius score (`1–12`), linking directly to existing CI, security, and AVD registers.
+
+| Plane | Top Residual Risks (Sorted Descending) | Primary References |
+|---|---|---|
+| **Plane 1 — Maintainers & devs** | `ECO-M01` (9) IPI/authority laundering via comments/docs/MCP; `ECO-M02` (8) local token replay & optional release env (CI App tokens downscoped); `ECO-M03` (6) supply-chain, unpinned CI installs & `30940238` tag-lock bypass prereq; `ECO-M04` (6) edge-router upstream/CSP/WebMCP & `max-age=0` amplification; `ECO-M05` (6) fork-PR probing (`R1` confidentiality only; `ADR 0026` Free-fork limits); `ECO-M06` (2) lockfile/ADR drift. | [docs/cicd-opsec-hardening-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cicd-opsec-hardening-spec.md) (`R1`–`R6`, `R8`; `R7` dropped), [docs/outside-agents.md](https://github.com/avd-ops/avd-ops/blob/main/docs/outside-agents.md) |
+| **Plane 2 — Adopters** | `ECO-A01` (9) mutable `main` clones & archived refs; `ECO-A03` (8) over-scoped operator tokens; `ECO-A02` (6) tenant-metadata IPI & `deploy-core.js` subset regex gap; `ECO-A06` (6) `workbench/` container drift & `S2` Prompt Shields caps; `ECO-A04` (4) unredacted local `avd-inspect` exports; `ECO-A05` (3) portal client-side seam (`*.github.io` refusal on Pages portals only, not `site/deploy/`). | [docs/cicd-opsec-hardening-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cicd-opsec-hardening-spec.md) (`R4`, `R5`), [avd-inspect](../repos/avd-inspect.md), [avd-toolkit](../repos/avd-toolkit.md) |
+| **Plane 3 — AVD estate seam** | `ECO-E01` (8) unverified containment & `C38` `proofByCloud` (`0/72 lab_verified`, `23/72 static_verified`, `49/72 not_assessed`); `ECO-E02` (6) `securityWaivers[]`/`isLab` erosion; `ECO-E05` (6) burst/meter-exhaustion DoS & quarantine/autoscale billing; `ECO-E03` (4) canary tag drift & raw-log firewall; `ECO-E04` (4) coupled `R2` (`vars.*`) & residual-billing/teardown hazards. | [ADR 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [ADR 0079](../decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md), [DART containment](dart-agentic-containment-recovery.md) |
+
+See the full threat-ID tables, quota notes, Mermaid trust-boundary diagram, prior-art card, and exit-checked follow-up ledger in [docs/ecosystem-threat-model.md](https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md).
+
+## Non-duplication with AVD estate defense
+
+Estate-wide AVD attack classes stay in C38, ADR 0047, and LASR; this model tracks only the seam where avd-ops tooling touches or weakens an estate.
+
+- **18 AVD/W365 attack classes (`C38`):** Maintained in `avd-toolkit` standards and rendered at [avd-ops.dev/security.html](https://avd-ops.dev/security.html#threat-register) (spec: [avd-threat-defense-and-secure-defaults-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/avd-threat-defense-and-secure-defaults-spec.md)).
+- **Pre-authorized deterministic L1 containment:** Specified in [aof-defensible-architecture-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/aof-defensible-architecture-spec.md) ([ADR 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md)) and [DART agentic containment and recovery](dart-agentic-containment-recovery.md).
+- **Attack-surface-reduction lens:** Documented in [defensive minimalism and LASR](defensive-minimalism-lasr.md).
+
+## Review cadence and triggers
+
+Freshness targets quarterly review (~90–120 days via monthly cron), paired with advisory event-driven pull request checks on high-risk workflows, edge routing, and paste-back flows.
+
+1. **Quarterly target (~90–120 days via monthly cron):** `scripts/kb/freshness.py --max-age-days 90` monitors this page's YAML `last_reviewed` (not the spec's prose header); monthly `kb-freshness.yml` has ~120-day lag, pauses under `KB_PAUSED`, and hits GitHub's 60-day idle disable.
+2. **Advisory PR trigger:** `.github/instructions/code-review.instructions.md` rule #8 (`excludeAgent: "coding-agent"`) flags PRs touching `.github/workflows/`, `.github/instructions/`, `workers/app-router/`, `site/deploy/`, `site/assets/webmcp.js`, `scripts/ops/check_hygiene.py`, `scripts/ops/pr_review_gate.py`, `docs/outside-agents.md`, `docs/near-zero-siem-spec.md`, `docs/knowledge/decisions/`, `SECURITY.md`, or major V2/platform releases.
 
 ---
 
@@ -5584,7 +5642,7 @@ Key rules adopted:
 Links to the companion specification, pre-registered design, and related decisions.
 
 - Specification: [docs/formal-validation-math-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/formal-validation-math-spec.md)
-- Research collection & blog series: [Decision 0086](0086-math-research-collection-and-blog-series.md) (`M01` in [`math/001-small-n-exact-validation/paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/001-small-n-exact-validation/paper.md))
+- Research collection & blog series: [Decision 0088](0088-math-research-collection-and-blog-series.md) (`M01` in [`math/001-small-n-exact-validation/paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/001-small-n-exact-validation/paper.md))
 - Pre-registered protocol (amended 2026-12-22): [docs/thesis/research-design.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md)
 - Related repo: [avd-assess](../repos/avd-assess.md)
 - Supersedes statistical defaults in [Decision 0041](0041-platform-agnostic-dual-ended-benchmark.md) where conflicted (paired `N >= 6` Holm attainability, constant-shift sign-flip estimand, exact integer censoring).
@@ -5954,7 +6012,7 @@ Companion technical specification, shared engine reference, and related decision
 - Shared Portal Engine specification: [docs/portal-engine-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/portal-engine-spec.md).
 - Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0006](0006-run-anywhere.md), [0013](0013-azure-us-government-and-gcc-high-support.md), [0018](0018-split-project-site-and-public-demo-domains.md), [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md), [0051](0051-federalavd-alignment-chaining-and-universal-documentation.md), [0052](0052-prioritize-avd-benchmark-and-align-with-federalavd.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), and [0062](0062-deterministic-design-interrogation-engine.md).
 - Upstream reference deployer: [Azure/FederalAVD](https://github.com/Azure/FederalAVD).
-- Contributor leak protection: `pages.yml` builds a one-click offline multi-file `.zip` (`site/deploy/federalavd-deploy-offline.zip`) at publish time so operators can run `/deploy/` locally, `deploy-page.js` wipes sensitive form fields on `pagehide` and warns live on raw GUIDs/emails/tenants in edited issue previews, and `.github/workflows/reusable-issue-guard.yml` (`scripts/ops/scan_issue_leaks.py`) scans public GitHub issues, comments, and PR text without ever echoing matched values.
+- Contributor leak protection: `pages.yml` builds a one-click offline multi-file `.zip` (`site/deploy/federalavd-deploy-offline.zip`) at publish time so operators can run `/deploy/` locally, `deploy-page.js` wipes sensitive form fields on `pagehide` and warns live on raw GUIDs/emails/tenants in edited issue previews, and `.github/workflows/reusable-issue-guard.yml` (issues and comments) plus `.github/workflows/reusable-pr-text-guard.yml` (PR title/body, read-only), both backed by `scripts/ops/scan_issue_leaks.py`, scan public GitHub text without ever echoing matched values.
 - **CLI Harness Addendum (`2026-12-24`, accepted):** Companion PowerShell 7+ orchestration harness (`scripts/deploy/Invoke-FederalAvdDeploy.ps1` + `FederalAvdDeploy.psm1`) defined in [docs/federalavd-cli-harness-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/federalavd-cli-harness-spec.md). Eliminates bidirectional copy-paste while sharing `site/deploy/deploy-contract.json`, Draft 2020-12 `deploy-config.schema.json` / `deploy-checkpoint.schema.json`, `written-cost-estimate/v2` pricing/overrun math, and `federalavd-handoff/v1` with `/deploy/` (hybrid interactive + `-ConfigFile` export bridge, offline pricing default with opt-in `-LivePricing`, outside-repo `~/.avd-ops/runs/<labRunId>/` output guard, mocked Pester v5 verification across Linux/Windows, and ADR 0046 help/report hygiene gates). Enforces `CustomerManagedHSM` fail-closed for `automated` (matching pinned `automatedHostPool.bicep`), applies fractional Log Analytics `dailyQuotaGb: 0.05` via ARM REST `PATCH` (`api-version=2023-09-01`) rather than `Set-AzOperationalInsightsWorkspace` (`Nullable<Int32>`), and permanently deletes lab-owned Log Analytics workspaces (`-ForceDelete` / REST `force=true`) in Step 7.5.
 - **Tier 3A/3B Live-Defect Fixes (`2026-12-24`, accepted):** Live validation resolved five defects across the CLI harness, `/deploy/` contract, and harness spec: (1) switched the `Invoke-FederalAvdStage` pre-deployment WhatIf gate from `New-AzSubscriptionDeployment -WhatIf` (returns `$null` in `Az.Resources 10.2.3`) to `Get-AzSubscriptionDeploymentWhatIfResult` with fail-closed `Status`, `Error`, and `.Changes` (`Delete` / referenced-not-owned `Modify`) checks; (2) gated optional Resource Providers (`Microsoft.OperationalInsights`, `Microsoft.Insights`, `Microsoft.NetApp`, `Microsoft.RecoveryServices`, `Microsoft.DataProtection`) from resolved config/defaults and switched RP namespace lookup to case-insensitive matching; (3) updated `site/deploy/deploy-contract.json` Retail Prices API `armRegionSource` (`Global` / empty `armRegionName`) and live meter filters, kept `$0` free-tier filtering so `logAnalytics:PerGB2018` retains its `$2.76` ceiling, and added `1 Hour` / `1/Hour` `fixedMonthly` scaling for `ddos:NetworkProtection`; and (4) removed `-c include.path=` from [docs/federalavd-cli-harness-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/federalavd-cli-harness-spec.md) while retaining the `include.` check on `git config --local --list`.
 - **Tier 4 Live Repeatability Proof (`2026-12-26`, verified):** Three consecutive live PoC runs (`deployments/hostpoolPoc/hostpoolPoc.json`, `centralus`, `1x Standard_D2as_v6`, `deployFSLogixStorage=false`, `enableMonitoring=true` capped `0.05 GB/day`) against pinned `Azure/FederalAVD@83fd7b29e253` and `avd-ops@c3ae160fde83` (after live-defect PRs `#411`, `#422`, `#424`, `#426`, `#428`, and `#430`) cleared the Month-2 `T1` (`H1.1`/`H1.3`) gate with bit-for-bit identical `C21`/`C34` scores across all three fresh deployments, all four negative safety guards refusing cleanly, and zero-fallback primary Step 7 teardown (`exit 0`, `0` leftovers) on Run 3 (see [operations KB](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/operations/README.md#tier-4-live-repeatability-validation-2026-12-26)).
@@ -8101,17 +8159,180 @@ Related decisions, specifications, and current gating status after the completed
 
 ---
 
-<!-- source: https://avd-ops.dev/docs/decisions/0086-math-research-collection-and-blog-series.md -->
+<!-- source: https://avd-ops.dev/docs/decisions/0086-agentic-five-portal-admin-workbench.md -->
 ---
-title: "0086. Create top-level math/ research collection and MathML blog series"
+title: "0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench"
 summary: ""
 topic: "decisions"
 status: "accepted"
-canonical: https://avd-ops.dev/docs/decisions/0086-math-research-collection-and-blog-series.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0086-math-research-collection-and-blog-series.md
+canonical: https://avd-ops.dev/docs/decisions/0086-agentic-five-portal-admin-workbench.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0086-agentic-five-portal-admin-workbench.md
 ---
 
-# 0086. Create top-level math/ research collection and MathML blog series
+# 0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench
+
+Extend `avd-toolkit/workbench/` into a five-portal admin workbench (Azure, Entra, Intune, M365, PAC, AVD) with zero-spend Tier 1 L2 writes and zero-write Tier 2 Hosting.
+
+## Context and Problem Statement
+
+Operators hop across five separate Microsoft portals (Azure, Entra, Intune, M365 Admin, and Power Platform Admin Center) to inspect or change a single user, device, group, host, or environment.
+
+[Decision 0055](0055-avd-workbench-single-pane-of-glass.md) established **AVD Workbench** as an AVD-scoped 3-pane UI with strictly zero UI write path across Tier 0, Tier 1, and Tier 2. Today, `avd-toolkit/portals/workbench/workbench.js` already stubs five planes (`azure`, `entra`, `intune`, `m365`, `power-platform`), and Microsoft ships strong per-plane MCP/CLI tools (`microsoft/mcp`, IT Admins MCP, `pac` MCP, UTCM, `pnp/cli-microsoft365-mcp-server`). However, no upstream unifies all five portals into one fast, 0-token-default, cloud-aware, governed workspace—and real portal replacement requires executing routine, zero-spend, reversible L2 tasks locally across UI, AI harnesses, and Cloud Shell/CLI backups, backed by independent fact-checking for risky plans and HITL-gated browser runbooks for genuine API gaps.
+
+## Considered Options
+
+Three scope and write-path combinations were evaluated across `avd-ops` and `avd-toolkit`.
+
+- **Keep strict ADR 0055 zero-write everywhere and stay AVD-scoped:** Preserves minimal attack surface, but forces operators to keep five Microsoft admin portals open for daily tasks and leaves the existing five-plane stubs unused.
+- **Create a standalone multi-portal product repo with hosted BFF writes:** Allows delegated writes in Hosted ACA, but duplicates auth, CSP, SRI, and governance plumbing, breaks ADR 0084's three-active-repo core, and widens Hosted cloud blast radius (`tokenStore: false` lost).
+- **Evolve `avd-toolkit/workbench/` with a risk- and runtime-tiered write boundary (chosen):** Keeps **AVD Workbench** branding and `avd-toolkit/workbench/` home, adds a hybrid `PlaneAdapter` fabric across all five planes + AVD, enables deterministic zero-spend, human-confirmed routine L2 writes in **Tier 1 Local Desktop only**, and preserves ADR 0055's zero-write / zero-browser-token posture in **Tier 2 Hosted**.
+
+## Decision Outcome
+
+Evolve `avd-toolkit/workbench/` into a five-portal **AVD Workbench** with zero-spend Tier 1 L2 execution, 3-surface parity, witness checks, ClickOps runbooks, and zero-write Tier 2 Hosting.
+
+### Explicit amendments and boundary alignment
+
+- **Amends [Decision 0055](0055-avd-workbench-single-pane-of-glass.md) §1, §2, and §4** strictly for Tier 1 Local Desktop zero-spend routine L2 execution (modifying §2's zero-in-UI-write rule locally while keeping Tier 2 Hosted zero-write), five-plane scope, `ui://` parity, and additive envelope-wrapped schemas (expanding 8 → 13 in Phase 1, 14 in Phase 2 with `witness-verdict/v1`, and 15 in Phase 3 with `clickops-runbook/v1`). Tier 2 Hosted ACA invariants (`tokenStore: { enabled: false }`, zero UI RBAC/secrets, zero browser tokens, blocked `/.auth/me`, fail-closed `agent_api`/MCP reads) stay intact.
+- **Reconciles `C26` cloud enum:** Maps `C26` `commercial` to `commercial` and `usgov` to `usgov-gcc | usgov-gcchigh | usgov-dod`.
+- **Scoped alignment with [Guardrail 6](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#6-works-from-a-browser) and [Decision 0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md):** Tier 0 and Tier 2 remain 100% browser-accessible, and every cataloged API/CLI action emits a standalone Cloud Shell / local `pwsh` backup (`F1`-hashed). Tier 1 local execution, local WAM/broker sessions, and Phase 3 local Playwright ClickOps are explicitly scoped local-workstation capabilities.
+- **Extends [Decision 0081](0081-oss-cua-for-uat-architecture.md):** Reuses lockfile-pinned `microsoft/playwright` (`Apache-2.0`) for Phase 3 HITL-gated ClickOps runbooks (`apiGap: true` escape hatch) with zero LLM driving the browser at runtime.
+- **Leaves intact:** [Decision 0073](0073-adaptive-avd-assistant-and-rename.md), [Decision 0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), [Decision 0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md), [Decision 0080](0080-adopter-azure-github-only-boundary.md), and [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md). `avd-inspect` remains physically isolated and strictly read-only.
+
+### Core architectural decisions
+
+1. **Runtime- and risk-tiered write boundary (zero-spend Tier 1):** Tier 1 (`127.0.0.1`) executes strictly zero-spend, human-confirmed `L2-Light` and `L2-Standard` actions (7 flagship Phase 1 actions across all five planes + AVD). `L3`, destructive actions, VM `runCommand` (`avd.host.restart-agent`), and all spend-bearing operations (including `azure.vm.start`) stay strictly `403`/out-of-band everywhere (`go batch`, PR, CLI/Cloud Shell, ITSM). Tier 2 Hosted stays strictly zero-write.
+2. **UI ↔ AI Harness ↔ CLI/Cloud Shell 3-surface parity (zero-LLM commit):** One shared Python core (`avd-toolkit/workbench/`) serves the Workbench UI, `avd-swarm-mcp` (`stdio` `$0` + hosted `MCP 2026-07-28` + static `ui://` cards), and local CLI (`avd-workbench`). MCP `stdio` stays strictly read/propose-only (`approvable: false`, Reader-only auth), returning `fullPlanHash64`, a loopback UI deep link (`http://127.0.0.1:<port>/#plan/<hash>`), a local CLI confirm command (`avd-workbench execute --plan-hash <64-hex>`), and standalone `F1`-hashed Cloud Shell / `pwsh` backup commands. Optional client-enforced `MCP 2026-07-28` interactive elicitation is deferred to verified harnesses only.
+3. **Hardened loopback executor & audit:** Every Tier 1 execution verifies exact `Host`, exact `Origin`, `X-AVD-CSRF`, disabled CORS, 60-second `#fragment` boot-token exchange (`history.replaceState`), multi-session Windows isolation, constant-time full 64-hex RFC 8785 JCS `planHash`, short `expiresAtUtc`, single-use `jti`/idempotency key, per-target mutex, and fresh live precondition re-read. A pre-dispatch marker is written to an owner-only (`0600` / NTFS ACL, symlink-refusing) per-profile JSONL audit log before mutation.
+4. **Hybrid `PlaneAdapter` fabric + pinned optional MCP federation:** 0-token deterministic adapters (ARM/ARG, Graph/UTCM, `az`/`pac`/`m365` CLIs) power the UI, Entity 360, and sovereign parity. Upstream MCPs (`microsoft/mcp`, IT Admins MCP in Commercial opt-in, `pac` MCP, `pnp/cli-microsoft365-mcp-server`, and `merill/lokka` wrapped read-only) attach only behind positive read-only tool allowlists, pinned versions, the redactor, and the kill switch.
+5. **Mission + Universal Entity 360 UX:** Keep the zero-build SHA-384 SRI 3-pane PWA (`<= 80 KB` gz initial JS / `<= 350 KB` gz total), plane filter pills (`All | Azure | Entra | Intune | M365 | PAC | AVD`), and `Ctrl+K` Universal Entity 360 (`>= 300 ms` debounce, bounded `$top`/pages/timeouts, `429` backoff).
+6. **Cloud-aware single-active-tenant profiles & brokered zero-secret Tier 1 auth:** Support named profiles (`commercial | usgov-gcc | usgov-gcchigh | usgov-dod`) with strictly one active tenant at a time, isolated `AZURE_CONFIG_DIR`/CLI dirs, full JWT claim checks (`tid`, `oid`, cloud `iss`, `aud`, `exp`, `nbf`, `scp`/`roles`), and cross-CLI cloud/tenant parity checks. Acquire `DeviceManagementManagedDevices.PrivilegedOperations.All` only as an ephemeral per-action step-up token for `intune.device.sync` (explicitly documented compensating control), and use least-privilege `LicenseAssignment.ReadWrite.All` for M365 licenses.
+7. **Pluggable Tier 1 AI modes & Phase 2 Cross-Family Witness Gate (`witness-verdict/v1`):** Default to 0-token `deterministic`; harden loopback-only `local-ollama` (`http` literal `127.0.0.1`/`[::1]`, no userinfo/redirects, `trust_env=False`); keep `byo-cloud` strictly per-session opt-in (never persisted sticky in `tenant-profile/v1`) behind `llmEgress: allowed` HMAC redaction, `F1`/`F4`/`F5`, and Prompt Shields (`secops_triage_reserved_f0=1500`). Phase 2 adds a cold, deterministic-first **Cross-Family Witness Gate** generalizing `outside-observer-spec.md` Layer 3 so an independent model/provider fact-checks risky `L2-Standard`, ClickOps, and `L3` plans before human confirmation, failing closed on `dissent`.
+8. **Phase 3 HITL-gated Playwright ClickOps runbooks (`clickops-runbook/v1`) & Hosted Posture parity:** Enforce strict API-first (`apiGap: true` plus retirement freshness checks). Execute lockfile-pinned `microsoft/playwright` (`Apache-2.0`, extending ADR 0081) only in headed Tier 1 local mode with zero LLM driving the browser at runtime: read-only Preview + tenant-banner assertion → explicit HITL approval → Commit → post-change DOM verification + redacted audit evidence, failing closed on DOM drift to embedded manual steps. Hosted Tier 2 5-plane read-only posture routes exclusively through `agent_api`/MCP under ADR 0055/0075 gates.
+9. **Phased vertical slice:** **Phase 1** (5-plane Posture + 5 Entity 360 views + 7 flagship zero-spend Tier 1 L2 actions + UI/Harness/CLI parity + Cloud Shell backups) → **Phase 2** (Cross-Family Witness Gate + pinned upstream MCP federation + Commercial UTCM) → **Phase 3** (HITL Playwright ClickOps runbooks + expanded packs + Hosted Tier 2 read-only Posture parity).
+
+### Prior art and upstream validation
+
+Checked `2027-01-01` across official Microsoft orgs, PnP, and MCP/browser specs; full table in [agentic five-portal admin workbench prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/agentic-five-portal-workbench-prior-art.md). `microsoft/mcp`, IT Admins MCP (Global-only, Intune read-only), `pac` MCP, Graph UTCM (Global-only), `pnp/cli-microsoft365-mcp-server`, `modelcontextprotocol/ext-apps`, and `microsoft/playwright` are composed rather than reimplemented; no upstream unifies all five portals with sovereign parity, witness checks, ClickOps fallback, and zero-LLM local commit gating.
+
+## More Information
+
+Companion technical contracts, schemas, action catalog, witness and ClickOps gates, and exit criteria live in the repository specification.
+
+- Companion specification: [docs/agentic-five-portal-workbench-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/agentic-five-portal-workbench-spec.md).
+- Phase 0 prior-art note: [agentic five-portal admin workbench prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/agentic-five-portal-workbench-prior-art.md).
+- Related decisions: [0010](0010-expand-assess-and-current-state-across-five-control-planes.md), [0044](0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0073](0073-adaptive-avd-assistant-and-rename.md), [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md), [0080](0080-adopter-azure-github-only-boundary.md), [0081](0081-oss-cua-for-uat-architecture.md), [0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md).
+
+---
+
+<!-- source: https://avd-ops.dev/docs/decisions/0087-upstream-map-graph-search-and-blog-sot.md -->
+---
+title: "0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0087-upstream-map-graph-search-and-blog-sot.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0087-upstream-map-graph-search-and-blog-sot.md
+---
+
+# 0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it
+
+Keep `avd-toolkit/standards/` as the citation graph for checks, blog research, and deterministic intake, using search only as a cited helper without adding a third search tool or graph database.
+
+## Context and Problem Statement
+
+Merged report [assess-map-graph-vs-rag.md](https://github.com/avd-ops/avd-ops/blob/main/docs/assess-map-graph-vs-rag.md) found hybrid search misses 39% of true map links, while pin drift, blog research, and intake checks have diverged.
+
+In `avd-toolkit/standards/` (baseline `fb8e558`), hiding existing map links and ranking 1,305 claims across the 195 source-backed rows (of 205 total rows) yielded top-10 recall of 55% BM25, 57% `BAAI/bge-small-en-v1.5`, and 61% reciprocal rank fusion (RRF), recovering all true links for only 43 of 195 rows. The same report documented 9 concrete gaps across `avd-toolkit/standards/` and `avd-ops/brain/estate_rag/`:
+
+- **Freshness gaps:** `avd-toolkit` lacked a restored weekly `pins.yml` workflow after [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) consolidation, `standards/tests/check_pins_workflow.py` skipped when missing, and 2 Microsoft Learn pins drifted (`avd-service-limits`, `nat-gateway`).
+- **Baseline drift:** All 10 pinned `caf-avd-*` references are `deprecated: true` and redirect upstream (while 9 `waf-*` references remain `deprecated: false`), leaving `H2.2` without a stable CAF denominator.
+- **Tier 1 pin honesty:** `brain/estate_rag/tier1/tier1-pins.json` carried repeating-byte placeholder SHA-256 digests (`0101...`, `0202...`, `0303...`, `1111...`) for unimported packages while executing a stdlib concept-hash embedder.
+- **Blog SOT gap:** `.claude/skills/avd-ops-blog-fact-check/SKILL.md` and `.github/instructions/docs-kb.instructions.md` still pointed at archived `avd-assess` and did not require querying the graph before external research or writing newly verified findings back.
+- **Deterministic intake gap:** `interrogation-pack.json` compiles from `constraints.yaml`, `interrogation-aggregates.yaml`, `interrogation-questions.yaml`, and `use-cases.yaml`, but nothing checked it against `deprecated: true` refs (`q-pool-type` still cites deprecated `ref:caf-avd-assess#persona-to-host-pool`), `dimensions.yaml` (80 `intake` dimensions vs 22 questions), unbound constraint fields (14 of 32), or `C19 avd-intake/v2` scope mapping coverage.
+
+Number `0086` is reserved by open PR `avd-ops#607`; this record takes `0087` and lands directly as `accepted` following maintainer in-session approval.
+
+## Considered Options
+
+Three options were evaluated using [assess-map-graph-vs-rag.md](https://github.com/avd-ops/avd-ops/blob/main/docs/assess-map-graph-vs-rag.md) and an internal 3-lens red-team review.
+
+- **Option 1 — Replace the graph with RAG or a vector store:** Simplifies ingest, but loses deterministic ID provenance and misses 39% of true links in top-10 RRF retrieval. Rejected.
+- **Option 2 — Introduce a graph database (e.g., Neo4j) or a third search engine:** Adds operational, licensing, and hosting complexity beyond the `$0`/offline constraint while the entire corpus fits cleanly in flat YAML/JSON (~1,305 claims, 205 rows). Rejected.
+- **Option 3 — Keep the graph as the record, improve existing search as a helper, and wire blog and deterministic intake into the graph SOT (chosen):** Preserves deterministic provenance, adds zero new search tools or graph databases, restores mechanical freshness and intake scorecards in `avd-toolkit`, and makes `avd-ops/brain/estate_rag/` pins honest.
+
+## Decision Outcome
+
+Adopt Option 3 under six binding rules, an append-only `H2.2` thesis amendment, honest stdlib Tier 1 pins, and phased repeatability verification gates.
+
+### Binding Architecture Rules
+
+Six rules govern how checks, search tools, blog posts, and deterministic intake interact with `avd-toolkit/standards/`:
+
+1. **Graph by ID for deterministic outputs:** Any check, score, build setting, or generated rule pack reads `avd-toolkit/standards/` by explicit ID (`ref:`, `obs:`, `gap:`, `dim:`) — never from a search result (Phase 2 adds a static import guard).
+2. **Cited search or honest abstention:** Any answer surfaced by search cites a supporting `ref:`, `obs:`, `gap:`, or `dim:` ID that exists in the pinned map, or explicitly states nothing was found.
+3. **Human PR review for new links:** Search may propose a candidate link, claim, or observation, but a human reviews it in a pull request before it counts as part of the graph.
+4. **Two search tools only:** Improve the two existing search tools — `avd-toolkit/standards/tools/assess_query.py` and `avd-ops/brain/estate_rag/` — without adding a third search tool or a graph database.
+5. **Bidirectional blog-to-graph SOT:** Before running fresh external research for any deep-dive or landscape post in `docs/blog/`, authors query `avd-toolkit/standards/` (`assess_query.py`, `index.json`, `references/`, `observations/`, `gaps/`) to reuse already-pinned claims. Every newly verified Microsoft Learn or GitHub citation, contradiction pair, sovereign-cloud boundary, empirical finding, or unverified gap discovered during drafting or fact-checking is written back into `avd-toolkit/standards/` via a companion PR (or tracked issue when deferred). Deep-dive posts may declare optional inline-array `standardsRefs` front matter (strictly validated in `scripts/site/build-blog.mjs` and `tests/blog.test.mjs`; existence checks against a pinned `avd-toolkit/standards/index.json` snapshot are scheduled for Phase 2).
+6. **Deterministic Design Intake wiring and mechanical scorecard:** Building on [Decision 0062](0062-deterministic-design-interrogation-engine.md) and [Decision 0065](0065-cross-repo-interrogation-integration.md), `interrogation-pack.json` compiles strictly from pinned `avd-toolkit/standards/` records with zero broken claims and zero newly deprecated citations. `standards/scripts/audit_intake_health.py` runs in `check_all.py` and weekly `pins.yml` (reporting to `avd-toolkit#1`) to fail closed on missing or newly deprecated pack citations and mechanically report bound constraint fields (`18/32` baseline), `dimensions.yaml` intake coverage (`80` intake dimensions), `C19 avd-intake/v2` scope mapping gaps, `use-cases.yaml` persona parity, and `retailRateSnapshot` freshness.
+
+### `H2.2` Yardstick Amendment
+
+Because all 10 `caf-avd-*` references are `deprecated: true` and redirect upstream (while 9 `waf-*` references remain `deprecated: false`), the locked `WAF AVD + CAF AVD` denominator in [thesis.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/thesis.md) (§3 H2.2, §8, §10) and [research-design.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md) (§1 H2.2) is amended via append-only dated blockquote (preserving locked bodies verbatim) to use versioned, SHA-256-hashed external corpora already pinned in `avd-toolkit/standards/references/`:
+
+- **AVD Review Checklist** (`review-checklists-avd`, 130 items)
+- **Microsoft APRL AVD advisories** (active-only snapshot pinned at commit SHA excluding upstream-disabled items: 4 active items in `aprl-desktop-virtualization` + 23 active items in `aprl-specialized-avd` = **27 active items**, frozen by manifest hash so later upstream disables cannot silently shrink the denominator)
+
+Checklist and APRL coverage percentages are reported **separately** (never pooled) to disclose APRL's Reliability-only scope and `0/27` baseline coverage, alongside legacy CAF status until Phase 2 freezes the hashed manifest. See matching amendment in [research-design.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md).
+
+### Honest Tier 1 Pins (`brain/estate_rag/`)
+
+`brain/estate_rag/tier1/tier1-pins.json` drops repeating-byte placeholder hashes (`0101...`, `0202...`, `0303...`, `1111...`), sets top-level `backendKind: "stdlib-concept-hash"` and `status: "experimental-stdlib-placeholder"` with `packages: []` (leaving C36 `$defs.tier1Config` `models[0]` strictly unchanged at its 8 allowed keys), and binds `artifactSha256` to a canonical, OS-independent digest over `embed_text_stdlib()` parameters, weights, token regex, `DEFAULT_MIN_COSINE`, `dimensions`, and `_CONCEPT_CLUSTERS`. `verify_tier1_supply_chain()` rejects 1/2/4/8-char repeating and ascending `0123456789abcdef`x4 placeholder digests, validates `backendKind` against a closed enum (`stdlib-concept-hash`, `onnx-sqlite-vec`), enforces `packages == []` for `stdlib-concept-hash`, enforces **non-empty** `packages` with full lockfile coverage for `onnx-sqlite-vec`, and recomputes `embeddingConfigSha256`. The C36 v1 `engineTier` wire enum (`tier-1-onnx-vec`) remains backward-compatible and emits warning `TIER1_STDLIB_EMBEDDER` documenting the active stdlib backend.
+
+### Phase 1 Deliverables and Phase 2 Repeatability Gates
+
+Phase 1 ships as two `$0`-spend PRs — **PR A (`avd-ops`)** (this ADR, thesis amendments, blog-to-graph SOT wiring, and honest Tier 1 pins) and **PR B (`avd-toolkit`)** (exact-pinned `standards/requirements.txt`, restored 4-job privilege-separated weekly `.github/workflows/pins.yml` with top-level `permissions: {}`, zero `pull_request_target`, ephemeral push auth, and sanitized reporting targeting `avd-toolkit#1`, fail-closed `check_pins_workflow.py`, monorepo script hardening, `audit_intake_health.py`, and refreshing drifted `avd-service-limits` and `nat-gateway` pins).
+
+Repeatability gates (§5.1 delivered in Phase 1; §5.2–§5.5 and intake closure in Phase 2):
+
+- **§5.1 Deterministic builds (Phase 1 delivered; hash-lock optional in Phase 2):** Exact-pinned `standards/requirements.txt` (`PyYAML==6.0.5`, `jsonschema==4.26.0`) and byte-identical double-build bundle SHA-256 verification ship in PR B; transitive `--require-hashes` locking is tracked for Phase 2.
+- **§5.2 Reader agreement:** Any 30-row cold cross-family AI pass is strictly a **pilot packet sanity check** (not a confirmatory inter-rater pass, due to shared Learn training data), constrained to prepaid subscription quota with zero PAYG spend (no PAYG fallback without a separate owner-approved PR). Human confirmatory IRR aligns with [Decision 0059](0059-formal-validation-mathematics-and-reproducibility.md) using Krippendorff's alpha: ordinal alpha for ordered `L0`–`L3` levels, and set-distance (MASI/Jaccard) or nominal/binary per-pair alpha for closed multi-label map links, with reported 95% confidence intervals.
+- **§5.3 Fixed-corpus coverage:** Materialize the hashed H2.2 corpus manifest (active-only disabled-item policy + dedup crosswalk), replace the 23 retired CAF map citations (including `q-pool-type`), align the 55 FederalAVD rows / 56 checks, and link the 33 unlinked checks and 36 readable rows.
+- **§5.4 Weekly drift cadence:** `pins.yml` surfaces upstream drift within 7 days on `avd-toolkit#1` with `retention-days: 35` baseline artifacts and ISO-week-rotated archive checks.
+- **§5.5 Search reliability:** Separate answerable recall and negative counts; expand `brain/estate_rag` negative-only abstention tests from 5 to **>= 59 independent in-domain AVD unanswerable queries** (requiring **0 false answers** for exact one-sided 95% Clopper-Pearson upper bound `4.95% < 5%`; 300 with 0 false answers targets `< 1%`).
+- **Intake closure (Phase 2):** Bind the 14 unbound `constraints.yaml` fields in `interrogation-questions.yaml`, reconcile `C19 avd-intake/v2` scope mappings, unify `use-cases.yaml` personas and `retailRateSnapshot` with `avd-inspect`'s pricing catalog, repoint `avd-inspect`'s `../avd-assess/tools/interrogate.py` parity probe to `../avd-toolkit/standards/tools/interrogate.py`, add an automated pack-sync script, and ship end-to-end `C11 -> C19 v2 -> C21 / deploy-config/v2` golden scenarios.
+
+## Consequences
+
+This decision keeps deterministic provenance strict and closes freshness and honesty gaps without new infrastructure or spend.
+
+- **Positive:** Checks, builds, blog facts, and deterministic intake share one versioned citation graph (`avd-toolkit/standards/`), eliminating duplicate research and silent prose-only drift.
+- **Positive:** Honest Tier 1 pins remove misleading placeholder digests while preserving `$0` offline CI and C36 v1 wire compatibility.
+- **Positive:** Weekly `pins.yml` + `audit_intake_health.py` turn drift, missing claims, deprecated pack citations, and unbound intake fields into automated signals on `avd-toolkit#1`.
+- **Negative / trade-off:** Writers must run a graph-first lookup and file a companion `avd-toolkit` PR (or issue) when new facts are verified during blog drafting.
+- **Negative / trade-off:** `q-pool-type` remains grandfathered in `audit_intake_health.py` until Phase 2 replaces the 23 retired CAF citations; `standardsRefs` existence checking waits for a pinned `index.json` snapshot in Phase 2.
+
+## Verification
+
+Run offline checks in both repositories (plus the live pin check for the two refreshed Learn refs) before merge and keep weekly `pins.yml` reporting green on `avd-toolkit#1`.
+
+- **`avd-ops` (PR A):** `py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix`, `py -3 scripts/kb/validate.py`, `py -3 -m unittest discover -s scripts/kb`, `py -3 -m unittest discover -s brain/estate_rag/tests`, `node --test "tests/*.test.mjs"`, and `py -3 scripts/ops/test_workflow_skills.py`.
+- **`avd-toolkit` (PR B, offline):** `cd standards && py -3 scripts/check_all.py` (including fail-closed `tests/check_pins_workflow.py` and `scripts/audit_intake_health.py`), `py -3 scripts/bundle/build_bundle.py --check`, double-build SHA-256 identity check, and `py -3 workbench/scripts/check_workflows.py --public .github/workflows/pins.yml .github/workflows/ci-gate.yml .github/workflows/release-standards.yml`.
+- **`avd-toolkit` (PR B, live pin check):** `check_pins.learn_one_detailed` returning `unchanged` / `ok` for `avd-service-limits` and `nat-gateway`.
+
+---
+
+<!-- source: https://avd-ops.dev/docs/decisions/0088-math-research-collection-and-blog-series.md -->
+---
+title: "0088. Create top-level math/ research collection and MathML blog series"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0088-math-research-collection-and-blog-series.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0088-math-research-collection-and-blog-series.md
+---
+
+# 0088. Create top-level math/ research collection and MathML blog series
 
 Create a browsable top-level `math/` collection with scoped licensing, pure-stdlib verifiers, and a build-time MathML blog series.
 
@@ -8174,7 +8395,9 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/RE
 Every choice that shapes these docs and the work they cover, one record each.
 
 One file per decision, numbered in order, in [MADR 4](https://adr.github.io/madr/) format. Copy
-[template.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/template.md) to add one. A decision stays `proposed` until the maintainer says yes.
+[template.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/template.md) to add one. Decisions already approved by the maintainer in-session may
+open directly as `accepted` (merging the PR is formal acceptance); unattended drafts, external PRs,
+and parked options stay `proposed` until the maintainer says yes.
 A reversed decision gets a new record, and the old one is marked *Superseded by NNNN*. Each KB in
 the family numbers its own decisions; refer to a sibling's as `<project> 0012`, with a link.
 
@@ -8268,7 +8491,9 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0083](0083-sequential-sandbox-queue-batch-runner.md) | Sequential sandbox queue-batch runner in avd-benchmark | Accepted |
 | [0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) | Consolidate avd-ops to a three-active-repo core, archive vault, and component tags | Accepted |
 | [0085](0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md) | Deterministic canary lures, keyed redaction, and giveaway self-audits | Proposed |
-| [0086](0086-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
+| [0086](0086-agentic-five-portal-admin-workbench.md) | Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench | Accepted |
+| [0087](0087-upstream-map-graph-search-and-blog-sot.md) | Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it | Accepted |
+| [0088](0088-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
 <!-- END GENERATED: decision-index -->
 
 ---

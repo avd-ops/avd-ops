@@ -71,7 +71,6 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
-      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,7 +88,7 @@ jobs:
       - name: Run release unit tests
         run: python3 -m unittest scripts/ops/test_cut_release.py scripts/ops/test_release_train.py
 
-      - name: Mint avd-ops-release App token
+      - name: Mint avd-ops-release App token (tag)
         id: app
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v2.2.2
         with:
@@ -97,6 +96,8 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: avd-ops
           repositories: 'avd-inspect,avd-toolkit,avd-ops'
+          permission-contents: ${{ inputs.dry_run && 'read' || 'write' }}
+          permission-metadata: read
 
       - name: Evaluate and cut release tags
         id: cut
@@ -138,11 +139,25 @@ jobs:
           fi
           exit "$rc"
 
+      - name: Mint avd-ops-release App token (BOM PR)
+        id: bom_app
+        if: inputs.dry_run == false && inputs.refresh_bom == true && (steps.cut.outputs.tagged_count != '0' || steps.cut.outputs.platform_tag != '')
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v2.2.2
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: avd-ops
+          repositories: avd-ops
+          permission-contents: write
+          permission-metadata: read
+          permission-pull-requests: write
+
       - name: Refresh platform BOM, Makefile, and releases page PR
         if: inputs.dry_run == false && inputs.refresh_bom == true && (steps.cut.outputs.tagged_count != '0' || steps.cut.outputs.platform_tag != '')
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          BOM_PR_TOKEN: ${{ steps.bom_app.outputs.token }}
           TAGGED_REPOS: ${{ steps.cut.outputs.tagged_repos }}
           PLATFORM_VERSION: ${{ steps.cut.outputs.platform_version }}
         run: |
@@ -165,10 +180,11 @@ jobs:
           git checkout -B "$BRANCH"
           git add platform-release.json Makefile site/data/releases.json site/releases.html site/releases-feed.xml 2>/dev/null || git add -A
           git commit -m "chore(release): refresh platform BOM after ${TAGGED_REPOS}"
-          REMOTE_URL="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          REMOTE_URL="https://x-access-token:${BOM_PR_TOKEN}@github.com/${{ github.repository }}.git"
           REMOTE_LINE=$(git ls-remote --heads "$REMOTE_URL" "refs/heads/${BRANCH}")
           REMOTE_SHA=${REMOTE_LINE%%[[:space:]]*}
           git push "--force-with-lease=refs/heads/${BRANCH}:${REMOTE_SHA}" "$REMOTE_URL" "HEAD:refs/heads/${BRANCH}"
+          export GH_TOKEN="$BOM_PR_TOKEN"
           EXISTING=$(gh pr list --repo "${{ github.repository }}" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           BODY="Automated BOM refresh after central Cut Release tagged: ${TAGGED_REPOS}.
 

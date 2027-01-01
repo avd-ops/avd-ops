@@ -44,6 +44,13 @@
    "status": "unverified"
   },
   {
+   "id": "concepts/ecosystem-threat-model.md",
+   "title": "Ecosystem threat model",
+   "url": "concepts/ecosystem-threat-model.html",
+   "topic": "concepts",
+   "status": "verified"
+  },
+  {
    "id": "concepts/glossary.md",
    "title": "Glossary",
    "url": "concepts/glossary.html",
@@ -709,9 +716,23 @@
    "status": "proposed"
   },
   {
-   "id": "decisions/0086-math-research-collection-and-blog-series.md",
-   "title": "0086. Create top-level math/ research collection and MathML blog series",
-   "url": "decisions/0086-math-research-collection-and-blog-series.html",
+   "id": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "title": "0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench",
+   "url": "decisions/0086-agentic-five-portal-admin-workbench.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "title": "0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it",
+   "url": "decisions/0087-upstream-map-graph-search-and-blog-sot.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0088-math-research-collection-and-blog-series.md",
+   "title": "0088. Create top-level math/ research collection and MathML blog series",
+   "url": "decisions/0088-math-research-collection-and-blog-series.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -1013,6 +1034,10 @@
   },
   {
    "source": "concepts/README.md",
+   "target": "concepts/ecosystem-threat-model.md"
+  },
+  {
+   "source": "concepts/README.md",
    "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
@@ -1218,6 +1243,34 @@
   {
    "source": "concepts/digital-twin.md",
    "target": "repos/avd-second-brain.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "repos/avd-inspect.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "repos/avd-toolkit.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "concepts/dart-agentic-containment-recovery.md"
+  },
+  {
+   "source": "concepts/ecosystem-threat-model.md",
+   "target": "concepts/defensive-minimalism-lasr.md"
   },
   {
    "source": "concepts/glossary.md",
@@ -2553,7 +2606,7 @@
   },
   {
    "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
-   "target": "decisions/0086-math-research-collection-and-blog-series.md"
+   "target": "decisions/0088-math-research-collection-and-blog-series.md"
   },
   {
    "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
@@ -3568,11 +3621,63 @@
    "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
-   "source": "decisions/0086-math-research-collection-and-blog-series.md",
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0081-oss-cua-for-uat-architecture.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
    "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
   },
   {
-   "source": "decisions/0086-math-research-collection-and-blog-series.md",
+   "source": "decisions/0088-math-research-collection-and-blog-series.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0088-math-research-collection-and-blog-series.md",
    "target": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
   },
   {
@@ -3925,7 +4030,15 @@
   },
   {
    "source": "decisions/README.md",
-   "target": "decisions/0086-math-research-collection-and-blog-series.md"
+   "target": "decisions/0086-agentic-five-portal-admin-workbench.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0087-upstream-map-graph-search-and-blog-sot.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0088-math-research-collection-and-blog-series.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

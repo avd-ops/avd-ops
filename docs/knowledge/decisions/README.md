@@ -5,7 +5,9 @@ Every choice that shapes these docs and the work they cover, one record each.
 <!-- more -->
 
 One file per decision, numbered in order, in [MADR 4](https://adr.github.io/madr/) format. Copy
-[template.md](template.md) to add one. A decision stays `proposed` until the maintainer says yes.
+[template.md](template.md) to add one. Decisions already approved by the maintainer in-session may
+open directly as `accepted` (merging the PR is formal acceptance); unattended drafts, external PRs,
+and parked options stay `proposed` until the maintainer says yes.
 A reversed decision gets a new record, and the old one is marked *Superseded by NNNN*. Each KB in
 the family numbers its own decisions; refer to a sibling's as `<project> 0012`, with a link.
 
@@ -99,5 +101,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0083](0083-sequential-sandbox-queue-batch-runner.md) | Sequential sandbox queue-batch runner in avd-benchmark | Accepted |
 | [0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) | Consolidate avd-ops to a three-active-repo core, archive vault, and component tags | Accepted |
 | [0085](0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md) | Deterministic canary lures, keyed redaction, and giveaway self-audits | Proposed |
-| [0086](0086-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
+| [0086](0086-agentic-five-portal-admin-workbench.md) | Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench | Accepted |
+| [0087](0087-upstream-map-graph-search-and-blog-sot.md) | Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it | Accepted |
+| [0088](0088-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
 <!-- END GENERATED: decision-index -->

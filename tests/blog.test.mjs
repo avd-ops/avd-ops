@@ -31,6 +31,7 @@ import {
   parseFrontMatter,
   renderMarkdownWithMath,
   renderSeriesBox,
+  STANDARDS_REF_RE,
 } from '../scripts/site/build-blog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -413,6 +414,7 @@ test('renderMarkdownWithMath emits pure HTML5 MathML and preserves currency and 
   assert.match(html, /<div class="math-display"><span class="katex"><math\b/);
   assert.doesNotMatch(html, /\bstyle\s*=/i, 'no inline style attributes in MathML');
   assert.doesNotMatch(html, /<script\b/i, 'no script tags in MathML');
+  assert.doesNotMatch(renderMarkdownWithMath('$p_{\\min} = \\min(1, \\Pr(A))$'), /[\u2061-\u2064]/, 'invisible MathML operators escaped as HTML entities');
   assert.ok(html.includes('$0 floor, $20 budget, range $100–$200'), 'currency literals preserved');
   assert.ok(html.includes('go batch &lt;id&gt; $&lt;total&gt;'), 'batch placeholder preserved');
   assert.ok(html.includes('<code>$x + y$</code>'), 'inline code preserved');
@@ -490,4 +492,47 @@ test('renderMarkdownWithMath emits pure HTML5 MathML and preserves currency and 
     () => renderMarkdownWithMath('$\\fcolorbox{red}{blue}{x}$', 'style-test'),
     /inline style/,
   );
+});
+
+test('standardsRefs front matter is strictly validated and exposed on loadPosts()', () => {
+  const valid = parseFrontMatter(
+    '---\ntitle: "Test"\nstandardsRefs: ["ref:avd-service-limits#hosts-per-pool", "ref:waf-cost-optimization-checklist#CO:02", "obs:fslogix-cloud-only-users-work", "gap:scale-and-sharding"]\n---\n# Test\n',
+  );
+  assert.deepEqual(valid.meta.standardsRefs, [
+    'ref:avd-service-limits#hosts-per-pool',
+    'ref:waf-cost-optimization-checklist#CO:02',
+    'obs:fslogix-cloud-only-users-work',
+    'gap:scale-and-sharding',
+  ]);
+
+  const invalidCases = [
+    'not-an-array',
+    '["ref:ok",]',
+    '[123]',
+    '[""]',
+    '["ref:foo", "ref:foo"]',
+    '["ref:../escape"]',
+    '["ref:a//b"]',
+    '["ref:foo#"]',
+    '["ref:#bar"]',
+    '["dim:capacity.service-limits"]',
+  ];
+  for (const bad of invalidCases) {
+    assert.throws(
+      () => parseFrontMatter(`---\ntitle: "Bad"\nstandardsRefs: ${bad}\n---\n# Bad\n`),
+      /standardsRefs/,
+      `expected rejection for standardsRefs: ${bad}`,
+    );
+  }
+
+  for (const p of loadPosts()) {
+    assert.ok(Array.isArray(p.standardsRefs), `${p.url}: standardsRefs must be an array`);
+    const seen = new Set();
+    for (const ref of p.standardsRefs) {
+      assert.equal(typeof ref, 'string', `${p.url}: standardsRef must be string`);
+      assert.match(ref, STANDARDS_REF_RE, `${p.url}: invalid standardsRef ${ref}`);
+      assert.ok(!seen.has(ref), `${p.url}: duplicate standardsRef ${ref}`);
+      seen.add(ref);
+    }
+  }
 });
