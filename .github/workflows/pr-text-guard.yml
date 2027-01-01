@@ -1,0 +1,16 @@
+name: pr-text-guard
+
+# Automated public-data leak protection for pull request titles and bodies (ADR 0046).
+# Separate from issue-guard.yml so pull_request jobs request only contents: read (fork-PR safe).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  guard-pr-text:
+    if: ${{ github.event.pull_request.user.login != 'dependabot[bot]' }}
+    uses: ./.github/workflows/reusable-pr-text-guard.yml
+    permissions:
+      contents: read
