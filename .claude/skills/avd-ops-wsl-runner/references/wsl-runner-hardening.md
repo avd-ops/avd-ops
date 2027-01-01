@@ -47,7 +47,10 @@ Register-ScheduledTask -TaskName "WSL-KeepAlive-$distro" -Action $action -Trigge
 
 ## Windows 11 Admin Protection Gotcha
 
-When Windows Admin Protection is enabled, WSL distributions registered under a standard user token may be hidden from an elevated (or differently protected) shell context, reporting *"no installed distributions"* alongside an Admin Protection notice. Run `wsl -l -v`, Scheduled Task registration, and `runner_doctor.py --check-wsl` from the same account/token context that installed the distro.
+When Windows Admin Protection is enabled, WSL distributions registered under one account/elevation context are hidden from the other context, reporting *"no installed distributions"* alongside an Admin Protection notice. Follow this split-shell rule:
+
+- **Elevated shell (if the runner distro was registered elevated):** run `wsl.exe -d <distro> -u <runner-user> -- ...`, Scheduled Task registration, and `runner_doctor.py --check-wsl`. Always pass `-d <distro>` explicitly so commands never land on a default distro (such as `Ubuntu`).
+- **Non-elevated user shell:** run `gh` and `az` CLI commands (which hold user OAuth/CLI sessions) and check `if ($LASTEXITCODE -ne 0) { throw ... }` after every native call.
 
 ## Line-Ending Hygiene (`.gitattributes`)
 
@@ -55,6 +58,45 @@ Editing `.sh` files on Windows can silently introduce CRLF (`\r\n`), causing `/u
 
 ```gitattributes
 *.sh text eol=lf
+```
+
+## Azure PowerShell (`Az.*`) & Bicep Baseline
+
+For unattended Azure/AVD deployment workflows, install and verify both the `Az.*` modules and Bicep under the runner service user (replacing `<distro>` and `<runner-user>`):
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$distro = '<distro>'
+$runnerUser = '<runner-user>'
+$wslScript = @'
+$ErrorActionPreference = 'Stop'
+$needed = @(
+    'Az.Accounts', 'Az.Compute', 'Az.DataProtection', 'Az.DesktopVirtualization',
+    'Az.KeyVault', 'Az.MarketplaceOrdering', 'Az.Monitor', 'Az.NetAppFiles',
+    'Az.Network', 'Az.OperationalInsights', 'Az.PrivateDns', 'Az.RecoveryServices',
+    'Az.Resources', 'Az.Storage', 'Az.Subscription'
+)
+$missing = @($needed | Where-Object { -not (Get-Module -ListAvailable -Name $_) })
+if ($missing.Count -gt 0) {
+    Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+    foreach ($m in $missing) {
+        Install-Module -Name $m -Scope CurrentUser -Force -AllowClobber -Repository PSGallery
+    }
+}
+foreach ($m in $needed) {
+    if (-not (Get-Module -ListAvailable -Name $m)) { throw "Missing module: $m" }
+}
+'@
+$encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($wslScript))
+wsl.exe -d $distro -u $runnerUser -- pwsh -NoProfile -NonInteractive -EncodedCommand $encoded
+if ($LASTEXITCODE -ne 0) { throw "Az module setup failed with exit ${LASTEXITCODE}" }
+
+wsl.exe -d $distro -u $runnerUser -- az bicep install
+if ($LASTEXITCODE -ne 0) { throw "az bicep install failed with exit ${LASTEXITCODE}" }
+wsl.exe -d $distro -u root -- install -m 0755 "/home/${runnerUser}/.azure/bin/bicep" /usr/local/bin/bicep
+if ($LASTEXITCODE -ne 0) { throw "bicep PATH install failed with exit ${LASTEXITCODE}" }
+wsl.exe -d $distro -u $runnerUser -- bicep --version
+if ($LASTEXITCODE -ne 0) { throw "bicep --version failed with exit ${LASTEXITCODE}" }
 ```
 
 ## `AVD_RUNNER` Routing Matrix
@@ -78,3 +120,5 @@ Workflows opt in via `runs-on: ${{ vars.AVD_RUNNER || 'ubuntu-latest' }}`:
 | `/usr/bin/env: 'bash\r'` error | CRLF line endings committed from Windows | Add `*.sh text eol=lf` in `.gitattributes`, renormalize, push |
 | Runner fails checkout or step with `No space left on device` | Accumulated `_work/` build residue | Stop service briefly if busy, remove old `<runner-dir>/_work/*` job folders, restart service |
 | Runner stays offline after > 30 days or broken auto-update | Stale runner credentials or corrupt binary | Obtain a fresh 1-hour registration token and re-run `./config.sh --unattended --replace` |
+| CI job fails with missing `Az.*` cmdlet/module | `Az.*` modules not installed under runner service user's `CurrentUser` scope | Run the `Az.*` verification snippet with `wsl.exe -d <distro> -u <runner-user>` |
+| `bicep: command not found` or `az bicep version` exits `1` | `az bicep install` writes to `~/.azure/bin/bicep`, not system PATH | Run `az bicep install` as `<runner-user>`, then `install -m 0755 /home/<runner-user>/.azure/bin/bicep /usr/local/bin/bicep` as `root` |
