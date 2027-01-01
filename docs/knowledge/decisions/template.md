@@ -1,5 +1,5 @@
 ---
-# MADR 4 front matter. status: proposed | accepted | rejected | deprecated | superseded by NNNN
+# MADR 4 front matter. status: accepted (owner-approved PR; merge = acceptance) | proposed (unattended/external/parked) | rejected | deprecated | superseded by NNNN
 status: proposed
 date: YYYY-MM-DD
 decision-makers: [maintainers]
