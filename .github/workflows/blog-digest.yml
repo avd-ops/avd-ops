@@ -97,6 +97,9 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ steps.creds.outputs.repo_name }}
+          permission-contents: write
+          permission-metadata: read
+          permission-pull-requests: write
       - name: Open pull request
         if: steps.draft.outputs.changed == 'true'
         env:
