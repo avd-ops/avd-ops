@@ -112,7 +112,7 @@ $$0 \le s \le \frac{R}{2} \cdot \begin{cases} \sqrt{\dfrac{n}{n-1}} & n \text{ e
 
 ## Reproduce it offline
 
-`verify.py` uses pure Python 3.9+ standard library modules with zero network calls and zero third-party packages; `scripts/math/build_math.py` additionally uses `pyyaml` and `jsonschema` from `scripts/kb/requirements.txt`. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:
+`verify.py` uses pure Python 3.10+ standard library modules with zero network calls and zero third-party packages; `scripts/math/build_math.py` additionally uses `pyyaml` and `jsonschema` from `scripts/kb/requirements.txt`. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:
 
 ```powershell
 if (-not (Test-Path ~/avd-ops)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }

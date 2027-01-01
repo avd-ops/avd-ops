@@ -368,8 +368,10 @@ export function renderMarkdownWithMath(markdown, contextLabel = 'blog') {
   }
   text = outLines.join('\n');
 
-  // 1c. Shield raw HTML <pre>...</pre> and <code>...</code> blocks.
-  text = text.replace(/<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi, stashCode);
+  // 1c. Shield raw HTML comments, raw <pre>/<code>/<script>/<style> blocks, and HTML tags.
+  text = text.replace(/<!--[\s\S]*?-->/g, stashCode);
+  text = text.replace(/<(pre|code|script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, stashCode);
+  text = text.replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:"[^"]*"|'[^']*'|[^>"'])*>/g, stashCode);
 
   // 1d. Shield inline backtick code spans (multi-backtick aware).
   text = text.replace(/(`+)([^\r\n]*?)\1/g, (m) => stashCode(m));

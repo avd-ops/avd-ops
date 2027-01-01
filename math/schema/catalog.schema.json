@@ -140,17 +140,34 @@
             }
           }
         },
-        "if": {
-          "properties": {
-            "status": {
-              "const": "published"
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "published"
+                }
+              },
+              "required": ["status"]
+            },
+            "then": {
+              "required": ["dir", "paper", "publishedDate"]
             }
           },
-          "required": ["status"]
-        },
-        "then": {
-          "required": ["dir", "paper", "verifier", "publishedDate"]
-        }
+          {
+            "if": {
+              "properties": {
+                "verificationTier": {
+                  "enum": ["verified-numeric", "machine-checked-lean"]
+                }
+              },
+              "required": ["verificationTier"]
+            },
+            "then": {
+              "required": ["verifier"]
+            }
+          }
+        ]
       }
     }
   }

@@ -22,7 +22,7 @@ entries:
     linkedSpecs:
       - "docs/formal-validation-math-spec.md"
       - "docs/knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md"
-      - "docs/knowledge/decisions/0088-math-research-collection-and-blog-series.md"
+      - "docs/knowledge/decisions/0089-math-research-collection-and-blog-series.md"
       - "docs/thesis/research-design.md"
     linkedCode: []
     publishedDate: "2027-01-01"

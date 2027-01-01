@@ -45,7 +45,13 @@ class MathCatalogTest(unittest.TestCase):
         broken = copy.deepcopy(self.catalog)
         del broken["entries"][0]["verifier"]
         errors = build_math.validate_catalog(broken)
-        self.assertTrue(errors, "Expected schema error when published entry omits verifier")
+        self.assertTrue(errors, "Expected schema error when verified-numeric entry omits verifier")
+
+        sketch = copy.deepcopy(self.catalog)
+        sketch["entries"][0]["verificationTier"] = "proof-sketch"
+        del sketch["entries"][0]["verifier"]
+        sketch_errors = build_math.validate_catalog(sketch)
+        self.assertEqual(sketch_errors, [], f"Published proof-sketch without verifier should pass: {sketch_errors}")
 
     def test_tier_and_path_hardening(self) -> None:
         # machine-checked-lean without .lean files must fail.

@@ -7,7 +7,7 @@ informed: []
 review: "2027-07-01"
 ---
 
-# 0088. Create top-level math/ research collection and MathML blog series
+# 0089. Create top-level math/ research collection and MathML blog series
 
 Create a browsable top-level `math/` collection with scoped licensing, pure-stdlib verifiers, and a build-time MathML blog series.
 

@@ -164,7 +164,7 @@ def validate_catalog(
                         errors.append(f"{eid}: Lean file {lf.relative_to(root)} contains 'sorry'")
 
         if status == "published":
-            for field in ("dir", "paper", "verifier"):
+            for field in ("dir", "paper"):
                 rel = entry.get(field)
                 resolved = _resolve_within_root(root, rel) if rel else None
                 if not resolved or not resolved.exists():

@@ -35,7 +35,7 @@ Every entry in [`catalog.yaml`](catalog.yaml) declares one explicit epistemic st
 
 ## Reproducing checks offline
 
-All `verify.py` scripts use pure Python 3.9+ standard library modules with zero network access and zero third-party packages. The catalog validator (`scripts/math/build_math.py`) uses `pyyaml` and `jsonschema` from `scripts/kb/requirements.txt`.
+All `verify.py` scripts use pure Python 3.10+ standard library modules with zero network access and zero third-party packages. The catalog validator (`scripts/math/build_math.py`) uses `pyyaml` and `jsonschema` from `scripts/kb/requirements.txt`.
 
 ```powershell
 # Windows (PowerShell)

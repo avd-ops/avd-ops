@@ -472,6 +472,8 @@ test('renderMarkdownWithMath emits pure HTML5 MathML and preserves currency and 
     '',
     '<pre>$a + b$</pre>',
     '',
+    '<!-- comment $c + d$ --> and <span title="$e + f$">label</span>',
+    '',
     '```sh',
     'echo "$z$"',
     '````',
