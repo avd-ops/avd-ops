@@ -13,10 +13,16 @@ const { siteOrigin } = getSiteOrigins();
 const expectedLlms = renderSiteLlmsTxt();
 const expectedFull = renderSiteLlmsFullTxt();
 
+const LLMS_ROUTES = {
+  '/llms.txt': 'llms.txt',
+  '/llms-full.txt': 'llms-full.txt',
+};
+
 const server = createServer((request, response) => {
-  if (request.url === '/llms.txt' || request.url === '/llms-full.txt') {
+  const filename = request.url && Object.hasOwn(LLMS_ROUTES, request.url) ? LLMS_ROUTES[request.url] : null;
+  if (filename) {
     response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    response.end(readFileSync(resolve(site, request.url.slice(1))));
+    response.end(readFileSync(resolve(site, filename)));
     return;
   }
   response.writeHead(404).end();

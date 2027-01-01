@@ -2,7 +2,7 @@
 
 Research project, not for production. Anyone may contribute or fork.
 
-How the owner lets coding agents other than Claude Code (GitHub Copilot, Gemini CLI, and others) work on this repo, and how their pull requests are reviewed. Every agent follows [AGENTS.md](../AGENTS.md), its hard rules first. As of 2026-12-28.
+How the owner lets coding agents other than Claude Code (GitHub Copilot, Gemini CLI, and others) work on this repo, and how their pull requests are reviewed. Every agent follows [AGENTS.md](../AGENTS.md), its hard rules first. As of 2026-12-31.
 
 ## Setup (the owner, once)
 
@@ -24,7 +24,7 @@ The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcemen
   - `dismiss_stale_reviews_on_push`: `false`
   - `require_code_owner_review`: `false`
   - `require_last_push_approval`: `false`
-  - `required_review_thread_resolution`: `false` (Stage B was live-tested on 2026-12-28 and rolled back to `false` at `2026-12-28T22:23:40.577-06:00` so advisory Copilot comments never lock solo-maintainer merges).
+  - `required_review_thread_resolution`: `true` (live ruleset `updated_at: 2026-12-30T18:24:18.493-06:00`, re-enabled after the `2026-12-28` Stage B rollback described below).
   - `require_extra_approval_for_unattributed_changes`: `true` (must be preserved on every future ruleset update).
   - `allowed_merge_methods`: `["merge", "squash", "rebase"]`
 - **`required_status_checks` (`strict_required_status_checks_policy: false`, `integration_id: 15368`, 8 contexts):**
@@ -37,7 +37,7 @@ The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcemen
   7. `gitleaks`
   8. `privacy`
 
-Both `gitleaks` and `privacy` (pinned to `integration_id: 15368`) are enforced on the live `30248739` ruleset via Stage A, and `gh_org_audit.py --online` confirms clean ruleset compliance (reporting only the expected `info` finding on `required_approving_review_count=0`).
+Both `gitleaks` and `privacy` (pinned to `integration_id: 15368`) are enforced on the live `30248739` ruleset via Stage A, and `gh_org_audit.py --online` confirms clean ruleset compliance (reporting only `info` findings for `required_approving_review_count=0`, `dismiss_stale_reviews_on_push=false`, and org `sha_pinning_required=false`).
 
 ### Advisory-only invariant (`@copilot` PR review pilot)
 
@@ -54,8 +54,8 @@ Stage A, Stage B, and the 1-command surgical rollback were **live-tested and ver
 
 1. **GET-first baseline (mandatory before every `PUT`):** Fetch the live ruleset (`gh api repos/avd-ops/avd-ops/rulesets/30248739`) to a local file, modify only the targeted stage fields, preserve `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`, and pin `integration_id: 15368` on every `required_status_checks` entry.
 2. **Stage A (live, verified 2026-12-28):** Added `gitleaks` and `privacy` (each with `"integration_id": 15368`) to the existing 6 `required_status_checks` contexts while keeping `required_review_thread_resolution: false`.
-3. **Stage B (live-tested 2026-12-28, rolled back to `false`):** Flipped `required_review_thread_resolution: true` while keeping all 8 Stage A checks, `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`. Live pilot runs (PR `#531` and PR `#535`) showed asynchronous push-triggered Copilot comments re-locking Merge after CI completed.
-4. **Surgical Rollback B (active steady-state, verified `2026-12-28T22:23:40.577-06:00`):** `PUT` flipping `required_review_thread_resolution: false` independently while preserving all 8 required status checks (`gitleaks` and `privacy` included, all pinned to `integration_id: 15368`), `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`. Verified via live `PUT` response (`updated_at: 2026-12-28T22:23:40.577-06:00`) and `gh_org_audit.py --online` (which reports only the expected `info` finding on `required_approving_review_count=0`).
+3. **Stage B (live-tested 2026-12-28, rolled back to `false`, later re-enabled on 2026-12-30):** Flipped `required_review_thread_resolution: true` while keeping all 8 Stage A checks, `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`. Live pilot runs (PR `#531` and PR `#535`) showed asynchronous push-triggered Copilot comments re-locking Merge after CI completed.
+4. **Surgical Rollback B (verified `2026-12-28T22:23:40.577-06:00`; superseded `2026-12-30T18:24:18.493-06:00`):** `PUT` flipping `required_review_thread_resolution: false` independently while preserving all 8 required status checks (`gitleaks` and `privacy` included, all pinned to `integration_id: 15368`), `require_extra_approval_for_unattributed_changes: true`, `required_approving_review_count: 0`, and `bypass_actors: []`. Live ruleset `30248739` subsequently returned to `required_review_thread_resolution: true` on `2026-12-30T18:24:18.493-06:00`.
 
 ```bash
 # Reference GET-first inspection (read-only; PUT mutations are owner-only)

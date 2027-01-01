@@ -1,0 +1,11 @@
+# Advisory owner review routing on workflows, governance, ops scripts, and edge router.
+.github/workflows/**       @nickprignano
+.github/dependabot.yml     @nickprignano
+.github/CODEOWNERS         @nickprignano
+.github/instructions/**    @nickprignano
+.github/hooks/**           @nickprignano
+scripts/ops/**             @nickprignano
+workers/app-router/**      @nickprignano
+disclaimer.json            @nickprignano
+repos.json                 @nickprignano
+lifecycle.json             @nickprignano

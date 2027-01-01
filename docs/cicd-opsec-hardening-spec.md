@@ -2,7 +2,7 @@
 
 > Community research project. Use at your own risk. No warranty.
 
-- **Status:** Proposed, open for outside review. Nothing here is built and no setting has changed.
+- **Status:** Reviewed (2026-12-31). Internal red-team and independent external review complete; zero-workflow-risk fixes shipped, workflow-mutating items parked, R7 approval gate dropped.
 - **Checked:** 2026-12-31, read-only, against `avd-ops` [`f4dc135`](https://github.com/avd-ops/avd-ops/commit/f4dc135), `avd-inspect` [`44165db`](https://github.com/avd-ops/avd-inspect/commit/44165db6d7faee2e5fcb554b79df9650f0770910) and `avd-toolkit` [`e9b5f64`](https://github.com/avd-ops/avd-toolkit/commit/e9b5f646ffae082f2b65cf3543eb5e3fd2621c19).
 - **Scope:** the three active repos under [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), and what people who use them receive.
 
@@ -128,3 +128,39 @@ Please check the evidence before the opinion: the repos are public, and each fin
 7. **What is missing?** Consider the Cloudflare router, the paste-back commands on the site, the MCP server and the agent instructions in the repos.
 
 For each point, please give the recommendation number, a verdict (agree, change or drop), the evidence, and a severity (critical, high, medium or low). Reviews are advisory. The owner decides what gets built, and each accepted item becomes its own pull request.
+
+## 6. Review verdicts and rollout disposition (2026-12-31)
+
+Internal red-team review and an independent external review were completed against the live GitHub API and the three active repositories. To avoid disrupting working CI/CD workflows, only zero-workflow-risk changes ship in the first PR.
+
+### Live fact-check updates to sections 1, 3, and 4
+
+- **Org Actions SHA-pinning policy:** `GET /orgs/avd-ops/actions/permissions` returns `sha_pinning_required: false`. All three active repos currently have `0` unpinned `uses:` references, enforced by workflow tests and audit rather than an org-level lock.
+- **Open code-scanning alerts:** At review time, `avd-inspect` and `avd-toolkit` had `0` open alerts. `avd-ops` `main` had `3`: CodeQL High `#23` (`scripts/site/check-llms-route.mjs`), CodeQL High `#19` (`scripts/build-family-readme.mjs`), and Trivy Medium `#21` (`labs/azure-local-nested/main.tf`, VM NIC missing NSG).
+- **Cloudflare Router secrets:** Live environment API confirms `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are already scoped strictly to the `cloudflare-app-router` environment (`main`-only branch policy). Only the comment in `.github/workflows/deploy-app-router.yml` was stale; it is left untouched here so merging docs does not trigger an unnecessary Worker deploy.
+- **`benchmark-live` environment (R2):** The `benchmark-live` environment already exists in `avd-toolkit` with a required reviewer and a `main`-only branch policy.
+- **Tag ruleset lockout trap (R8):** `avd-toolkit` tag ruleset `30940238` has `bypass_actors: []`. Adding a `creation` rule without first adding admin and release-app bypass actors (matching `avd-inspect`) would lock out releases.
+- **Container image attestation blocker (R5):** `avd-toolkit` `workbench/scripts/check_workflows.py` rule W1 is not the blocker (`is_release_attest_job()` already allows `id-token: write` and `attestations: write`). Rule W5 blocks `id-token: write` when `pull_request` and `push` share one workflow file.
+- **Archived stub references and paste-back commands (R4):** `avd-toolkit/deploy/docs/` contains `9` files referencing archived `avd-landing-zone` (not `5`). When R4 lands, `site/deploy/deploy-core.js` and `site/deploy/index.html` also need paste-back SHA pin and CSP `form-action` alignment.
+- **`reusable-security.yml` SBOM tool checkout:** `.github/workflows/reusable-security.yml` intentionally pins `ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'` literally (commit `0509b165`) to satisfy CodeQL `actions/cache-poisoning` checks; replacing it with `ref: ${{ inputs.tools-ref }}` re-triggers 3 High alerts, so it is left untouched.
+
+### Disposition (R1-R8)
+
+| # | Disposition | Notes |
+|---|---|---|
+| R1 | Shipped now (zero workflow risk) | Read-only checks added to `gh_org_audit.py --online`; owner toggles private vulnerability reporting on `avd-inspect` and `avd-toolkit`. |
+| R2 | Parked | Revisit before the first live `benchmark-live.yml` run (move `vars.*` IDs, fix concurrency/workflow-command hygiene, include in `ci-gate.yml`). |
+| R3 | Parked | Revisit before cutting first releases on `avd-inspect` and `avd-toolkit` (pin release installs, verify green CI on `$GITHUB_SHA`). |
+| R4 | Parked | Depends on R3 and first releases; update `docs/knowledge/getting-started/`, `tests/site.test.mjs`, and `site/deploy/` paste-back commands in lockstep. |
+| R5 | Parked | Revisit Dockerfile digest pins and single-job scan+push later; defer image attestation until push splits off `pull_request` (W5). |
+| R6 | Parked | Revisit adding `reusable-security.yml` and gitleaks to `avd-toolkit` (note: `avd-toolkit` uses 4 component SBOMs, not a root `sbom.spdx.json`). |
+| R7 | Dropped | GitHub App plus repo-wide `required_approving_review_count: 1` breaks `dependabot-auto-merge.yml` and solo-maintainer workflow. Advisory `.github/CODEOWNERS` added in `avd-ops` instead. |
+| R8 | Parked | Current tag rulesets stay untouched to avoid workflow disruption; remember `bypass_actors` before ever adding `creation` to `avd-toolkit` `30940238`. |
+
+### Additional zero-workflow-risk fixes shipped with this update
+
+- Fixed CodeQL High `#23` (`scripts/site/check-llms-route.mjs` static allowlist map) and `#19` (`scripts/build-family-readme.mjs` backslash escaping before pipe escaping).
+- Added advisory `.github/CODEOWNERS` in `avd-ops` (`require_code_owner_review` remains `false`).
+- Extended `gh_org_audit.py --online` with read-only checks for private vulnerability reporting (`warn`), `dismiss_stale_reviews_on_push=false` (`info`), tag ruleset `creation` (`info`), and org `sha_pinning_required=false` (`info`).
+- Synced `docs/outside-agents.md` with live `30248739` `required_review_thread_resolution: true`.
+- Kept `cloudflare-app-router` auto-deploying on `main` without a manual approval reviewer (secrets already environment-scoped).

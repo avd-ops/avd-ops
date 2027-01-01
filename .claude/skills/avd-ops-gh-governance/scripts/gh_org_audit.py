@@ -363,6 +363,19 @@ def audit_repo_governance_online(
                         "detail": "secret scanning push protection is not enabled",
                     }
                 )
+            try:
+                pvr = api_fn(f"/repos/{repo_full}/private-vulnerability-reporting", token)
+                if isinstance(pvr, dict) and pvr.get("enabled") is False:
+                    findings.append(
+                        {
+                            "repo": short,
+                            "severity": "warn",
+                            "check": "private-vulnerability-reporting",
+                            "detail": "private vulnerability reporting is disabled",
+                        }
+                    )
+            except urllib.error.HTTPError:
+                pass
 
     try:
         rulesets = api_fn(f"/repos/{repo_full}/rulesets", token)
@@ -371,9 +384,10 @@ def audit_repo_governance_online(
                 r for r in rulesets
                 if isinstance(r, dict) and r.get("target") == "branch" and r.get("enforcement") == "active"
             ]
-            active_tag = any(
-                r.get("target") == "tag" and r.get("enforcement") == "active" for r in rulesets if isinstance(r, dict)
-            )
+            active_tag_rulesets = [
+                r for r in rulesets
+                if isinstance(r, dict) and r.get("target") == "tag" and r.get("enforcement") == "active"
+            ]
             if not active_branch_rulesets:
                 findings.append(
                     {
@@ -459,6 +473,18 @@ def audit_repo_governance_online(
                                             ),
                                         }
                                     )
+                                if params.get("dismiss_stale_reviews_on_push") is False:
+                                    findings.append(
+                                        {
+                                            "repo": short,
+                                            "severity": "info",
+                                            "check": "ruleset-dismiss-stale-reviews",
+                                            "detail": (
+                                                f"ruleset '{rs_name}' has "
+                                                "dismiss_stale_reviews_on_push=false"
+                                            ),
+                                        }
+                                    )
                                 if params.get("required_approving_review_count") == 0:
                                     findings.append(
                                         {
@@ -496,7 +522,7 @@ def audit_repo_governance_online(
                                         ),
                                     }
                                 )
-            if not active_tag:
+            if not active_tag_rulesets:
                 findings.append(
                     {
                         "repo": short,
@@ -505,6 +531,29 @@ def audit_repo_governance_online(
                         "detail": "no active tag ruleset found (ADR 0029 recommends v* owner-only protection)",
                     }
                 )
+            else:
+                for trs in active_tag_rulesets:
+                    trs_detail = trs
+                    if not isinstance(trs.get("rules"), list) and trs.get("id") is not None:
+                        try:
+                            fetched = api_fn(f"/repos/{repo_full}/rulesets/{trs['id']}", token)
+                            if isinstance(fetched, dict):
+                                trs_detail = fetched
+                        except urllib.error.HTTPError:
+                            pass
+                    trs_name = str(trs_detail.get("name") or trs.get("name") or trs_detail.get("id") or "tags")
+                    trules = trs_detail.get("rules")
+                    if isinstance(trules, list) and not any(
+                        isinstance(r, dict) and r.get("type") == "creation" for r in trules
+                    ):
+                        findings.append(
+                            {
+                                "repo": short,
+                                "severity": "info",
+                                "check": "tag-ruleset-creation",
+                                "detail": f"tag ruleset '{trs_name}' does not restrict tag creation",
+                            }
+                        )
     except urllib.error.HTTPError as exc:
         findings.append(
             {
@@ -567,6 +616,28 @@ def audit_repo_governance_online(
         pass
 
     return findings
+
+
+def audit_org_actions_permissions(
+    org: str,
+    token: str,
+    api_fn: Callable[[str, str], Any] = _default_api_get,
+) -> list[dict[str, Any]]:
+    """Audit live GitHub organization Actions permissions policy."""
+    try:
+        doc = api_fn(f"/orgs/{org}/actions/permissions", token)
+    except urllib.error.HTTPError:
+        return []
+    if isinstance(doc, dict) and doc.get("sha_pinning_required") is False:
+        return [
+            {
+                "repo": org,
+                "severity": "info",
+                "check": "org-sha-pinning",
+                "detail": "org Actions policy has sha_pinning_required=false",
+            }
+        ]
+    return []
 
 
 def _safe_int(val: Any) -> int | None:
@@ -638,6 +709,7 @@ def main(argv: list[str] | None = None) -> int:
         return _default_api_get(path, auth_token)
 
     findings: list[dict[str, Any]] = []
+    seen_orgs: list[str] = []
     scanned = 0
     for entry in repos_doc.get("repos", []):
         name = entry["name"]
@@ -646,9 +718,16 @@ def main(argv: list[str] | None = None) -> int:
         scanned += 1
         findings.extend(audit_repo_workflows_static(workspace / name, name, entry.get("maturity", "")))
         if args.online and entry.get("maturity") != "parked" and entry.get("repo"):
+            org = entry["repo"].split("/", 1)[0]
+            if org not in seen_orgs:
+                seen_orgs.append(org)
             findings.extend(
                 audit_repo_governance_online(entry["repo"], entry.get("branch") or "main", "", api_fn=_api)
             )
+
+    if args.online:
+        for org in seen_orgs:
+            findings.extend(audit_org_actions_permissions(org, "", api_fn=_api))
 
     rate_limit = check_rate_limit("", api_fn=_api) if args.online else None
     payload = {
