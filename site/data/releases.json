@@ -1,7 +1,43 @@
 {
   "schema": "avd-ops-releases/v1",
-  "fetchedAt": "2026-12-31",
+  "fetchedAt": "2027-01-01",
   "releases": [
+    {
+      "repo": "avd-inspect",
+      "repoFull": "avd-ops/avd-inspect",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v1.8.1",
+      "name": "v1.8.1",
+      "prerelease": false,
+      "publishedAt": "2027-01-01",
+      "publishedAtRaw": "2027-01-01T17:20:45Z",
+      "url": "https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1",
+      "author": "github-actions[bot]",
+      "body": "Release artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with SHA-256 checksums and an embedded `profiles.readonly` notice (`NOTICE.md` / `DISCLAIMER.txt`).\n\nVerify provenance before extracting:\n```bash\ngh attestation verify \"avd-inspect-v1.8.1.zip\" --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref \"refs/tags/v1.8.1\" --deny-self-hosted-runners\nsha256sum -c \"avd-inspect-v1.8.1.zip.sha256\"\n```\n\n## What's Changed\n* fix(release): escape $0 in release-inspect.yml heredoc and prepare v1.8.1 by @nickprignano in https://github.com/avd-ops/avd-inspect/pull/10\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-inspect/compare/v1.8.0...v1.8.1",
+      "assets": [
+        {
+          "name": "avd-inspect-v1.8.1.zip",
+          "size": 2541382,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd-inspect-v1.8.1.zip"
+        },
+        {
+          "name": "avd-inspect-v1.8.1.zip.sha256",
+          "size": 89,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd-inspect-v1.8.1.zip.sha256"
+        },
+        {
+          "name": "avd_current_state_local.ps1",
+          "size": 77400,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd_current_state_local.ps1"
+        },
+        {
+          "name": "avd_current_state_local.ps1.sha256",
+          "size": 94,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd_current_state_local.ps1.sha256"
+        }
+      ]
+    },
     {
       "repo": "avd-ops",
       "repoFull": "avd-ops/avd-ops",

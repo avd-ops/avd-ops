@@ -12,7 +12,7 @@ HOSTS ?= 1
 VM_SIZE ?= Standard_E4as_v5
 # Pinned component/repo refs synced from platform-release.json (avd-toolkit deploy/, avd-inspect, avd-toolkit standards/):
 LZ_REF ?= main
-CS_REF ?= main
+CS_REF ?= v1.8.1
 ASSESS_REF ?= main
 
 .PHONY: replicate
