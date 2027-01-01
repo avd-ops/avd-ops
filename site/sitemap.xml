@@ -91,6 +91,9 @@
     <loc>https://avd-ops.dev/blog/2026-12-31-weekly-digest.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/blog/2027-01-01-math-of-avd-operations-small-n-validation.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/blog/2027-01-01-securing-avd-estates-from-agentic-hackers.html</loc>
   </url>
   <url>
@@ -422,6 +425,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/0088-keep-origin-check-and-add-approved-mirrors.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/decisions/0089-math-research-collection-and-blog-series.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>

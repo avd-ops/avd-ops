@@ -1,0 +1,33 @@
+Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+
+Copyright (c) 2027 Nick Prignano
+
+Effective 2027-01-01 (going forward).
+
+The authored mathematical prose, derivations, proofs, proof sketches, tables,
+and figures in math/ are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International Public License (CC BY-SA 4.0):
+
+  Summary:   https://creativecommons.org/licenses/by-sa/4.0/
+  Legalcode: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Explicitly exempted (remain under the root MIT License in ../LICENSE, taking
+precedence over CC BY-SA 4.0 for those embedded spans):
+
+- math/catalog.yaml
+- math/schema/
+- math/**/verify.py
+- math/**/lean/
+- Embedded code snippets, shell commands, scripts, and machine-readable
+  schemas or data files
+
+Attribution:
+
+When sharing or adapting prose or derivations from this directory, credit Nick
+Prignano, link to the source file/commit or https://avd-ops.dev/ (see
+../CITATION.cff), provide a link to the CC BY-SA 4.0 license, and indicate if
+changes were made. Distribute adapted prose under the same CC BY-SA 4.0
+license.
+
+The avd-ops name, tagline, and logos are not licensed under CC BY-SA 4.0 and
+remain governed by ../TRADEMARKS.md.

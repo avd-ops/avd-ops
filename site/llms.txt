@@ -193,6 +193,7 @@ Base URL: https://avd-ops.dev/
 - [0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench](https://avd-ops.dev/docs/decisions/0086-agentic-five-portal-admin-workbench.md): accepted
 - [0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it](https://avd-ops.dev/docs/decisions/0087-upstream-map-graph-search-and-blog-sot.md): accepted
 - [0088. Keep the origin check and add approved mirrors](https://avd-ops.dev/docs/decisions/0088-keep-origin-check-and-add-approved-mirrors.md): accepted
+- [0089. Create top-level math/ research collection and MathML blog series](https://avd-ops.dev/docs/decisions/0089-math-research-collection-and-blog-series.md): accepted
 
 ## Related knowledge bases
 

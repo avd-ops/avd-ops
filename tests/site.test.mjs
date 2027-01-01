@@ -51,7 +51,7 @@ test('every page uses the shared design system and nothing else (docs/design-sys
     assert.match(h, /<script src="(\.\.\/)*assets\/theme\.js"><\/script>/, `${f}: no theme.js`);
     assert.match(h, /<body class="shell">/, `${f}: not in the shell`);
     assert.match(h, /<link rel="icon" href="(\.\.\/)*assets\/brand\/favicon\.svg"/, `${f}: no favicon`);
-    assert.doesNotMatch(h, /<style|style="/, `${f}: inline styles belong in assets/`);
+    assert.doesNotMatch(h, /<style\b|\bstyle\s*=\s*["']/i, `${f}: inline styles belong in assets/`);
     assert.doesNotMatch(h, /fonts\.(googleapis|gstatic)\.com/, `${f}: fonts are served from assets/fonts`);
   }
 });
@@ -278,13 +278,15 @@ test('scoped licensing reserves brand artwork, keeps research prose CC BY-SA 4.0
   const brandLicense = read('brand/LICENSE');
   assert.match(brandLicense, /All rights reserved/i);
   assert.match(brandLicense, /brand\/profile\.schema\.json.*MIT/i);
-  for (const rel of ['docs/thesis/LICENSE', 'docs/research/LICENSE']) {
+  for (const rel of ['docs/thesis/LICENSE', 'docs/research/LICENSE', 'math/LICENSE']) {
     const txt = read(rel);
     assert.ok(txt.includes('CC BY-SA 4.0'), `${rel} missing CC BY-SA 4.0`);
     assert.ok(txt.includes('https://creativecommons.org/licenses/by-sa/4.0/'), `${rel} missing CC license URL`);
     assert.match(txt, /MIT License/i, `${rel} missing MIT carve-out for code/YAML`);
   }
   assert.match(read('docs/thesis/LICENSE'), /theses\.yaml/);
+  assert.match(read('math/LICENSE'), /math\/catalog\.yaml/);
+  assert.equal(existsSync(join(root, 'site/math')), false, 'math/ stays off published site/');
   assert.equal(existsSync(join(root, 'docs/blog/LICENSE')), false, 'docs/blog/ stays under root MIT');
   assert.equal(existsSync(join(root, 'site/assets/brand/LICENSE')), false, 'do not add extra files to site/assets/brand/');
   const legal = read('site/legal.html');
