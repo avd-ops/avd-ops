@@ -732,13 +732,14 @@ class TriageTests(unittest.TestCase):
         merge_state: str = "CLEAN",
         pending_copilot: bool = False,
         rollup: list[dict[str, object]] | None = None,
+        reviews: list[dict[str, object]] | None = None,
     ) -> dict[str, object]:
         return {
             "state": "OPEN",
             "headRefOid": "f" * 40,
             "mergeStateStatus": merge_state,
             "reviewRequests": [{"login": "copilot-pull-request-reviewer"}] if pending_copilot else [],
-            "reviews": [],
+            "reviews": reviews if reviews is not None else [],
             "statusCheckRollup": rollup if rollup is not None else [],
         }
 
@@ -1078,6 +1079,291 @@ class TriageTests(unittest.TestCase):
         self.assertEqual(rc_to, 124)
         self.assertTrue(res_to["watch_timed_out"])
         self.assertEqual(res_to["unresolved_observed"], 3)
+
+    def test_timeline_copilot_work_started_triggers_bounded_poll_until_review_lands(self) -> None:
+        gql_empty = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            "nodes": [],
+                        }
+                    }
+                }
+            }
+        }
+        timeline_pages = [
+            [
+                {"event": "review_requested", "requested_reviewer": {"login": "Copilot"}},
+                {"event": "copilot_work_started"},
+            ]
+        ]
+        head_review = [
+            {
+                "author": {"login": "copilot-pull-request-reviewer[bot]"},
+                "commit": {"oid": "f" * 40},
+            }
+        ]
+        view_calls = [0]
+        timeline_calls = [0]
+        clock = [0.0]
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                view_calls[0] += 1
+                reviews = head_review if view_calls[0] >= 2 else []
+                return _completed(cmd, stdout=json.dumps(self._pr_view(reviews=reviews)))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                timeline_calls[0] += 1
+                return _completed(cmd, stdout=json.dumps(timeline_pages))
+            return _completed(cmd, stdout=json.dumps(gql_empty))
+
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd),
+            mock.patch.object(pr_review_gate.time, "monotonic", side_effect=lambda: clock[0]),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=lambda s: clock.__setitem__(0, clock[0] + s)),
+        ):
+            res, rc = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=51,
+                poll_timeout=10.0,
+                poll_interval=4.0,
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertFalse(res["copilot_review_pending"])
+        self.assertFalse(res["review_pending_timeout"])
+        self.assertEqual(clock[0], 4.0)
+        self.assertEqual(timeline_calls[0], 1)
+
+    def test_expect_copilot_review_polls_with_empty_review_requests_and_stops_on_head_review(self) -> None:
+        gql_empty = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            "nodes": [],
+                        }
+                    }
+                }
+            }
+        }
+        head_review = [
+            {
+                "author": {"login": "copilot-pull-request-reviewer"},
+                "commit": {"oid": "f" * 40},
+            }
+        ]
+        view_calls = [0]
+        timeline_calls = [0]
+        clock = [0.0]
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                view_calls[0] += 1
+                reviews = head_review if view_calls[0] >= 2 else []
+                return _completed(cmd, stdout=json.dumps(self._pr_view(reviews=reviews)))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                timeline_calls[0] += 1
+                return _completed(cmd, stdout="[]")
+            return _completed(cmd, stdout=json.dumps(gql_empty))
+
+        stdout_buf = io.StringIO()
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd),
+            mock.patch.object(pr_review_gate.time, "monotonic", side_effect=lambda: clock[0]),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=lambda s: clock.__setitem__(0, clock[0] + s)),
+            mock.patch.object(sys, "stdout", stdout_buf),
+        ):
+            rc = pr_review_gate.main(
+                [
+                    "triage",
+                    "--pr",
+                    "55",
+                    "--repo",
+                    "avd-ops/avd-ops",
+                    "--expect-copilot-review",
+                    "--poll-timeout",
+                    "10",
+                    "--poll-interval",
+                    "4",
+                ]
+            )
+
+        self.assertEqual(rc, 0)
+        res = json.loads(stdout_buf.getvalue())
+        self.assertFalse(res["copilot_review_pending"])
+        self.assertFalse(res["review_pending_timeout"])
+        self.assertEqual(clock[0], 4.0)
+        self.assertEqual(timeline_calls[0], 0)
+
+    def test_copilot_review_already_on_head_skips_poll_and_timeline(self) -> None:
+        gql_empty = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            "nodes": [],
+                        }
+                    }
+                }
+            }
+        }
+        head_review = [
+            {
+                "author": {"login": "copilot-pull-request-reviewer[bot]"},
+                "commit": {"oid": "f" * 40},
+            }
+        ]
+        timeline_calls = [0]
+        sleeps: list[float] = []
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                return _completed(cmd, stdout=json.dumps(self._pr_view(reviews=head_review)))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                timeline_calls[0] += 1
+                return _completed(cmd, stdout="[]")
+            return _completed(cmd, stdout=json.dumps(gql_empty))
+
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=sleeps.append),
+        ):
+            res, rc = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=56,
+                expect_copilot_review=True,
+                poll_timeout=10.0,
+                poll_interval=4.0,
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertFalse(res["copilot_review_pending"])
+        self.assertFalse(res["review_pending_timeout"])
+        self.assertEqual(sleeps, [])
+        self.assertEqual(timeline_calls[0], 0)
+
+    def test_timeline_ending_in_copilot_reviewed_does_not_poll(self) -> None:
+        gql_empty = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            "nodes": [],
+                        }
+                    }
+                }
+            }
+        }
+        stale_review = [
+            {
+                "author": {"login": "copilot-pull-request-reviewer[bot]"},
+                "commit": {"oid": "a" * 40},
+            }
+        ]
+        timeline_pages = [
+            [
+                {"event": "review_requested", "requested_reviewer": {"login": "Copilot"}},
+                {"event": "copilot_work_started"},
+                {"event": "reviewed", "user": {"login": "copilot-pull-request-reviewer[bot]"}},
+            ]
+        ]
+        sleeps: list[float] = []
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                return _completed(cmd, stdout=json.dumps(self._pr_view(reviews=stale_review)))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout=json.dumps(timeline_pages))
+            return _completed(cmd, stdout=json.dumps(gql_empty))
+
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=sleeps.append),
+        ):
+            res, rc = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=57,
+                poll_timeout=10.0,
+                poll_interval=4.0,
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertFalse(res["copilot_review_pending"])
+        self.assertFalse(res["review_pending_timeout"])
+        self.assertEqual(sleeps, [])
+
+    def test_timeline_api_failure_degrades_gracefully(self) -> None:
+        gql_resp = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            "nodes": [self._thread("t1", body="Existing thread")],
+                        }
+                    }
+                }
+            }
+        }
+        sleeps: list[float] = []
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, returncode=1, stderr="HTTP 500")
+            return _completed(cmd, stdout=json.dumps(gql_resp))
+
+        stderr_buf = io.StringIO()
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=sleeps.append),
+            redirect_stderr(stderr_buf),
+        ):
+            res, rc = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=58,
+                poll_timeout=10.0,
+                poll_interval=4.0,
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertFalse(res["copilot_review_pending"])
+        self.assertEqual(res["unresolved_observed"], 1)
+        self.assertEqual(sleeps, [])
+        self.assertIn("PR timeline", stderr_buf.getvalue())
+
+        def fake_cmd_timeout(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                raise subprocess.TimeoutExpired(cmd=cmd, timeout=60.0)
+            return _completed(cmd, stdout=json.dumps(gql_resp))
+
+        timeout_stderr = io.StringIO()
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd_timeout),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=sleeps.append),
+            redirect_stderr(timeout_stderr),
+        ):
+            res_to, rc_to = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=58,
+                poll_timeout=10.0,
+                poll_interval=4.0,
+            )
+
+        self.assertEqual(rc_to, 0)
+        self.assertFalse(res_to["copilot_review_pending"])
+        self.assertEqual(res_to["unresolved_observed"], 1)
+        self.assertEqual(sleeps, [])
+        self.assertIn("timed out", timeout_stderr.getvalue())
 
 
 class ResolveTests(unittest.TestCase):

@@ -557,6 +557,111 @@ def _has_pending_copilot_request(pr_data: dict[str, Any]) -> bool:
     return False
 
 
+def _has_copilot_review_for_head(pr_data: dict[str, Any]) -> bool:
+    head_sha = str(pr_data.get("headRefOid") or "")
+    if not head_sha:
+        return False
+    for rev in pr_data.get("reviews") or []:
+        if not isinstance(rev, dict):
+            continue
+        author_login = (rev.get("author") or {}).get("login")
+        if not is_copilot_reviewer(author_login):
+            continue
+        if (rev.get("commit") or {}).get("oid") == head_sha:
+            return True
+    return False
+
+
+def _is_copilot_work_in_progress_timeline(owner: str, repo_name: str, pr_number: int) -> bool:
+    try:
+        proc = _run_cmd(
+            [
+                "gh",
+                "api",
+                "--paginate",
+                "--slurp",
+                f"repos/{owner}/{repo_name}/issues/{pr_number}/timeline?per_page=100",
+            ]
+        )
+    except subprocess.TimeoutExpired as exc:
+        print(
+            f"WARNING: unable to inspect PR timeline for Copilot review status: timed out after {exc.timeout}s",
+            file=sys.stderr,
+        )
+        return False
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout).strip() or f"exit {proc.returncode}"
+        print(
+            f"WARNING: unable to inspect PR timeline for Copilot review status: {detail}",
+            file=sys.stderr,
+        )
+        return False
+    try:
+        payload = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        print(
+            f"WARNING: invalid JSON from PR timeline API: {exc}",
+            file=sys.stderr,
+        )
+        return False
+    if not isinstance(payload, list):
+        print(
+            "WARNING: unexpected non-list JSON from PR timeline API",
+            file=sys.stderr,
+        )
+        return False
+
+    events: list[dict[str, Any]] = []
+    for entry in payload:
+        if isinstance(entry, list):
+            for ev in entry:
+                if isinstance(ev, dict):
+                    events.append(ev)
+        elif isinstance(entry, dict):
+            events.append(entry)
+
+    in_progress = False
+    for ev in events:
+        event_name = str(ev.get("event") or "").lower()
+        if event_name == "copilot_work_started":
+            in_progress = True
+        elif event_name == "copilot_work_finished_failure":
+            in_progress = False
+        elif event_name == "review_requested":
+            req_user = ev.get("requested_reviewer") or {}
+            if isinstance(req_user, dict) and is_copilot_reviewer(req_user.get("login")):
+                in_progress = True
+        elif event_name == "review_request_removed":
+            req_user = ev.get("requested_reviewer") or {}
+            if isinstance(req_user, dict) and is_copilot_reviewer(req_user.get("login")):
+                in_progress = False
+        elif event_name == "reviewed":
+            rev_user = ev.get("user") or ev.get("actor") or {}
+            if isinstance(rev_user, dict) and is_copilot_reviewer(rev_user.get("login")):
+                in_progress = False
+    return in_progress
+
+
+def _is_copilot_review_pending(
+    pr_data: dict[str, Any],
+    *,
+    owner: str,
+    repo_name: str,
+    pr_number: int,
+    expect_copilot_review: bool,
+    check_timeline: bool,
+) -> bool:
+    if _has_copilot_review_for_head(pr_data):
+        return False
+    if _has_pending_copilot_request(pr_data):
+        return True
+    if expect_copilot_review:
+        return True
+    if check_timeline:
+        return _is_copilot_work_in_progress_timeline(owner, repo_name, pr_number)
+    return False
+
+
 def request_review(
     *,
     repo: str,
@@ -934,6 +1039,7 @@ def triage_pr(
     no_poll: bool = False,
     watch_checks: bool = False,
     checks_timeout: float = 600.0,
+    expect_copilot_review: bool = False,
     max_threads: int = 25,
     max_excerpt_bytes: int = 500,
     max_thread_pages: int = 5,
@@ -977,10 +1083,18 @@ def triage_pr(
             )
 
     pr_data = _fetch_pr_view_triage(repo_slug, pr_number)
-    copilot_pending = _has_pending_copilot_request(pr_data)
+    should_poll = (not no_poll) and (poll_timeout > 0)
+    copilot_pending = _is_copilot_review_pending(
+        pr_data,
+        owner=owner,
+        repo_name=repo_name,
+        pr_number=pr_number,
+        expect_copilot_review=expect_copilot_review,
+        check_timeline=should_poll,
+    )
     review_pending_timeout = False
 
-    if copilot_pending and not no_poll and poll_timeout > 0:
+    if copilot_pending and should_poll:
         deadline = time.monotonic() + poll_timeout
         while copilot_pending:
             remaining = deadline - time.monotonic()
@@ -995,7 +1109,14 @@ def triage_pr(
             sleep_for = min(max(0.0, poll_interval), remaining)
             time.sleep(sleep_for)
             pr_data = _fetch_pr_view_triage(repo_slug, pr_number)
-            copilot_pending = _has_pending_copilot_request(pr_data)
+            copilot_pending = _is_copilot_review_pending(
+                pr_data,
+                owner=owner,
+                repo_name=repo_name,
+                pr_number=pr_number,
+                expect_copilot_review=expect_copilot_review,
+                check_timeline=True,
+            )
 
     all_threads, threads_complete = _fetch_review_threads_graphql(
         owner=owner,
@@ -1310,6 +1431,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run bounded gh pr checks --watch before triage and preserve non-zero check exit code.",
     )
     p_triage.add_argument("--checks-timeout", type=float, default=600.0, help="Max watch-checks seconds.")
+    p_triage.add_argument(
+        "--expect-copilot-review",
+        action="store_true",
+        help="Treat Copilot review as pending until a Copilot review lands on head_sha (or bounded poll times out), covering GitHub's mid-review window when reviewRequests is cleared.",
+    )
     p_triage.add_argument("--max-threads", type=int, default=25, help="Max unresolved threads rendered.")
     p_triage.add_argument("--max-excerpt-bytes", type=int, default=500, help="Max UTF-8 excerpt bytes.")
     p_triage.add_argument("--max-thread-pages", type=int, default=5, help="Max GraphQL thread pages.")
@@ -1367,6 +1493,7 @@ def main(argv: list[str] | None = None) -> int:
                 no_poll=args.no_poll,
                 watch_checks=args.watch_checks,
                 checks_timeout=args.checks_timeout,
+                expect_copilot_review=args.expect_copilot_review,
                 max_threads=args.max_threads,
                 max_excerpt_bytes=args.max_excerpt_bytes,
                 max_thread_pages=args.max_thread_pages,
