@@ -653,6 +653,30 @@
       "url": "https://csrc.nist.gov/pubs/ai/100/2/e2025/final",
       "license": "Public Domain (US Government)",
       "why": "Standard terminology reference for indirect prompt injection, agent memory poisoning, and tool-use exploitation cited in docs/ecosystem-threat-model.md (E2025 final plus 2026 agentic drafts, checked 2027-01-01)"
+    },
+    {
+      "name": "Microsoft MCP Server for IT Admins",
+      "url": "https://learn.microsoft.com/graph/mcp-server/overview",
+      "license": "Microsoft APIs Terms of Use",
+      "why": "Optional commercial-only upstream MCP adapter for delegated Entra read/write and Intune read-only queries with MCP 2026-07-28 elicitation (ADR 0086, checked 2027-01-01); lacks USGov L4/L5, Intune writes, M365, and PAC"
+    },
+    {
+      "name": "Power Platform CLI (pac) MCP Server",
+      "url": "https://learn.microsoft.com/power-platform/developer/howto/use-mcp",
+      "license": "Microsoft CLI Terms",
+      "why": "Optional local MCP adapter built into Microsoft Power Platform CLI for PAC admin and environment operations behind Workbench's deterministic gate (ADR 0086, checked 2027-01-01)"
+    },
+    {
+      "name": "PnP CLI for Microsoft 365 MCP Server",
+      "url": "https://github.com/pnp/cli-microsoft365-mcp-server",
+      "license": "MIT",
+      "why": "Optional MIT MCP wrapper over pnp/cli-microsoft365 covering M365 Admin, SharePoint, Teams, Planner, and Power Platform gaps outside IT Admins MCP scope (ADR 0086, checked 2027-01-01)"
+    },
+    {
+      "name": "Lokka (Microsoft Graph MCP)",
+      "url": "https://github.com/merill/lokka",
+      "license": "MIT",
+      "why": "Reference and optional MIT local fallback for sovereign or custom Microsoft Graph MCP access where Microsoft MCP Server for IT Admins is unavailable (ADR 0086, checked 2027-01-01)"
     }
   ],
   "references": {

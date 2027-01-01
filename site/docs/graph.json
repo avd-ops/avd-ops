@@ -716,6 +716,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "title": "0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench",
+   "url": "decisions/0086-agentic-five-portal-admin-workbench.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -3596,6 +3603,42 @@
    "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0081-oss-cua-for-uat-architecture.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0073-adaptive-avd-assistant-and-rename.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0086-agentic-five-portal-admin-workbench.md",
+   "target": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3942,6 +3985,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0086-agentic-five-portal-admin-workbench.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",

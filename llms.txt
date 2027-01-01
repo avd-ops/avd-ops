@@ -69,6 +69,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [Operating an estate](docs/knowledge/operations/README.md): Day-2 operations: detections, playbooks, episodes, and the handoff to avd-toolkit/workbench/ for anything that changes an estate (status: partial)
 - [Cross-tenant Azure subscription creation and directory transfer (MCA)](docs/knowledge/operations/cross-tenant-subscription-creation-and-transfer.md): Configure MCA billing and Entra tenant subscription policy exemptions to create and transfer subscriptions across tenants (status: verified)
 - [AI agents in the AVD repos](docs/knowledge/agents/README.md): How the AVD repos separate Dev-loop AI, Operator AI harnesses, and Staff AI in AVD across avd-ops/brain, avd-toolkit/workbench, and M365 Copilot (status: partial)
+- [Agentic five-portal admin workbench prior art](docs/knowledge/sources/agentic-five-portal-workbench-prior-art.md): Verified Microsoft, PnP, and OSS MCP/CLI/Playwright upstreams and endpoint/scope checks evaluated on 2027-01-01 to inform ADR 0086. (status: verified)
 - [Intelligent AVD monitoring and telemetry triage prior art](docs/knowledge/sources/avd-monitoring-agent-prior-art.md): Verified MIT and Apache-2.0 monitoring upstreams and commercial Azure AIOps comparison informing ADR 0082 (status: verified)
 - [Learning-capture skills prior art](docs/knowledge/sources/learn-skills-prior-art.md): Verified permissive prior-art repositories and protocol specs informing ADR 0079, plus excluded unlicensed candidates (status: verified)
 - [OSS CUA for UAT prior art](docs/knowledge/sources/oss-cua-uat-prior-art.md): Reviewed permissive prior-art repositories and docs informing proposed ADR 0081, plus excluded copyleft and archived candidates (status: partial)
@@ -177,6 +178,7 @@ contribute, open a KB feedback or known-error issue; changes land only through r
 - [0083. Sequential sandbox queue-batch runner in avd-benchmark](docs/knowledge/decisions/0083-sequential-sandbox-queue-batch-runner.md): accepted
 - [0084. Consolidate avd-ops to a three-active-repo core, archive vault, and component tags](docs/knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md): accepted
 - [0085. Deterministic canary lures, keyed redaction, and giveaway self-audits](docs/knowledge/decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md): proposed
+- [0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench](docs/knowledge/decisions/0086-agentic-five-portal-admin-workbench.md): accepted
 
 ## Related knowledge bases
 
