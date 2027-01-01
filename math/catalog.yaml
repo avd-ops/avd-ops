@@ -1,0 +1,99 @@
+schema: "avd-ops-math/v1"
+
+series:
+  title: "The Math of AVD Operations"
+  url: "https://avd-ops.dev/blog/"
+  description: "Formal derivations, exact small-N statistics, deterministic constraint models, and open problems behind avd-ops."
+
+entries:
+  - id: "M01"
+    slug: "001-small-n-exact-validation"
+    title: "Small-N Exact Validation Math: Sign-Flip Inference, Holm Attainability, Censoring, and Three-State Logic"
+    track: "foundational"
+    domain: "validation-statistics"
+    status: "published"
+    verificationTier: "verified-numeric"
+    summary: "Exact rational paired sign-flip permutation, inversion CIs, N-vs-Holm attainability floors, exact integer HF-7 right-censoring, parity-tight Bessel-corrected Popoviciu bounds, one-sided Clopper-Pearson lower bounds, three-state predicate algebra, and zero-variance Spearman handling."
+    dir: "math/001-small-n-exact-validation"
+    paper: "math/001-small-n-exact-validation/paper.md"
+    verifier: "math/001-small-n-exact-validation/verify.py"
+    leanDir: "math/001-small-n-exact-validation/lean"
+    blogPost: "docs/blog/2027-01-01-math-of-avd-operations-small-n-validation.md"
+    linkedSpecs:
+      - "docs/formal-validation-math-spec.md"
+      - "docs/knowledge/decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+      - "docs/knowledge/decisions/0088-math-research-collection-and-blog-series.md"
+      - "docs/thesis/research-design.md"
+    linkedCode: []
+    publishedDate: "2027-01-01"
+    writtenBy:
+      - "Gemini"
+    reviewedBy:
+      - "Nick Prignano"
+
+  - id: "M02"
+    slug: "002-deterministic-design-interrogation-csp"
+    title: "Deterministic Design Interrogation as a Dynamic Constraint Satisfaction Problem"
+    track: "foundational"
+    domain: "constraint-satisfaction"
+    status: "planned"
+    verificationTier: "proof-sketch"
+    summary: "Formalizes AVD architecture intake (T6) as a zero-LLM dynamic CSP over finite domains, monotonic feasibility cuts, conflict-directed explanation sets, and deterministic convergence."
+    linkedSpecs:
+      - "docs/thesis/T6-deterministic-avd-design-interrogation.md"
+      - "docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md"
+    linkedCode:
+      - "scripts/interrogation/interrogate.py"
+
+  - id: "M03"
+    slug: "003-ux-bounded-finops-crossover-geometry"
+    title: "UX-Bounded FinOps and AVD vs. Windows 365 Crossover Geometry"
+    track: "foundational"
+    domain: "finops-optimization"
+    status: "planned"
+    verificationTier: "proof-sketch"
+    summary: "Characterizes piecewise-linear cost surfaces, utilization duty-cycle crossover boundaries between pooled AVD and fixed-seat Windows 365, and sensitivity under UX-constrained right-sizing (T7)."
+    linkedSpecs:
+      - "docs/thesis/T7-empirical-performance-and-rightsizing.md"
+    linkedCode:
+      - "scripts/sizing_cost_engine"
+      - "scripts/finops/t7_crossover_sim.py"
+
+  - id: "M04"
+    slug: "004-digital-twin-headroom-and-privacy-bounds"
+    title: "Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds"
+    track: "foundational"
+    domain: "capacity-and-privacy"
+    status: "planned"
+    verificationTier: "proof-sketch"
+    summary: "Separates memory utilization targets, storage packing ceilings, and opt-in headroom overrides in capacity modeling while proving why non-trivial k/l-anonymity partitions fail at N = 5 estates."
+    linkedSpecs:
+      - "docs/formal-validation-math-spec.md"
+      - "docs/thesis/T4-dual-track-avd-design.md"
+      - "docs/thesis/T5-near-zero-avd-migration-factory.md"
+    linkedCode:
+      - "scripts/digital_twin/twin.py"
+
+  - id: "O01"
+    slug: "open-01-logon-storm-autoscale-bounds"
+    title: "Open Problem: Stochastic Logon-Storm Queueing and Autoscale Warm-Pool Bounds"
+    track: "open-problem"
+    domain: "stochastic-queueing"
+    status: "planned"
+    verificationTier: "open-problem"
+    summary: "Seeks distribution-free or sub-Gaussian tail bounds on pre-warmed session-host capacity under correlated morning logon bursts subject to VM boot-time lag and budget ceilings."
+    linkedSpecs:
+      - "docs/thesis/T7-empirical-performance-and-rightsizing.md"
+    linkedCode: []
+
+  - id: "O02"
+    slug: "open-02-canary-lure-leakage-bounds"
+    title: "Open Problem: Deterministic Canary-Lure Detection and Leakage Bounds"
+    track: "open-problem"
+    domain: "security-information-theory"
+    status: "planned"
+    verificationTier: "open-problem"
+    summary: "Investigates collision, false-positive, and adaptive-evasion bounds for keyed redaction and deterministic canary lures in automated estate evidence pipelines (ADR 0085)."
+    linkedSpecs:
+      - "docs/knowledge/decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
+    linkedCode: []

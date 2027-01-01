@@ -54,6 +54,7 @@ Key rules adopted:
 Links to the companion specification, pre-registered design, and related decisions.
 
 - Specification: [docs/formal-validation-math-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/formal-validation-math-spec.md)
+- Research collection & blog series: [Decision 0086](0086-math-research-collection-and-blog-series.md) (`M01` in [`math/001-small-n-exact-validation/paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/001-small-n-exact-validation/paper.md))
 - Pre-registered protocol (amended 2026-12-22): [docs/thesis/research-design.md](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/research-design.md)
 - Related repo: [avd-assess](../repos/avd-assess.md)
 - Supersedes statistical defaults in [Decision 0041](0041-platform-agnostic-dual-ended-benchmark.md) where conflicted (paired `N >= 6` Holm attainability, constant-shift sign-flip estimand, exact integer censoring).

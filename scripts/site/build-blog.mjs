@@ -5,9 +5,11 @@
 //   node scripts/site/build-blog.mjs           # write site/blog/
 //   node scripts/site/build-blog.mjs --check   # fail if site/blog/ is out of date (CI)
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync, realpathSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { marked } from 'marked';
+import katex from 'katex';
 import { applyShell } from './apply-shell.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -31,6 +33,7 @@ const CATEGORY_ACCENT = {
   Announcement: PROFILE.colors['--accent-hover'].dark,
   Digest: PROFILE.colors['--tier'].dark,
   Engineering: PROFILE.colors['--brand'].dark,
+  Math: PROFILE.colors['--accent-hover'].dark,
 };
 
 export function parseFrontMatter(raw) {
@@ -110,6 +113,7 @@ export function inferPrimaryCategory(meta, kind, tags) {
   if (tags.some((t) => ['architecture', 'landscape', 'ecosystem'].includes(t))) return 'Architecture';
   if (tags.some((t) => ['benchmark', 'benchmarks'].includes(t))) return 'Benchmark';
   if (tags.some((t) => ['governance', 'security', 'decision'].includes(t))) return 'Governance';
+  if (tags.some((t) => ['math', 'mathematics', 'formal-methods'].includes(t))) return 'Math';
   if (tags.includes('announcement')) return 'Announcement';
   return 'Engineering';
 }
@@ -232,9 +236,202 @@ export function renderCoverSvg(post) {
 `;
 }
 
+const VALID_MATH_TIERS = new Set(['machine-checked-lean', 'verified-numeric', 'proof-sketch', 'open-problem']);
+const MATH_NOTE_RE = /^math\/[a-z0-9][a-z0-9-]{2,63}$/;
+
+function loadMathCatalogIndex() {
+  const catalogPath = join(root, 'math/catalog.yaml');
+  const index = new Map();
+  if (!existsSync(catalogPath)) return index;
+  const text = readFileSync(catalogPath, 'utf8');
+  const entries = text.split(/\r?\n  - id:\s*/).slice(1);
+  for (const block of entries) {
+    const dir = (block.match(/^\s*dir:\s*"?([^"\r\n]+)"?/m) || [])[1]?.trim();
+    const tier = (block.match(/^\s*verificationTier:\s*"?([^"\r\n]+)"?/m) || [])[1]?.trim();
+    const paper = (block.match(/^\s*paper:\s*"?([^"\r\n]+)"?/m) || [])[1]?.trim();
+    const verifier = (block.match(/^\s*verifier:\s*"?([^"\r\n]+)"?/m) || [])[1]?.trim();
+    if (dir) index.set(dir, { dir, verificationTier: tier || '', paper: paper || '', verifier: verifier || '' });
+  }
+  return index;
+}
+
+function makeSentinel(text) {
+  let token = '';
+  do {
+    token = `AVD_TOK_${randomBytes(8).toString('hex')}`;
+  } while (text.includes(token));
+  return token;
+}
+
+function renderKatexMathml(latex, displayMode, contextLabel = 'blog') {
+  let rendered;
+  try {
+    rendered = katex.renderToString(latex.trim(), {
+      output: 'mathml',
+      displayMode,
+      trust: false,
+      maxExpand: 1000,
+      maxSize: 10,
+      throwOnError: true,
+    });
+  } catch (err) {
+    const snippet = latex.trim().slice(0, 80);
+    throw new Error(`KaTeX render failed in ${contextLabel} (${snippet}): ${err.message}`);
+  }
+  if (/<style\b|\bstyle\s*=\s*["']/i.test(rendered)) {
+    throw new Error(`KaTeX emitted forbidden inline style in ${contextLabel}: ${latex.trim().slice(0, 80)}`);
+  }
+  return rendered;
+}
+
+export function renderMarkdownWithMath(markdown, contextLabel = 'blog') {
+  let text = String(markdown || '');
+  const sentinel = makeSentinel(text);
+  const codeTokens = [];
+  const stashCode = (match) => {
+    const idx = codeTokens.length;
+    codeTokens.push(match);
+    return `${sentinel}_C${idx}_`;
+  };
+
+  // 1a. Shield CommonMark fenced code blocks (closing fence same char, length >= opening).
+  const lines = text.split(/\r?\n/);
+  const outLines = [];
+  let i = 0;
+  while (i < lines.length) {
+    const open = lines[i].match(/^([ \t]{0,3})(`{3,}|~{3,})(.*)$/);
+    if (open) {
+      const fenceChar = open[2][0];
+      const fenceLen = open[2].length;
+      const block = [lines[i]];
+      i += 1;
+      while (i < lines.length) {
+        block.push(lines[i]);
+        const close = lines[i].match(/^[ \t]{0,3}(`+|~+)[ \t]*$/);
+        if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      outLines.push(stashCode(block.join('\n')));
+      continue;
+    }
+    // 1b. Shield 4-space / tab indented code blocks preceded by start or blank line.
+    const prevBlank = outLines.length === 0 || outLines[outLines.length - 1].trim() === '';
+    if (prevBlank && /^(?: {4}|\t)/.test(lines[i]) && lines[i].trim() !== '') {
+      const block = [lines[i]];
+      i += 1;
+      while (i < lines.length && (lines[i].trim() === '' || /^(?: {4}|\t)/.test(lines[i]))) {
+        block.push(lines[i]);
+        i += 1;
+      }
+      outLines.push(stashCode(block.join('\n')));
+      continue;
+    }
+    outLines.push(lines[i]);
+    i += 1;
+  }
+  text = outLines.join('\n');
+
+  // 1c. Shield raw HTML <pre>...</pre> and <code>...</code> blocks.
+  text = text.replace(/<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi, stashCode);
+
+  // 1d. Shield inline backtick code spans (multi-backtick aware).
+  text = text.replace(/(`+)([^\r\n]*?)\1/g, (m) => stashCode(m));
+
+  // 2. Render and shield display math $$...$$.
+  const mathTokens = [];
+  const stashMath = (latex, displayMode) => {
+    const rendered = renderKatexMathml(latex, displayMode, contextLabel);
+    const wrapped = displayMode ? `<div class="math-display">${rendered}</div>` : rendered;
+    const idx = mathTokens.length;
+    mathTokens.push(wrapped);
+    return displayMode ? `\n\n${sentinel}_M${idx}_\n\n` : `${sentinel}_M${idx}_`;
+  };
+
+  text = text.replace(/\$\$([\s\S]+?)\$\$/g, (full, inner) => {
+    if (!inner.trim()) return full;
+    return stashMath(inner, true);
+  });
+
+  // 3. Scan inline math $...$ with currency-safe advance (rejected '$' advances by 1 char only).
+  let scanned = '';
+  let pos = 0;
+  while (pos < text.length) {
+    const ch = text[pos];
+    if (ch !== '$') {
+      scanned += ch;
+      pos += 1;
+      continue;
+    }
+    const prev = pos > 0 ? text[pos - 1] : '';
+    const next = pos + 1 < text.length ? text[pos + 1] : '';
+    if (prev === '\\' || /[A-Za-z0-9$]/.test(prev) || !next || /\s/.test(next) || next === '$') {
+      scanned += ch;
+      pos += 1;
+      continue;
+    }
+    // Find nearest valid closing '$' before a blank line.
+    let close = -1;
+    for (let j = pos + 1; j < text.length; j += 1) {
+      if (text[j] === '\n' && j + 1 < text.length && /^[ \t]*\n/.test(text.slice(j + 1))) break;
+      if (text[j] === '$' && text[j - 1] !== '\\') {
+        close = j;
+        break;
+      }
+    }
+    if (close === -1) {
+      scanned += ch;
+      pos += 1;
+      continue;
+    }
+    const inner = text.slice(pos + 1, close);
+    const afterClose = close + 1 < text.length ? text[close + 1] : '';
+    const looksLikeCurrency =
+      /^[0-9][0-9,._]*\s+[A-Za-z]/.test(inner) ||
+      /^[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]{2})?$/.test(inner) ||
+      /^[0-9][0-9,._]*[-–][0-9][0-9,._]*$/.test(inner);
+    if (!inner || /\s$/.test(inner) || /\\$/.test(inner) || /[0-9$]/.test(afterClose) || looksLikeCurrency) {
+      // Advance ONLY past the opening '$' so a later formula on the same line still parses!
+      scanned += ch;
+      pos += 1;
+      continue;
+    }
+    scanned += stashMath(inner, false);
+    pos = close + 1;
+  }
+  text = scanned;
+
+  const codeRe = new RegExp(`${sentinel}_C(\\d+)_`, 'g');
+  const mathBlockRe = new RegExp(`<p>\\s*${sentinel}_M(\\d+)_\\s*<\\/p>`, 'g');
+  const mathInlineRe = new RegExp(`${sentinel}_M(\\d+)_`, 'g');
+
+  // 4. Restore code tokens BEFORE Marked parses markdown so code blocks/inline code render normally.
+  text = text.replace(codeRe, (m, idxStr) => {
+    const idx = Number(idxStr);
+    return idx < codeTokens.length ? codeTokens[idx] : m;
+  });
+
+  // 5. Parse Markdown with Marked (GFM).
+  let html = marked.parse(text, { gfm: true });
+
+  // 6. Restore math HTML5 MathML tokens with bounds checking.
+  html = html.replace(mathBlockRe, (m, idxStr) => {
+    const idx = Number(idxStr);
+    return idx < mathTokens.length ? mathTokens[idx] : m;
+  });
+  html = html.replace(mathInlineRe, (m, idxStr) => {
+    const idx = Number(idxStr);
+    return idx < mathTokens.length ? mathTokens[idx] : m;
+  });
+  return html;
+}
+
 export function loadPosts(srcDir = SRC_DIR) {
   if (!existsSync(srcDir)) return [];
   const knownRepos = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8')).repos.map((r) => r.name);
+  const mathCatalog = loadMathCatalogIndex();
   const posts = [];
   for (const file of readdirSync(srcDir).sort()) {
     if (!file.endsWith('.md') || file === 'README.md') continue;
@@ -261,7 +458,28 @@ export function loadPosts(srcDir = SRC_DIR) {
     const assistedBy = toList(meta.assistedBy);
     const customByline = meta.byline ? String(meta.byline).trim() : '';
     const byline = formatByline({ author, authorUrl, authorRole, writtenBy, writtenRole, assistedBy, customByline });
-    const htmlBody = marked.parse(cleanBody, { gfm: true });
+    const series = meta.series !== undefined && meta.series !== null ? String(meta.series).trim() : '';
+    const seriesPart = meta.seriesPart !== undefined && meta.seriesPart !== null ? String(meta.seriesPart).trim() : '';
+    const rawMathNote = meta.mathNote !== undefined && meta.mathNote !== null ? String(meta.mathNote).trim() : '';
+    const rawMathStatus = meta.mathStatus !== undefined && meta.mathStatus !== null ? String(meta.mathStatus).trim() : '';
+    if (rawMathNote) {
+      if (!MATH_NOTE_RE.test(rawMathNote)) {
+        throw new Error(`${file}: invalid mathNote path ${JSON.stringify(rawMathNote)}`);
+      }
+      const catalogEntry = mathCatalog.get(rawMathNote);
+      if (!catalogEntry) {
+        throw new Error(`${file}: mathNote ${JSON.stringify(rawMathNote)} not found in math/catalog.yaml`);
+      }
+      if (rawMathStatus && rawMathStatus !== catalogEntry.verificationTier) {
+        throw new Error(`${file}: mathStatus ${JSON.stringify(rawMathStatus)} != catalog tier ${JSON.stringify(catalogEntry.verificationTier)}`);
+      }
+    }
+    if (rawMathStatus && !VALID_MATH_TIERS.has(rawMathStatus)) {
+      throw new Error(`${file}: invalid mathStatus ${JSON.stringify(rawMathStatus)}`);
+    }
+    const mathNote = rawMathNote;
+    const mathStatus = rawMathStatus;
+    const htmlBody = renderMarkdownWithMath(cleanBody, slug);
     posts.push({
       file,
       slug,
@@ -284,6 +502,10 @@ export function loadPosts(srcDir = SRC_DIR) {
       assistedBy,
       customByline,
       byline,
+      series,
+      seriesPart,
+      mathNote,
+      mathStatus,
       image: meta.image,
       imageAlt: meta.imageAlt,
       htmlBody,
@@ -422,10 +644,43 @@ ${posts.length ? '<p class="blog-empty" data-blog-empty hidden>No posts match th
   });
 }
 
+export function renderSeriesBox(post) {
+  if (!post.series && !post.mathNote) return '';
+  const parts = [];
+  if (post.series) {
+    const partLabel = post.seriesPart !== '' && post.seriesPart !== undefined && post.seriesPart !== null
+      ? ` &middot; Part ${esc(post.seriesPart)}`
+      : '';
+    parts.push(`<strong class="blog-series-title">${esc(post.series)}${partLabel}</strong>`);
+  }
+  if (post.mathStatus) {
+    parts.push(`<span class="blog-badge blog-math-tier">${esc(post.mathStatus)}</span>`);
+  }
+  const links = [];
+  if (post.mathNote && MATH_NOTE_RE.test(post.mathNote)) {
+    const base = `https://github.com/avd-ops/avd-ops/blob/main/${post.mathNote}`;
+    if (existsSync(join(root, post.mathNote, 'paper.md'))) {
+      links.push(`<a href="${esc(base)}/paper.md">paper.md</a>`);
+    }
+    if (existsSync(join(root, post.mathNote, 'verify.py'))) {
+      links.push(`<a href="${esc(base)}/verify.py">verify.py</a>`);
+    }
+    if (links.length) {
+      links.push('<span class="blog-series-license">prose CC BY-SA 4.0; code MIT</span>');
+    }
+  }
+  const linksHtml = links.length ? `<span class="blog-series-links">${links.join(' &middot; ')}</span>` : '';
+  return `<aside class="blog-series-box" aria-label="Series and verification">
+<div class="blog-series-meta">${parts.join(' ')}</div>
+${linksHtml}
+</aside>`;
+}
+
 export function buildPostHtml(post) {
   const repoChips = post.repos.map((r) => `<span class="chip mono">${esc(r)}</span>`).join(' ');
   const tagChips = post.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join(' ');
   const initials = initialsFromName(post.author);
+  const seriesBox = renderSeriesBox(post);
 
   const bodyHtml = `<article class="blog-article">
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
@@ -438,7 +693,7 @@ ${post.summary ? `<p class="lede">${esc(post.summary)}</p>` : ''}
 <p class="blog-byline-text">${post.byline.html}</p>
 </div>
 </header>
-<figure class="blog-post-cover"><img src="${esc(post.coverUrl)}" alt="" width="1200" height="630"></figure>
+${seriesBox ? `${seriesBox}\n` : ''}<figure class="blog-post-cover"><img src="${esc(post.coverUrl)}" alt="" width="1200" height="630"></figure>
 <div class="blog-post">
 ${post.htmlBody}
 </div>
@@ -471,7 +726,7 @@ export function buildFeedXml(posts) {
       <name>${esc(p.byline.text.replace(/\.$/, ''))}</name>${p.authorUrl ? `\n      <uri>${esc(p.authorUrl)}</uri>` : ''}
     </author>
     <summary>${esc(p.summary || p.title)}</summary>
-    <content type="html">${esc(p.htmlBody)}</content>
+    <content type="html">${esc(p.htmlBody.replace(/<annotation encoding="application\/x-tex">[\s\S]*?<\/annotation>/g, ''))}</content>
   </entry>`).join('\n');
 
   return `<?xml version="1.0" encoding="utf-8"?>

@@ -53,6 +53,7 @@ scripts/kb/                # knowledge base tooling from the 2ndbrain template (
 TRADEMARKS.md              # avd-ops name, tagline, and logo policy (brand/LICENSE is All Rights Reserved)
 docs/thesis/               # off-site thesis manuscripts (CC BY-SA 4.0 prose; theses.yaml and code snippets MIT)
 docs/research/             # off-site research writing plan (CC BY-SA 4.0 prose; code snippets MIT)
+math/                      # off-site applied math & open problems (CC BY-SA 4.0 prose; catalog, schema, verify.py, lean/ MIT)
 tests/site.test.mjs        # notice on every page, links resolve, avd-ops name, Cloud Shell blocks, design system, docs, banned names
 .github/workflows/         # ci (tests), pages (publishes site/), family (weekly), kb-* (knowledge base)
 ```
@@ -96,6 +97,7 @@ Code, shared workflows, design tokens, and the published site (including `docs/k
 | Knowledge base tooling (`scripts/kb/`) | Apache-2.0 | [`scripts/kb/NOTICE`](scripts/kb/NOTICE) |
 | Self-hosted fonts (`site/assets/fonts/`) | SIL OFL-1.1 | [`site/assets/fonts/LICENSE`](site/assets/fonts/LICENSE) |
 | Off-site research prose (`docs/thesis/`, `docs/research/`); embedded code snippets and `theses.yaml` remain MIT | CC BY-SA 4.0 | [`docs/thesis/LICENSE`](docs/thesis/LICENSE), [`docs/research/LICENSE`](docs/research/LICENSE) |
+| Off-site math research prose (`math/`, effective `2027-01-01`); `catalog.yaml`, `schema/`, `verify.py`, `lean/`, and code snippets remain MIT | CC BY-SA 4.0 | [`math/LICENSE`](math/LICENSE) |
 | Brand name, tagline, and logo artwork (`brand/`, `brand-v3/`, `site/assets/brand/`) | All Rights Reserved | [`brand/LICENSE`](brand/LICENSE), [`TRADEMARKS.md`](TRADEMARKS.md) |
 
 `docs/blog/` stays under MIT so the published `avd-ops.dev` site and `site/robots.txt` share one license (a standalone research essay posted there later may carry its own CC notice).

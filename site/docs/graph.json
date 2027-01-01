@@ -709,6 +709,13 @@
    "status": "proposed"
   },
   {
+   "id": "decisions/0086-math-research-collection-and-blog-series.md",
+   "title": "0086. Create top-level math/ research collection and MathML blog series",
+   "url": "decisions/0086-math-research-collection-and-blog-series.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -2546,6 +2553,10 @@
   },
   {
    "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
+   "target": "decisions/0086-math-research-collection-and-blog-series.md"
+  },
+  {
+   "source": "decisions/0059-formal-validation-mathematics-and-reproducibility.md",
    "target": "repos/avd-assess.md"
   },
   {
@@ -3557,6 +3568,14 @@
    "target": "concepts/dart-agentic-containment-recovery.md"
   },
   {
+   "source": "decisions/0086-math-research-collection-and-blog-series.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0086-math-research-collection-and-blog-series.md",
+   "target": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3903,6 +3922,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0086-math-research-collection-and-blog-series.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
