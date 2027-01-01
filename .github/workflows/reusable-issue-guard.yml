@@ -1,15 +1,11 @@
-name: Reusable issue and PR leak guard
+name: Reusable issue leak guard
 
-# Scans public issues, issue comments, and PR text for potential unredacted secrets or identifiers (ADR 0046).
+# Scans public issues and issue comments for potential unredacted secrets or identifiers (ADR 0046).
 # Never echoes matched values to CI logs or GitHub comments. Free stdlib Python only.
 
 on:
   workflow_call:
     inputs:
-      mode:
-        description: "Scan mode: 'github-issue' or 'pr-text'"
-        type: string
-        required: true
       auto-scrub-secrets:
         description: 'Replace issue/comment body when a high-severity secret is detected'
         type: boolean
@@ -31,7 +27,6 @@ permissions: {}
 jobs:
   issue-guard:
     name: Issue/comment leak guard
-    if: ${{ inputs.mode == 'github-issue' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -42,6 +37,7 @@ jobs:
         env:
           INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
+          EVENT_NAME: ${{ github.event_name }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -50,18 +46,32 @@ jobs:
               echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
               exit 1
             fi
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              echo "::error::use-local-tools=true is forbidden on pull_request events for issue-guard"
+              exit 1
+            fi
           elif [[ ! "$INPUT_TOOLS_REF" =~ ^([0-9a-f]{40}|main)$ ]]; then
             echo "::error::tools-ref must be a 40-character lowercase commit SHA or 'main'"
             exit 1
           fi
 
+      - name: Checkout local leak scanner
+        if: ${{ inputs.use-local-tools }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: 'scripts/ops/scan_issue_leaks.py'
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
       - name: Fetch trusted avd-ops leak scanner
+        if: ${{ !inputs.use-local-tools }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
           ref: ${{ inputs.tools-ref }}
           path: '.avd-ops-tools'
           sparse-checkout: 'scripts/ops/scan_issue_leaks.py'
+          sparse-checkout-cone-mode: false
           persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -71,6 +81,7 @@ jobs:
       - name: Scan issue or comment text
         shell: bash
         env:
+          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
@@ -83,62 +94,13 @@ jobs:
           INPUT_AUTO_SCRUB: ${{ inputs.auto-scrub-secrets }}
         run: |
           set -euo pipefail
+          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
+            script_path="scripts/ops/scan_issue_leaks.py"
+          else
+            script_path=".avd-ops-tools/scripts/ops/scan_issue_leaks.py"
+          fi
           args=(--mode github-issue)
           if [ "$INPUT_AUTO_SCRUB" = "true" ]; then
             args+=(--auto-scrub-secrets)
           fi
-          python3 .avd-ops-tools/scripts/ops/scan_issue_leaks.py "${args[@]}"
-
-  pr-text-leak-check:
-    name: PR title/body leak check
-    if: ${{ inputs.mode == 'pr-text' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Guard tool provenance inputs
-        shell: bash
-        env:
-          INPUT_USE_LOCAL_TOOLS: ${{ inputs.use-local-tools }}
-          INPUT_TOOLS_REF: ${{ inputs.tools-ref }}
-          EVENT_NAME: ${{ github.event_name }}
-          REPO: ${{ github.repository }}
-          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-        run: |
-          set -euo pipefail
-          if [ "$INPUT_USE_LOCAL_TOOLS" = "true" ]; then
-            if [ "$REPO" != "avd-ops/avd-ops" ]; then
-              echo "::error::use-local-tools=true is only permitted inside avd-ops/avd-ops"
-              exit 1
-            fi
-            if [ "$EVENT_NAME" = "pull_request" ] && [ "$PR_HEAD_REPO" != "avd-ops/avd-ops" ]; then
-              echo "::error::use-local-tools=true is forbidden on fork pull requests"
-              exit 1
-            fi
-          elif [[ ! "$INPUT_TOOLS_REF" =~ ^([0-9a-f]{40}|main)$ ]]; then
-            echo "::error::tools-ref must be a 40-character lowercase commit SHA or 'main'"
-            exit 1
-          fi
-
-      - name: Fetch trusted avd-ops leak scanner
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: 'avd-ops/avd-ops'
-          ref: ${{ inputs.tools-ref }}
-          path: '.avd-ops-tools'
-          sparse-checkout: 'scripts/ops/scan_issue_leaks.py'
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-
-      - name: Scan PR title and body
-        shell: bash
-        env:
-          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          set -euo pipefail
-          python3 .avd-ops-tools/scripts/ops/scan_issue_leaks.py --mode pr-text
+          python3 "$script_path" "${args[@]}"

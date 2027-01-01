@@ -276,12 +276,17 @@ test('deploy-page.js scrubs sensitive fields on pagehide, wires CLI export, and 
   assert.ok(pageJs.includes("document.createElement('a')"), 'deploy-page.js must create learnLinks via createElement("a")');
   assert.ok(pageJs.includes("'noopener noreferrer'"), 'deploy-page.js must set rel="noopener noreferrer" on learnLinks');
 
-  for (const wfPath of ['.github/workflows/reusable-issue-guard.yml', '.github/workflows/issue-guard.yml']) {
+  for (const wfPath of [
+    '.github/workflows/reusable-issue-guard.yml',
+    '.github/workflows/reusable-pr-text-guard.yml',
+    '.github/workflows/issue-guard.yml',
+    '.github/workflows/pr-text-guard.yml',
+  ]) {
     const wf = read(wfPath);
     for (const [, ref] of wf.matchAll(/uses:\s*actions\/[a-z0-9-]+@([^\s#]+)/gi)) {
       assert.match(ref, /^[0-9a-f]{40}$/, `${wfPath}: action not SHA-pinned (${ref})`);
     }
-    if (wfPath.includes('reusable-issue-guard')) {
+    if (wfPath.includes('reusable-')) {
       assert.match(wf, /persist-credentials:\s*false/);
     }
     const runBlocks = wf.split(/\n\s+run:\s*\|?\s*\n/).slice(1).map((block) => {
