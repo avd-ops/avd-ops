@@ -113,8 +113,9 @@ Every change follows the [guardrails](../guardrails.md). Run the prior-art check
 - **With a pull request:** add a bullet to the matching topic page, say what happened, the fix and
   the versions it applies to, and mark anything you haven't confirmed as *unverified*. Known errors
   go in [troubleshooting/known-errors.yaml](troubleshooting/known-errors.yaml). Decisions are a copy
-  of [decisions/template.md](decisions/template.md) at the next number, `proposed` until the
-  maintainer says yes. Run `python3 scripts/kb/build.py` and `python3 scripts/kb/validate.py`
+  of [decisions/template.md](decisions/template.md) at the next number — `accepted` when the
+  maintainer already approved the decision in-session (merging the PR is formal acceptance), or
+  `proposed` for unattended drafts, external PRs, and parked options. Run `python3 scripts/kb/build.py` and `python3 scripts/kb/validate.py`
   before pushing.
 - **How a published page reads** (owner, 2026-10-21: one screen at a time, bottom line first). On
   [avd-ops.dev/docs](https://avd-ops.dev/docs/) the title and intro are the first screen and each
