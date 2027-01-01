@@ -146,6 +146,33 @@ class SbomTests(unittest.TestCase):
                 sbom.main(["--root", str(root), "--repo", "avd-ops/demo", "--check"]), 1
             )
 
+    def test_runtime_dependency_wins_over_dev_manifest(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dev_dir = root / "a-dev"
+            dev_dir.mkdir()
+            (dev_dir / "requirements-dev.txt").write_text(
+                "jsonschema==4.26.0\npytest==9.2.0\n", encoding="utf-8"
+            )
+            rt_dir = root / "z-runtime"
+            rt_dir.mkdir()
+            (rt_dir / "requirements.txt").write_text(
+                "jsonschema==4.26.0\n", encoding="utf-8"
+            )
+            doc = sbom.build_sbom(
+                root, repo_slug="avd-ops/demo", created="2026-12-13T00:00:00Z"
+            )
+            rels = {
+                r["spdxElementId"]: r["relationshipType"]
+                for r in doc["relationships"]
+            }
+            self.assertEqual(
+                rels["SPDXRef-Package-pypi-jsonschema-4.26.0"], "DEPENDS_ON"
+            )
+            self.assertEqual(
+                rels["SPDXRef-Package-pypi-pytest-9.2.0"], "BUILD_DEPENDENCY_OF"
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

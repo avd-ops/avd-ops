@@ -29,7 +29,7 @@ Optional local .nupkg archive path for offline verification and testing. When om
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidatePattern('^[A-Za-z0-9._-]+$')]
+    [ValidatePattern('^(?![.]+$)[A-Za-z0-9._-]+$')]
     [string]$Name,
 
     [Parameter(Mandatory)]
@@ -160,8 +160,16 @@ try {
         $archive.Dispose()
     }
 
+    $targetRootFull = [System.IO.Path]::GetFullPath($TargetDirectory)
+    if (-not $targetRootFull.EndsWith([System.IO.Path]::DirectorySeparatorChar)) {
+        $targetRootFull += [System.IO.Path]::DirectorySeparatorChar
+    }
     $moduleBase = Join-Path $TargetDirectory $Name
     $installDir = Join-Path $moduleBase $RequiredVersion
+    $installDirFull = [System.IO.Path]::GetFullPath($installDir)
+    if (-not $installDirFull.StartsWith($targetRootFull, [System.StringComparison]::Ordinal)) {
+        throw "Resolved install path escapes TargetDirectory: $installDirFull"
+    }
     if (-not (Test-Path -LiteralPath $moduleBase)) {
         [void](New-Item -ItemType Directory -Path $moduleBase -Force)
     }

@@ -225,7 +225,9 @@ def collect_python_packages(root: Path) -> list[dict]:
                 continue
             pkg_name, _, version = m.groups()
             key = (pkg_name, version)
-            if key not in seen:
+            if key not in seen or (
+                seen[key] == "BUILD_DEPENDENCY_OF" and rel_type == "DEPENDS_ON"
+            ):
                 seen[key] = rel_type
 
     packages = []
