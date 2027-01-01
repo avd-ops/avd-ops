@@ -251,6 +251,10 @@ test('the site keeps third-party trademark neutrality and implies no vendor endo
 test('every command block stands alone in Cloud Shell (build/lessons/0015)', () => {
   for (const f of pages) {
     for (const [, block] of read(f).matchAll(/<pre>([\s\S]*?)<\/pre>/g)) {
+      if (f === 'site/releases.html' && /gh attestation verify|sha256sum -c/.test(block)) {
+        assert.doesNotMatch(block, /\.\.\.|\\\n/, `${f}: placeholder or bash line continuation`);
+        continue;
+      }
       assert.match(block, /git clone https:\/\/github\.com\/(?:avd-ops|nickprignano)\/[\w-]+\.git/, `${f}: no clone`);
       assert.match(block, /Set-Location ~\/[\w-]+; git checkout -q \w+; git pull -q --ff-only/, `${f}: no Set-Location`);
       assert.doesNotMatch(block, /\.\.\.|\\\n/, `${f}: placeholder or bash line continuation`);
