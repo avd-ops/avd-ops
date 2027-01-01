@@ -250,21 +250,22 @@ class ReleasePreflightTests(unittest.TestCase):
                 RELEASE_PREFLIGHT.parse_makefile_pins(mf),
                 {"LZ_REF": "v1.1.0", "CS_REF": "v1.2.0", "ASSESS_REF": "v4.6.0"},
             )
-        self.assertIn("3-part SemVer", RELEASE_PREFLIGHT.specialized_gate_for("avd-assess"))
-        self.assertIn("master", RELEASE_PREFLIGHT.specialized_gate_for("avd-landing-zone"))
-        self.assertIn("reusable-release.yml", RELEASE_PREFLIGHT.specialized_gate_for("avd-linecheck"))
+        self.assertIn("VERSION == ${TAG#v}", RELEASE_PREFLIGHT.specialized_gate_for("avd-inspect"))
+        self.assertIn("V2 component tags", RELEASE_PREFLIGHT.specialized_gate_for("avd-toolkit"))
+        self.assertIn("platform-vYYYY.MM.PATCH", RELEASE_PREFLIGHT.specialized_gate_for("avd-ops"))
+        self.assertIn("reusable-release.yml", RELEASE_PREFLIGHT.specialized_gate_for("example-repo"))
 
     def test_build_tag_commands_skips_parked_and_clean(self):
         cmds = RELEASE_PREFLIGHT.build_tag_commands(
             [
-                {"name": "avd-hcl", "branch": "main", "maturity": "parked", "tag": "v0.1.0", "aheadBy": 5, "suggestedTag": "v0.2.0"},
-                {"name": "avd-linecheck", "branch": "main", "maturity": "pre-beta", "tag": "v0.1.0", "aheadBy": 0, "suggestedTag": "v0.1.0"},
-                {"name": "avd-landing-zone", "branch": "master", "maturity": "proven", "tag": "v1.0.0", "aheadBy": 3, "suggestedTag": "v1.1.0"},
+                {"name": "example-parked", "branch": "main", "maturity": "parked", "tag": "v0.1.0", "aheadBy": 5, "suggestedTag": "v0.2.0"},
+                {"name": "example-clean", "branch": "main", "maturity": "pre-beta", "tag": "v0.1.0", "aheadBy": 0, "suggestedTag": "v0.1.0"},
+                {"name": "avd-inspect", "branch": "main", "maturity": "proven", "tag": "v1.8.0", "aheadBy": 1, "suggestedTag": "v1.8.1"},
             ]
         )
         self.assertEqual(len(cmds), 1)
-        self.assertIn("checkout master", cmds[0])
-        self.assertIn("tag -a v1.1.0", cmds[0])
+        self.assertIn("checkout main", cmds[0])
+        self.assertIn("tag -a v1.8.1", cmds[0])
 
 
 class AuditFamilyPinsTests(unittest.TestCase):
