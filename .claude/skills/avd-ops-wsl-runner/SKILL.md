@@ -32,9 +32,9 @@ Use this skill to keep private-repo WSL2 self-hosted GitHub Actions runners dura
    - `/etc/wsl.conf` sets `[boot]` `systemd=true`.
    - `%USERPROFILE%\.wslconfig` sets `vmIdleTimeout=-1` (with explicit memory/swap limits).
    - A Windows logon Scheduled Task keeps WSL2 resident (`wsl.exe -d <distro> --exec sleep infinity`).
-   - Required tools exist on Linux PATH (`az`, `bicep`, `pwsh`, `gh`, `python3`, `jq`, `terraform`).
+   - Required tools exist on Linux PATH (`az`, `bicep`, `pwsh`, `gh`, `python3`, `jq`, `terraform`). Copy the `az bicep install` binary from `~/.azure/bin/bicep` to `/usr/local/bin/bicep` (`0755`) and install required `Az.*` PowerShell modules under the runner service user (see [WSL runner hardening](./references/wsl-runner-hardening.md)).
 3. **Recover an offline or stuck runner.**
-   - If `wsl -l -v` prints a Windows Admin Protection warning or hides distros, match the exact Windows account/elevation context used when registering the distro.
+   - If `wsl -l -v` prints a Windows Admin Protection warning or hides distros, match the exact Windows account/elevation context used when registering the distro. Always pass `-d <distro> -u <runner-user>` explicitly (never rely on the default distro), and keep `gh`/`az` CLI calls in the non-elevated user shell when Admin Protection separates the elevated WSL context.
    - Inspect service health inside WSL: `sudo ./svc.sh status` and `journalctl -u 'actions.runner.*' -n 50 --no-pager`.
    - Prune stale `_work/` directories when free disk drops below 15 GB.
    - If offline > 30 days or wedged after an auto-update, re-register cleanly with `--unattended --replace` using a fresh 1-hour registration token (exact commands emitted by `runner_doctor.py`).
