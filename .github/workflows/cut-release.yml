@@ -68,6 +68,7 @@ jobs:
   cut:
     if: github.actor == 'nickprignano'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     permissions:
       contents: read
       pull-requests: write
@@ -120,6 +121,9 @@ jobs:
           fi
           if [ "$DRY_RUN" = "false" ]; then
             args+=(--apply)
+            if [ "$REQUIRE_GREEN_CI" = "true" ]; then
+              args+=(--wait-ci-seconds 420)
+            fi
           fi
           if [ "$REQUIRE_GREEN_CI" = "false" ]; then
             args+=(--no-require-green-ci)
@@ -127,8 +131,12 @@ jobs:
           if [ "$CUT_PLATFORM_RELEASE" = "true" ]; then
             args+=(--cut-platform-release)
           fi
-          python3 scripts/ops/cut_release.py "${args[@]}"
-          cat /tmp/cut-release-summary.md >> "$GITHUB_STEP_SUMMARY"
+          rc=0
+          python3 scripts/ops/cut_release.py "${args[@]}" || rc=$?
+          if [ -f /tmp/cut-release-summary.md ]; then
+            cat /tmp/cut-release-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$rc"
 
       - name: Refresh platform BOM, Makefile, and releases page PR
         if: inputs.dry_run == false && inputs.refresh_bom == true && (steps.cut.outputs.tagged_count != '0' || steps.cut.outputs.platform_tag != '')

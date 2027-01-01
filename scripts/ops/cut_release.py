@@ -139,13 +139,14 @@ def compute_next_platform_tag(
     return f"platform-v{version}", version
 
 
-def evaluate_check_runs(
+def classify_check_runs(
     check_runs: list[dict[str, Any]],
     ignore_run_id: str = "",
     ignore_names: set[str] | None = None,
-) -> tuple[bool, str]:
-    """Return (True, 'all-green') if every check run is completed without failing conclusions."""
-    bad: list[str] = []
+) -> tuple[bool, bool, str]:
+    """Return (all_green, has_failure, note) distinguishing pending checks from real failures."""
+    failed_items: list[str] = []
+    pending_items: list[str] = []
     self_marker = f"/actions/runs/{ignore_run_id}" if ignore_run_id else ""
     skip_names = ignore_names or set()
     for run in check_runs:
@@ -160,12 +161,52 @@ def evaluate_check_runs(
         status = str(run.get("status") or "")
         conclusion = str(run.get("conclusion") or "")
         if status != "completed":
-            bad.append(f"{name} ({status or 'pending'})")
+            pending_items.append(f"{name} ({status or 'pending'})")
         elif conclusion in BAD_CONCLUSIONS:
-            bad.append(f"{name} ({conclusion})")
-    if bad:
-        return False, ", ".join(bad)
-    return True, "all-green"
+            failed_items.append(f"{name} ({conclusion})")
+    bad = failed_items + pending_items
+    if not bad:
+        return True, False, "all-green"
+    return False, bool(failed_items), ", ".join(bad)
+
+
+def evaluate_check_runs(
+    check_runs: list[dict[str, Any]],
+    ignore_run_id: str = "",
+    ignore_names: set[str] | None = None,
+) -> tuple[bool, str]:
+    """Return (True, 'all-green') if every check run is completed without failing conclusions."""
+    all_green, _, note = classify_check_runs(
+        check_runs,
+        ignore_run_id=ignore_run_id,
+        ignore_names=ignore_names,
+    )
+    return all_green, note
+
+
+def wait_for_green_ci(
+    repo: str,
+    head_sha: str,
+    token: str,
+    timeout_sec: int = 0,
+    poll_sec: int = 15,
+    ignore_run_id: str = "",
+    ignore_names: set[str] | None = None,
+) -> tuple[bool, str]:
+    """Poll check-runs until all-green, failing fast on real failures or timeout."""
+    deadline = time.monotonic() + max(0, timeout_sec)
+    while True:
+        ci_data = github_request(f"/repos/{repo}/commits/{head_sha}/check-runs?per_page=100", token) or {}
+        all_green, has_failure, note = classify_check_runs(
+            ci_data.get("check_runs") or [],
+            ignore_run_id=ignore_run_id,
+            ignore_names=ignore_names,
+        )
+        if all_green or has_failure or timeout_sec <= 0:
+            return all_green, note
+        if time.monotonic() + poll_sec > deadline:
+            return False, note
+        time.sleep(poll_sec)
 
 
 def update_makefile_refs(makefile_text: str, manifest: dict[str, Any]) -> str:
@@ -400,6 +441,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--apply", action="store_true", help="Create tags (default is dry-run).")
     ap.add_argument("--require-green-ci", action="store_true", default=True)
     ap.add_argument("--no-require-green-ci", dest="require_green_ci", action="store_false")
+    ap.add_argument("--wait-ci-seconds", type=int, default=0, help="Seconds to wait for in-progress default-branch CI checks before failing (0 = no wait).")
     ap.add_argument("--wait-releases-seconds", type=int, default=-1)
     ap.add_argument("--summary-out", default="")
     ap.add_argument("--github-output", default="")
@@ -530,8 +572,8 @@ def main(argv: list[str] | None = None) -> int:
             failed = True
             continue
 
-        ci_data = github_request(f"/repos/{repo}/commits/{head_sha}/check-runs?per_page=100", token) or {}
-        ci_ok, ci_note = evaluate_check_runs(ci_data.get("check_runs") or [])
+        ci_wait = args.wait_ci_seconds if args.require_green_ci else 0
+        ci_ok, ci_note = wait_for_green_ci(repo, head_sha, token, timeout_sec=ci_wait)
         if args.require_green_ci and not ci_ok:
             lines.append(
                 f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | fail | blocked ({ci_note}) |"
@@ -547,11 +589,19 @@ def main(argv: list[str] | None = None) -> int:
 
         try:
             create_annotated_tag(repo, head_sha, next_tag, token)
-            tagged_repos.append(f"{name}@{next_tag}")
             published = True
             if wait_sec > 0:
                 published = wait_for_published_release(repo, next_tag, token, timeout_sec=wait_sec)
-            action_note = f"tagged `{next_tag}`" + (" (published)" if published else " (publish-pending)")
+            if published:
+                tagged_repos.append(f"{name}@{next_tag}")
+                action_note = f"tagged `{next_tag}` (published)"
+            else:
+                failed = True
+                action_note = f"tagged `{next_tag}` (publish-pending)"
+                print(
+                    f"ERROR: timed out waiting for published release {repo} {next_tag} after {wait_sec}s",
+                    file=sys.stderr,
+                )
             lines.append(
                 f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | {ci_note} | {action_note} |"
             )
@@ -591,9 +641,12 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 failed = True
             else:
-                p_ci_data = github_request(f"/repos/{p_repo}/commits/{p_head_sha}/check-runs?per_page=100", token) or {}
-                p_ci_ok, p_ci_note = evaluate_check_runs(
-                    p_ci_data.get("check_runs") or [],
+                p_ci_wait = args.wait_ci_seconds if args.require_green_ci else 0
+                p_ci_ok, p_ci_note = wait_for_green_ci(
+                    p_repo,
+                    p_head_sha,
+                    token,
+                    timeout_sec=p_ci_wait,
                     ignore_run_id=self_run_id,
                     ignore_names={"cut"},
                 )
@@ -613,13 +666,21 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     try:
                         create_annotated_tag(p_repo, p_head_sha, next_ptag, token)
-                        platform_tag = next_ptag
-                        platform_version = next_pver
-                        tagged_repos.append(f"avd-ops@{next_ptag}")
                         published = True
                         if wait_sec > 0:
                             published = wait_for_published_release(p_repo, next_ptag, token, timeout_sec=wait_sec)
-                        action_note = f"tagged `{next_ptag}`" + (" (published)" if published else " (publish-pending)")
+                        if published:
+                            platform_tag = next_ptag
+                            platform_version = next_pver
+                            tagged_repos.append(f"avd-ops@{next_ptag}")
+                            action_note = f"tagged `{next_ptag}` (published)"
+                        else:
+                            failed = True
+                            action_note = f"tagged `{next_ptag}` (publish-pending)"
+                            print(
+                                f"ERROR: timed out waiting for published release {p_repo} {next_ptag} after {wait_sec}s",
+                                file=sys.stderr,
+                            )
                         lines.append(
                             f"| `avd-ops` | `main` | `{latest_ptag or 'none'}` | {p_ahead} | `{next_ptag}` | {p_ci_note} | {action_note} |"
                         )

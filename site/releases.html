@@ -41,7 +41,7 @@
 <main id="main" class="roadmap">
 <p class="eyebrow">Release notes</p>
 <h1>Published releases across avd-ops.</h1>
-<p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the 3 active repositories in the avd-ops platform (5 archived stubs per ADR 0084). 1 of 3 active repositories currently have published GitHub Releases.</p>
+<p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the 3 active repositories in the avd-ops platform (5 archived stubs per ADR 0084). 2 of 3 active repositories currently have published GitHub Releases.</p>
 <p class="actions"><a class="chip" href="releases-feed.xml">Atom feed (releases-feed.xml)</a> <a class="chip" href="docs/decisions/0029-platform-release-standard.html">Platform release standard (ADR 0029)</a></p>
 <section aria-labelledby="platform-release-heading">
 <h2 id="platform-release-heading">Current platform release: <code>platform-v2026.12.1</code></h2>
@@ -52,11 +52,11 @@
 </section>
 <section aria-labelledby="release-coverage-heading">
 <h2 id="release-coverage-heading">Platform release coverage</h2>
-<p class="rm-meta">Latest published release per active repository from <code>repos.json</code> (snapshot as of 2026-12-31).</p>
+<p class="rm-meta">Latest published release per active repository from <code>repos.json</code> (snapshot as of 2027-01-01).</p>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-inspect.html"><strong>avd-inspect</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage">No published release yet</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1">v1.8.1</a> &middot; 2027-01-01</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-inspect/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-inspect/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -102,16 +102,18 @@
 </details>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (4)</h2>
+<h2 id="release-notes-heading">All releases (5)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="all" aria-pressed="true">All layers</button>
+<button class="chip rm-chip-btn" type="button" data-filter-layer="assess" aria-pressed="false">Assess and benchmark</button>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="front-door" aria-pressed="false">Front door</button>
 </div>
 <div class="rm-filter-row" role="group" aria-label="Filter by repo">
 <span class="rm-filter-label">Repo</span>
 <button class="chip rm-chip-btn" type="button" data-filter-repo="all" aria-pressed="true">All repos</button>
+<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-inspect" aria-pressed="false">avd-inspect</button>
 <button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-ops" aria-pressed="false">avd-ops</button>
 </div>
 <div class="rm-filter-row" role="group" aria-label="Filter by channel">
@@ -126,6 +128,25 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-inspect-v1.8.1" data-release-card data-layer="assess" data-repo="avd-inspect" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2027-01-01</span> <span class="chip mono">avd-inspect</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1">avd-inspect v1.8.1</a></h3>
+<div class="blog-post">
+<p>Release artifacts are <strong>unsigned, SLSA/provenance-attested (<code>$0/mo</code>)</strong> with SHA-256 checksums and an embedded <code>profiles.readonly</code> notice (<code>NOTICE.md</code> / <code>DISCLAIMER.txt</code>).</p>
+<p>Verify provenance before extracting:</p>
+<pre><code class="language-bash">gh attestation verify &quot;avd-inspect-v1.8.1.zip&quot; --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref &quot;refs/tags/v1.8.1&quot; --deny-self-hosted-runners
+sha256sum -c &quot;avd-inspect-v1.8.1.zip.sha256&quot;
+</code></pre>
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>fix(release): escape $0 in release-inspect.yml heredoc and prepare v1.8.1 by @nickprignano in <a href="https://github.com/avd-ops/avd-inspect/pull/10">https://github.com/avd-ops/avd-inspect/pull/10</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-inspect/compare/v1.8.0...v1.8.1">https://github.com/avd-ops/avd-inspect/compare/v1.8.0...v1.8.1</a></p>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd-inspect-v1.8.1.zip">avd-inspect-v1.8.1.zip</a> (2.4 MB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd-inspect-v1.8.1.zip.sha256">avd-inspect-v1.8.1.zip.sha256</a> (89 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd_current_state_local.ps1">avd_current_state_local.ps1</a> (75.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.8.1/avd_current_state_local.ps1.sha256">avd_current_state_local.ps1.sha256</a> (94 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1">View release on GitHub</a> &middot; <a href="family/avd-inspect.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-ops-platform-v2026.12.1" data-release-card data-layer="front-door" data-repo="avd-ops" data-channel="prerelease">
 <div class="rm-top"><span class="chip mono">2026-12-29</span> <span class="chip mono">avd-ops</span> <span class="chip">front-door</span> <span class="rm-stage">Pre-release</span></div>
 <h3><a href="https://github.com/avd-ops/avd-ops/releases/tag/platform-v2026.12.1">avd-ops platform-v2026.12.1 — avd-ops platform-v2026.12.1</a></h3>

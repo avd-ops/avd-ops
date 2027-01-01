@@ -1,28 +1,24 @@
-# Repository Release Matrix (ADR 0029)
+# Repository Release Matrix (ADR 0029 / ADR 0084)
 
-Every active public repository listed in `repos.json` follows SemVer tagging on its default branch, leak-scanned release notes, and draft-then-publish immutable GitHub Releases.
+The 3 active public repositories listed in `repos.json` follow SemVer tagging (or CalVer `platform-v*` for the monthly BOM) on `main`, leak-scanned release notes, and immutable GitHub Releases. Archived pre-ADR-0084 repositories are read-only stubs and do not cut new releases.
 
 ## Cadence
 
 - **Monthly platform release train:** Patch Tuesday + 7 days (3rd Tuesday of the month, day 15–21), audited by `.github/workflows/release-train.yml` (`scripts/ops/release_train.py`).
 - **Platform BOM tag:** `platform-vYYYY.MM.PATCH` recorded in `platform-release.json`.
 - **Pre-release tags:** `-alpha.N`, `-beta.N`, `-rc.N` trigger `--prerelease` in `reusable-release.yml`; `platform-release.json` stays pinned to stable `/releases/latest` tags.
-- **Out-of-band fixes:** Urgent security or regression fixes ship as `.PATCH` releases.
+- **Out-of-band fixes:** Urgent security or regression fixes ship as `.PATCH` releases. Never delete or re-tag once a tag wrote a Sigstore/Rekor entry.
 
-## Per-Repository Matrix
+## Active Repository Matrix (ADR 0084)
 
-| Repo | Default branch | Tag prefix | Maturity | Release workflow | Specialized gate / note |
-|---|---|---|---|---|---|
-| `avd-current-state` | `main` | `v` | proven | `release-local.yml` | Windows runner for Azure Artifact Signing of `avd_current_state_local.ps1`; keep `main`-ancestry and leak scan |
-| `avd-assess` | `main` | `v` | pre-beta | `release.yml` | Strict 3-part SemVer (no `-rc` suffix); run `python3 scripts/bundle/build_bundle.py --check --ref HEAD`, schema diff, and dual Python/PS verifiers |
-| `avd-benchmark` | `main` | `v` | pre-beta | `reusable-release.yml` | Standard SemVer release |
-| `avd-landing-zone` | `master` | `v` | proven | `reusable-release.yml` | Default branch is `master` (not `main`); verify `Makefile` `LZ_REF` when tagging |
-| `avd-hcl` | `main` | `v` | parked | none required | Retired read-only reference; do not cut routine train releases |
-| `avd-swarm` | `main` | `v` | pre-beta | `release.yml` (standalone) | W1 workflow guard requires `contents: write`-only (no `id-token: write`, SHA-pinned actions) |
-| `avd-second-brain` | `main` | `v` | pre-beta | `reusable-release.yml` | Standard SemVer release |
-| `avd-remediate` | `main` | `v` | pre-beta | `reusable-release.yml` | Standard SemVer release |
-| `avd-linecheck` | `main` | `v` | pre-beta | `reusable-release.yml` | Standard SemVer release |
-| `avd-ops` | `main` | `ds-v`, `pe-v` | pre-beta | component tags | Multi-artifact component prefixes (`ds-v*` design system, `pe-v*` portal engine); `platform-v*` for monthly BOM |
+| Repo / Target | Default branch | Tag prefix | Release workflow | Specialized gate / note |
+|---|---|---|---|---|
+| `avd-inspect` | `main` | `v` | `release-inspect.yml` | Verifies `VERSION == ${TAG#v}`, 6 required `main` checks, leak scan, 4 assets (`.zip`, `.ps1`, 2 `.sha256`) + Sigstore attestation |
+| `avd-toolkit:standards` | `main` | `standards/v` | component release workflow | V2 component tag prefix (`standards/`) |
+| `avd-toolkit:deploy` | `main` | `deploy/v` | component release workflow | V2 component tag prefix (`deploy/`); check `Makefile` `LZ_REF` |
+| `avd-toolkit:benchmark` | `main` | `benchmark/v` | component release workflow | V2 component tag prefix (`benchmark/`) |
+| `avd-toolkit:workbench` | `main` | `workbench/v` | component release workflow | V2 component tag prefix (`workbench/`) |
+| `avd-ops` | `main` | `platform-v`, `ds-v`, `pe-v` | `release-platform.yml` / component tags | Monthly CalVer BOM (`platform-vYYYY.MM.PATCH`, notes only, `assets: []`) or design/portal component tags |
 
 ## Keep a Changelog Promotion Format
 
@@ -38,8 +34,8 @@ Move bullets from `## Unreleased` into a dated release heading right before tagg
 
 ## Makefile Pins
 
-`Makefile` carries three consumer-facing ref pins checked alongside `platform-release.json`:
+`Makefile` carries three consumer-facing ref pins updated by `cut_release.py --sync-makefile` alongside `platform-release.json`:
 
-- `LZ_REF` -> `avd-landing-zone`
-- `CS_REF` -> `avd-current-state`
-- `ASSESS_REF` -> `avd-assess`
+- `LZ_REF` -> `avd-toolkit:deploy`
+- `CS_REF` -> `avd-inspect`
+- `ASSESS_REF` -> `avd-toolkit:standards`

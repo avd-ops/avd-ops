@@ -3545,6 +3545,10 @@
   },
   {
    "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
+   "target": "decisions/0080-adopter-azure-github-only-boundary.md"
+  },
+  {
+   "source": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md",
    "target": "decisions/0046-centralized-script-and-report-guardrails.md"
   },
   {
