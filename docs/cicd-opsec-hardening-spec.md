@@ -142,6 +142,7 @@ Internal red-team review and an independent external review were completed again
 - **Tag ruleset lockout trap (R8):** `avd-toolkit` tag ruleset `30940238` has `bypass_actors: []`. Adding a `creation` rule without first adding admin and release-app bypass actors (matching `avd-inspect`) would lock out releases.
 - **Container image attestation blocker (R5):** `avd-toolkit` `workbench/scripts/check_workflows.py` rule W1 is not the blocker (`is_release_attest_job()` already allows `id-token: write` and `attestations: write`). Rule W5 blocks `id-token: write` when `pull_request` and `push` share one workflow file.
 - **Archived stub references and paste-back commands (R4):** `avd-toolkit/deploy/docs/` contains `9` files referencing archived `avd-landing-zone` (not `5`). When R4 lands, `site/deploy/deploy-core.js` and `site/deploy/index.html` also need paste-back SHA pin and CSP `form-action` alignment.
+- **`reusable-security.yml` SBOM tool checkout:** `.github/workflows/reusable-security.yml` intentionally pins `ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'` literally (commit `0509b165`) to satisfy CodeQL `actions/cache-poisoning` checks; replacing it with `ref: ${{ inputs.tools-ref }}` re-triggers 3 High alerts, so it is left untouched.
 
 ### Disposition (R1-R8)
 
@@ -159,7 +160,6 @@ Internal red-team review and an independent external review were completed again
 ### Additional zero-workflow-risk fixes shipped with this update
 
 - Fixed CodeQL High `#23` (`scripts/site/check-llms-route.mjs` static allowlist map) and `#19` (`scripts/build-family-readme.mjs` backslash escaping before pipe escaping).
-- Fixed `.github/workflows/reusable-security.yml` so `Fetch avd-ops SBOM tool` honors validated `inputs.tools-ref` (default SHA unchanged).
 - Added advisory `.github/CODEOWNERS` in `avd-ops` (`require_code_owner_review` remains `false`).
 - Extended `gh_org_audit.py --online` with read-only checks for private vulnerability reporting (`warn`), `dismiss_stale_reviews_on_push=false` (`info`), tag ruleset `creation` (`info`), and org `sha_pinning_required=false` (`info`).
 - Synced `docs/outside-agents.md` with live `30248739` `required_review_thread_resolution: true`.
