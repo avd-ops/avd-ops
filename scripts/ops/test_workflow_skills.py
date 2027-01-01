@@ -1309,12 +1309,108 @@ class HardenedWorkflowStructureTests(unittest.TestCase):
         self.assertIn("steps.creds.outputs.repo_name", text)
         self.assertIn("RELEASE_APP_ID", text)
         self.assertIn("RELEASE_APP_PRIVATE_KEY", text)
+        self.assertIn("permission-contents: write", text)
+        self.assertIn("permission-metadata: read", text)
+        self.assertIn("permission-pull-requests: write", text)
+        self.assertNotIn("permission-issues:", text)
         self.assertIn("git ls-remote --heads", text)
         self.assertIn("--force-with-lease=refs/heads/${BRANCH}:${REMOTE_SHA}", text)
 
         findings = GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven")
         bd_findings = [f for f in findings if "blog-digest.yml" in f.get("detail", "")]
         self.assertEqual(bd_findings, [], f"unexpected audit findings: {bd_findings}")
+
+    def test_cut_release_board_sync_and_secrets_workflows_hardened(self):
+        wf_dir = ROOT / ".github" / "workflows"
+
+        def _load_wf(name: str):
+            text = (wf_dir / name).read_text(encoding="utf-8")
+            wf = CHECK_HYGIENE.parse_workflow_yaml(text)
+            self.assertIsNotNone(wf.top_permissions, f"{name}: missing top-level permissions")
+            assert wf.top_permissions is not None
+            self.assertTrue(wf.top_permissions.is_empty, f"{name}: top-level permissions must be {{}}")
+            return text, wf
+
+        # cut-release.yml: split dry-run-read/tag-only token vs avd-ops-only BOM PR token
+        cr_text, cr_wf = _load_wf("cut-release.yml")
+        cr_job = cr_wf.jobs["cut"]
+        self.assertIsNotNone(cr_job.permissions)
+        assert cr_job.permissions is not None
+        self.assertEqual(cr_job.permissions.scopes, {"contents": "read"})
+        for target, _ in cr_job.uses_refs:
+            if not target.startswith("./"):
+                self.assertRegex(target, r"^[^@]+@[0-9a-f]{40}$", f"cut-release.yml: unpinned action: {target}")
+                self.assertRegex(
+                    cr_text,
+                    re.compile(re.escape(target) + r"[ \t]+#[ \t]*v\d+\.\d+\.\d+[ \t]*$", re.MULTILINE),
+                    f"cut-release.yml: missing clean version comment for {target}",
+                )
+        cr_tag_match = re.search(
+            r"- name: Mint avd-ops-release App token \(tag\)(.*?)(?=\n      - name:|\Z)",
+            cr_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(cr_tag_match, "cut-release.yml must have tag App token mint step")
+        cr_tag_block = cr_tag_match.group(1)
+        self.assertIn("repositories: 'avd-inspect,avd-toolkit,avd-ops'", cr_tag_block)
+        self.assertIn("permission-contents: ${{ inputs.dry_run && 'read' || 'write' }}", cr_tag_block)
+        self.assertIn("permission-metadata: read", cr_tag_block)
+        self.assertNotIn("permission-pull-requests:", cr_tag_block)
+        cr_bom_match = re.search(
+            r"- name: Mint avd-ops-release App token \(BOM PR\)(.*?)(?=\n      - name:|\Z)",
+            cr_text,
+            re.DOTALL,
+        )
+        self.assertIsNotNone(cr_bom_match, "cut-release.yml must have BOM PR App token mint step")
+        cr_bom_block = cr_bom_match.group(1)
+        self.assertIn("id: bom_app", cr_bom_block)
+        self.assertIn("repositories: avd-ops", cr_bom_block)
+        self.assertIn("permission-contents: write", cr_bom_block)
+        self.assertIn("permission-metadata: read", cr_bom_block)
+        self.assertIn("permission-pull-requests: write", cr_bom_block)
+        self.assertIn("BOM_PR_TOKEN: ${{ steps.bom_app.outputs.token }}", cr_text)
+        self.assertIn('REMOTE_URL="https://x-access-token:${BOM_PR_TOKEN}@github.com/${{ github.repository }}.git"', cr_text)
+        self.assertIn('export GH_TOKEN="$BOM_PR_TOKEN"', cr_text)
+
+        # board-sync.yml: clean version comment, repos lockstep with scripts/board/repos.txt, minimal permissions
+        bs_text, bs_wf = _load_wf("board-sync.yml")
+        bs_job = bs_wf.jobs["sync"]
+        self.assertIsNotNone(bs_job.permissions)
+        assert bs_job.permissions is not None
+        self.assertEqual(bs_job.permissions.scopes, {"contents": "read"})
+        self.assertRegex(
+            bs_text,
+            r"actions/create-github-app-token@[0-9a-f]{40} # v2\.2\.2\r?\n",
+            "board-sync.yml must have clean trailing '# v2.2.2' comment",
+        )
+        repos_txt_entries = [
+            line.strip().removeprefix("avd-ops/")
+            for line in (ROOT / "scripts" / "board" / "repos.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        bs_repos_match = re.search(r"^\s*repositories:\s*['\"]?([^'\"\r\n]+)['\"]?\s*$", bs_text, re.MULTILINE)
+        self.assertIsNotNone(bs_repos_match, "board-sync.yml must explicitly scope repositories:")
+        bs_repos = [r.strip() for r in bs_repos_match.group(1).split(",") if r.strip()]
+        self.assertEqual(bs_repos, repos_txt_entries, "board-sync.yml repositories: must match scripts/board/repos.txt")
+        self.assertIn("permission-issues: read", bs_text)
+        self.assertIn("permission-metadata: read", bs_text)
+        self.assertIn("permission-organization-projects: write", bs_text)
+        self.assertIn("permission-pull-requests: read", bs_text)
+        self.assertNotIn("permission-contents:", bs_text)
+
+        # secrets.yml: top-level {}, job contents: read, gitleaks pinned by sha256 digest
+        sec_text, sec_wf = _load_wf("secrets.yml")
+        sec_job = sec_wf.jobs["gitleaks"]
+        self.assertIsNotNone(sec_job.permissions)
+        assert sec_job.permissions is not None
+        self.assertEqual(sec_job.permissions.scopes, {"contents": "read"})
+        self.assertRegex(
+            sec_text,
+            r"zricethezav/gitleaks:v8\.28\.0@sha256:[0-9a-f]{64}",
+            "secrets.yml must pin zricethezav/gitleaks:v8.28.0 by @sha256 digest",
+        )
+
+        self.assertEqual(GH_ORG_AUDIT.audit_repo_workflows_static(ROOT, "avd-ops", "proven"), [])
 
 
 class L0SubstantiveDiffTests(unittest.TestCase):
