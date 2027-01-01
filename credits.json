@@ -644,9 +644,9 @@
     },
     {
       "name": "OWASP GenAI / Agentic Security Initiative",
-      "url": "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications",
+      "url": "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications/tree/99f4395589bdbd120ae961f9cd179e79d7f9b27f/initiatives/agent_security_initiative/agentic-top-10",
       "license": "CC BY-SA 4.0 (repo metadata NOASSERTION)",
-      "why": "Taxonomy reference for OWASP Top 10 for Agentic Applications (2026, ASI01-ASI10) and Agentic AI Threats and Mitigations v1.1 cited in docs/ecosystem-threat-model.md (checked 2027-01-01); zero prose copied into MIT files"
+      "why": "Taxonomy reference for the Agentic Security Initiative (ASI) Top 10 draft (ASI01-ASI10, separate from the legacy repo's archived 2023 LLM Top 10 v1.1 in Archive/1_1_vulns/) cited in docs/ecosystem-threat-model.md (checked 2027-01-01); zero prose copied into MIT files"
     },
     {
       "name": "NIST AI 100-2 (Adversarial Machine Learning Taxonomy)",
