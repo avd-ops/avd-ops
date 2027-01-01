@@ -42,7 +42,12 @@ def main(argv: list[str] | None = None) -> int:
     p_search.add_argument("--snapshot-id")
     p_search.add_argument("--include-proposed", action="store_true")
     p_search.add_argument("--allow-linear-fallback", action="store_true")
-    p_search.add_argument("--tier1-mode", choices=("none", "tier-1-onnx-vec", "tier-1-qmd"), default="none")
+    p_search.add_argument(
+        "--tier1-mode",
+        choices=("none", "tier-1-onnx-vec", "tier-1-qmd"),
+        default="none",
+        help="Optional Tier 1 hybrid backend; tier-1-onnx-vec currently runs the stdlib concept-hash embedder (ONNX/sqlite-vec not yet wired).",
+    )
     p_search.add_argument("--tier1-pins", help="Path to tier1-pins.json for tier-1-onnx-vec")
 
     p_query = sub.add_parser("query", help="Run query_estate")

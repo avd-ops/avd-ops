@@ -42,7 +42,7 @@ from avd_estate_rag import (
 )
 from avd_estate_rag._c36_validators import validate_estate_index_response
 from avd_estate_rag.storage import write_current_pointer
-from avd_estate_rag.tier1_vec import open_vec_sqlite
+from avd_estate_rag.tier1_vec import compute_stdlib_embedder_sha256, open_vec_sqlite
 from test_gates_1_to_6 import _assemble_canaries, _load_golden, _make_inputs
 
 PINS_PATH = REPO_ROOT / "estate_rag" / "tier1" / "tier1-pins.json"
@@ -121,10 +121,14 @@ class TestGate8AndTier1(unittest.TestCase):
     def test_supply_chain_pins_and_rejections(self) -> None:
         manifest = verify_tier1_supply_chain(PINS_PATH)
         self.assertTrue(manifest["requireHashes"])
+        self.assertEqual(manifest["backendKind"], "stdlib-concept-hash")
+        self.assertEqual(manifest["packages"], [])
+        self.assertEqual(manifest["models"][0]["artifactSha256"], compute_stdlib_embedder_sha256(128))
         self.assertEqual(manifest["models"][0]["embeddingConfigSha256"], compute_embedding_config_sha256(manifest["models"][0]))
 
-        # Valid uv-style --require-hashes lockfile text passes.
-        good_lock = "sqlite-vec==0.1.6 \\\n    --hash=sha256:" + ("a" * 64) + "\n"
+        # Valid uv-style --require-hashes lockfile text passes with real-looking digest.
+        real_pkg_sha = hashlib.sha256(b"sqlite-vec-0.1.6-wheel").hexdigest()
+        good_lock = f"sqlite-vec==0.1.6 \\\n    --hash=sha256:{real_pkg_sha}\n"
         verify_tier1_supply_chain(PINS_PATH, lockfile_text=good_lock)
 
         # Unhashed lockfile fails closed.
@@ -133,15 +137,67 @@ class TestGate8AndTier1(unittest.TestCase):
 
         # Floating version pin fails closed.
         with self.assertRaises(C36Error):
-            verify_tier1_supply_chain(PINS_PATH, lockfile_text="sqlite-vec>=0.1.0 --hash=sha256:" + ("a" * 64))
+            verify_tier1_supply_chain(PINS_PATH, lockfile_text=f"sqlite-vec>=0.1.0 --hash=sha256:{real_pkg_sha}")
 
-        # Disallowed GPL license fails closed.
-        bad_pins = self.base / "bad-pins.json"
+        # Placeholder hashes fail closed.
+        for bad_hex in ("0" * 64, "1" * 64, "01" * 32, "0123456789abcdef" * 4):
+            bad_pins = self.base / "bad-placeholder-pins.json"
+            mut = json.loads(PINS_PATH.read_text(encoding="utf-8"))
+            mut["models"][0]["artifactSha256"] = bad_hex
+            mut["models"][0]["embeddingConfigSha256"] = compute_embedding_config_sha256(mut["models"][0])
+            bad_pins.write_text(json.dumps(mut), encoding="utf-8")
+            with self.assertRaises(C36Error):
+                verify_tier1_supply_chain(bad_pins)
+
+        # embeddingConfigSha256 mismatch fails closed.
+        bad_cfg = self.base / "bad-cfg-pins.json"
         mut = json.loads(PINS_PATH.read_text(encoding="utf-8"))
-        mut["packages"][0]["license"] = "GPL-3.0-only"
-        bad_pins.write_text(json.dumps(mut), encoding="utf-8")
+        mut["models"][0]["embeddingConfigSha256"] = hashlib.sha256(b"wrong").hexdigest()
+        bad_cfg.write_text(json.dumps(mut), encoding="utf-8")
         with self.assertRaises(C36Error):
-            verify_tier1_supply_chain(bad_pins)
+            verify_tier1_supply_chain(bad_cfg)
+
+        # Non-empty packages under stdlib-concept-hash fails closed.
+        bad_stdlib_pkg = self.base / "bad-stdlib-pkg.json"
+        mut = json.loads(PINS_PATH.read_text(encoding="utf-8"))
+        mut["packages"] = [{"name": "sqlite-vec", "version": "==0.1.6", "license": "MIT", "sha256": real_pkg_sha}]
+        bad_stdlib_pkg.write_text(json.dumps(mut), encoding="utf-8")
+        with self.assertRaises(C36Error):
+            verify_tier1_supply_chain(bad_stdlib_pkg)
+
+        # Empty packages under onnx-sqlite-vec fails closed.
+        bad_onnx_empty = self.base / "bad-onnx-empty.json"
+        mut = json.loads(PINS_PATH.read_text(encoding="utf-8"))
+        mut["backendKind"] = "onnx-sqlite-vec"
+        mut["packages"] = []
+        bad_onnx_empty.write_text(json.dumps(mut), encoding="utf-8")
+        with self.assertRaises(C36Error):
+            verify_tier1_supply_chain(bad_onnx_empty)
+
+        # Unknown backendKind fails closed.
+        bad_backend = self.base / "bad-backend.json"
+        mut = json.loads(PINS_PATH.read_text(encoding="utf-8"))
+        mut["backendKind"] = "unknown-backend"
+        bad_backend.write_text(json.dumps(mut), encoding="utf-8")
+        with self.assertRaises(C36Error):
+            verify_tier1_supply_chain(bad_backend)
+
+        # Disallowed GPL license and missing lockfile coverage fail closed on onnx-sqlite-vec.
+        bad_lic = self.base / "bad-lic-pins.json"
+        mut = json.loads(PINS_PATH.read_text(encoding="utf-8"))
+        mut["backendKind"] = "onnx-sqlite-vec"
+        mut["packages"] = [{"name": "sqlite-vec", "version": "==0.1.6", "license": "GPL-3.0-only", "sha256": real_pkg_sha}]
+        bad_lic.write_text(json.dumps(mut), encoding="utf-8")
+        with self.assertRaises(C36Error):
+            verify_tier1_supply_chain(bad_lic)
+
+        good_onnx = self.base / "good-onnx-pins.json"
+        mut["packages"][0]["license"] = "MIT"
+        good_onnx.write_text(json.dumps(mut), encoding="utf-8")
+        verify_tier1_supply_chain(good_onnx, lockfile_text=good_lock)
+        other_sha = hashlib.sha256(b"other-wheel").hexdigest()
+        with self.assertRaises(C36Error):
+            verify_tier1_supply_chain(good_onnx, lockfile_text=f"other-pkg==1.0.0 --hash=sha256:{other_sha}\n")
 
     def test_offline_artifact_and_subprocess_embedder_timeout_and_concurrency(self) -> None:
         artifact = self.base / "model.onnx"
@@ -341,6 +397,10 @@ class TestGate8AndTier1(unittest.TestCase):
             )
             t1_cold_latencies.append((time.perf_counter() - sc) * 1000.0)
             self.assertEqual(e1["engineTier"], "tier-1-onnx-vec")
+            self.assertTrue(
+                any(w.get("code") == "TIER1_STDLIB_EMBEDDER" for w in e1.get("warnings", [])),
+                f"expected TIER1_STDLIB_EMBEDDER warning in {e1.get('warnings')}",
+            )
             if _hit_at_3(e1, q["expectedIds"]):
                 t1_sym_hits += 1
 
