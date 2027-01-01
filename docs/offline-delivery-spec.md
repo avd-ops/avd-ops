@@ -2,7 +2,7 @@
 
 > Community research project. Use at your own risk. No warranty.
 
-- **Status:** Proposed (2027-01-01), open for review. Nothing here is built.
+- **Status:** Direction set by the owner (2027-01-01), open for outside review. Nothing here is built.
 - **Checked:** 2027-01-01, against `avd-inspect` [`09ac30a`](https://github.com/avd-ops/avd-inspect/commit/09ac30ae6c385a4bae89e985e2fa1d0528fbee4c), `avd-toolkit` [`fb8e558`](https://github.com/avd-ops/avd-toolkit/commit/fb8e5583ebd8b271a4efe1adeef437dcf9ccc2a8) and `Azure/FederalAVD` [`a4e32ef`](https://github.com/Azure/FederalAVD/commit/a4e32ef43069f145842da462806e9f8548745846).
 - **Scope:** `avd-inspect` and `avd-toolkit` `deploy/` first, then the benchmark runner. All offline work; no Azure spend.
 
@@ -64,24 +64,37 @@ Each phase is its own PR and is useful without the next one. Code changes land i
 | Phase | Change | Repo | Needs |
 |---|---|---|---|
 | 1 | Document the git bundle path that works today | `avd-ops` | This plan approved |
-| 2 | Offline switch and approved mirrors | `avd-toolkit` `deploy/` | Answer to Q1 |
-| 3 | Offline bundle builder | `avd-toolkit` | Phase 2, answer to Q2 |
-| 4 | Runner without GitHub | `avd-toolkit` `benchmark/` | Phase 2 |
-| 5 | Test with GitHub blocked in CI | `avd-toolkit`, `avd-inspect` | Phases 2 and 3 |
+| 2 | One home for the deploy scripts | `avd-toolkit`, then `avd-ops` | This plan approved |
+| 3 | Offline switch and approved mirrors | `avd-toolkit` `deploy/` | Nothing else |
+| 4 | Offline bundle builder | `avd-toolkit` | Phase 3 |
+| 5 | Runner without GitHub | `avd-toolkit` `benchmark/` | Phase 3 |
+| 6 | Test with GitHub blocked in CI | `avd-toolkit`, `avd-inspect` | Phases 3 and 4 |
+
+Phase 1 ships by itself. Phase 3 is built only in `avd-toolkit`, so it doesn't have to wait for phase 2 to finish.
 
 ### Phase 1. Document what works today
 
 - **Change:** Add a walkthrough under `docs/knowledge/getting-started/`: make a git bundle of FederalAVD at the pinned commit, record its SHA-256, transfer it, clone it, set `origin`, and run deploy. Do the same for Mission Landing Zone. Cover `Save-Module` for the Az modules, and verifying release attestations before transfer.
 - **Done when:** Someone follows the page on a machine that can't reach GitHub and gets through an `-EstimateOnly` run and the checkout check.
 
-### Phase 2. Offline switch and approved mirrors
+### Phase 2. One home for the deploy scripts
+
+`avd-toolkit` is the source for the deploy scripts. `avd-ops` is docs and the website.
+
+- **Compared on 2027-01-01:** Five operator files are in both repos: two are identical and three differ (`FederalAvdDeploy.psm1`, `MissionLzDeploy.psm1`, `ConvertFrom-AvdIntakeToDeployConfig.ps1`). By line count nearly all of the difference is extra code in `avd-toolkit`. The few lines found only here need a check before anything is removed.
+- **Not duplicates:** The other nine files in `scripts/deploy/` here include the website data builders, the price refresh and the upstream drift watchers. `avd-toolkit` `deploy/` has its own copy of `probe-contract.json` but not of the other eight. The Azure Double test also exists only here.
+- **Change:** First move the Azure Double test, and anything else worth keeping, to `avd-toolkit`. Then point the docs, the `/deploy/` page, CI and the scripts that call these files at `avd-toolkit`. Then remove the five operator files and their tests from `avd-ops`. What only builds the website stays.
+- **Until then:** No feature changes to the copies here. Fixes go to `avd-toolkit`.
+- **Done when:** The five operator files exist only in `avd-toolkit`, the site still builds, CI passes in both repos, and no page tells anyone to run a deploy script from `avd-ops`.
+
+### Phase 3. Offline switch and approved mirrors
 
 - **Change:** Expose `-OfflineOnly` on `Invoke-FederalAvdDeploy.ps1` and `Invoke-MissionLzDeploy.ps1`, and pass it through the normal and resume paths. Add one parameter, `-ApprovedMirrorUrl`, that accepts an exact HTTPS URL and is empty by default. Apply the same offline rule to `Invoke-AvdControlPlanes.ps1`: fail with the missing folder's name and commit, don't clone.
 - **Mirror rules:** Exact match on the full URL, no wildcards. Reject anything that isn't HTTPS or that carries a user name, password or token.
 - **Tests:** Approved mirror at the pinned commit passes. Unapproved mirror fails. Approved mirror at the wrong commit fails. A changed file at the right commit fails. No parameter behaves exactly as today. `-OfflineOnly` makes no network call.
 - **Done when:** Those tests pass for both FederalAVD and Mission Landing Zone.
 
-### Phase 3. Offline bundle builder
+### Phase 4. Offline bundle builder
 
 - **Change:** A script that runs on the connected side and writes one folder: the `avd-inspect` and `avd-toolkit` releases, git bundles of FederalAVD and Mission Landing Zone at the pinned commits, the Az modules at pinned versions, and a manifest with each file's source, version, size and SHA-256. A matching script checks the manifest after transfer.
 - **Start from:** `benchmark/packaging/federalavd/New-AvdBenchmarkOfflineBundle.ps1`, which already builds a hashed bundle for the benchmark guest.
@@ -89,27 +102,29 @@ Each phase is its own PR and is useful without the next one. Code changes land i
 - **Size:** The FederalAVD git bundle alone was 126 MB with full history.
 - **Done when:** A bundle built on one machine passes verification and the phase 1 walkthrough on another with GitHub blocked, and a changed byte makes verification fail.
 
-### Phase 4. Runner without GitHub
+### Phase 5. Runner without GitHub
 
 - **Change:** Let `commercial` and `usgov` use the approved mirror path the air-gapped profiles already have in `benchmark/scripts/runner/entrypoint.sh`. The commit pin and the signed-off batch hash stay required.
 - **Not included:** Baking the code into the container image. It removes the clone step completely, but adds an image to build and patch for every release. Revisit it if mirrors aren't enough.
 - **Done when:** Offline tests cover an approved mirror, an unapproved one and a wrong commit. A live run is separate and needs its own estimate and the owner's go.
 
-### Phase 5. Keep it working
+### Phase 6. Keep it working
 
 - **Change:** A CI job that builds the bundle, blocks outbound network, then runs the verify step, the checkout check, `-EstimateOnly`, and the `avd-inspect` report scripts against the sample data.
 - **Done when:** The job fails if someone adds a new GitHub call to one of those paths.
 
-## 5. Questions for the owner
+## 5. Decisions
 
-| # | Question | Suggested answer |
+The owner settled these on 2027-01-01. Reviewers can still challenge them.
+
+| # | Question | Decision |
 |---|---|---|
-| Q1 | Keep the `origin` check and add approved mirrors, or drop the check because the SHA already proves the content? | Keep it and add mirrors. It catches honest mistakes early and keeps the change small |
-| Q2 | Builder script only, or also publish a ready-made bundle? | Builder only, until redistribution rights are settled |
-| Q3 | `scripts/deploy/` here and `deploy/scripts/deploy/` in `avd-toolkit` both hold the deploy modules, and the copies have drifted. Which one is the source? | `avd-toolkit`, per [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md). Settle this before phase 2 so the fix isn't made twice |
-| Q4 | Is phase 1 worth shipping alone? | Yes. It needs no code and helps FederalAVD users now |
+| D1 | Keep the `origin` check, or drop it because the SHA already proves the content? | Keep it and add approved mirrors. It catches honest mistakes early |
+| D2 | Publish a ready-made bundle, or only the script that builds one? | Script only |
+| D3 | Which copy of the deploy scripts is the source? | `avd-toolkit`. `avd-ops` is docs and the website, in line with [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md) |
+| D4 | Ship phase 1 by itself? | Yes |
 
-If Q1 is accepted, record it as a decision in the phase 2 work.
+Phase 3 records D1 as a decision record when it is built.
 
 ## 6. What this plan doesn't claim
 
@@ -119,4 +134,4 @@ If Q1 is accepted, record it as a decision in the phase 2 work.
 
 ## 7. How to review this
 
-Useful feedback: a step that wouldn't pass a real transfer review, a GitHub dependency missing from section 2, or a simpler way to do phase 2 or 3. Comment on the pull request or open an issue, and leave out any organization, network or tenant details.
+Useful feedback: a step that wouldn't pass a real transfer review, a GitHub dependency missing from section 2, something else in `avd-ops` that calls the deploy scripts, or a simpler way to do phases 2 to 4. Comment on the pull request or open an issue, and leave out any organization, network or tenant details.
