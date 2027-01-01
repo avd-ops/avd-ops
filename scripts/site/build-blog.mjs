@@ -33,6 +33,34 @@ const CATEGORY_ACCENT = {
   Engineering: PROFILE.colors['--brand'].dark,
 };
 
+export const STANDARDS_REF_RE = /^(ref|obs|gap):[A-Za-z0-9][A-Za-z0-9._-]*(?:#[A-Za-z0-9][A-Za-z0-9._:-]*)?$/;
+
+export function parseStandardsRefs(rawVal, context = 'standardsRefs') {
+  let parsed;
+  try {
+    parsed = JSON.parse(rawVal);
+  } catch {
+    throw new Error(`${context}: must be a valid JSON array of ref:/obs:/gap: strings`);
+  }
+  if (!Array.isArray(parsed)) {
+    throw new Error(`${context}: must be a JSON array`);
+  }
+  const seen = new Set();
+  for (const item of parsed) {
+    if (typeof item !== 'string' || !item) {
+      throw new Error(`${context}: every entry must be a non-empty string`);
+    }
+    if (item.includes('..') || item.includes('//') || !STANDARDS_REF_RE.test(item)) {
+      throw new Error(`${context}: invalid standards reference ID "${item}"`);
+    }
+    if (seen.has(item)) {
+      throw new Error(`${context}: duplicate standards reference ID "${item}"`);
+    }
+    seen.add(item);
+  }
+  return parsed;
+}
+
 export function parseFrontMatter(raw) {
   const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
   const meta = {};
@@ -42,6 +70,10 @@ export function parseFrontMatter(raw) {
       if (!kv) continue;
       const key = kv[1];
       let val = kv[2].trim();
+      if (key === 'standardsRefs') {
+        meta[key] = parseStandardsRefs(val);
+        continue;
+      }
       if (val.startsWith('[') && val.endsWith(']')) {
         try {
           const parsed = JSON.parse(val);
@@ -272,6 +304,7 @@ export function loadPosts(srcDir = SRC_DIR) {
       summary,
       repos,
       tags,
+      standardsRefs: Array.isArray(meta.standardsRefs) ? meta.standardsRefs : [],
       readTime,
       readTimeLabel,
       kind,

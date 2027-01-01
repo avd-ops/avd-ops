@@ -20,7 +20,7 @@ import {
   defaultDigestRange,
   fetchPages,
 } from '../scripts/site/draft-blog.mjs';
-import { loadPosts, buildFeedXml, inferAutoTags, inferAutoRepos, formatByline, parseFrontMatter } from '../scripts/site/build-blog.mjs';
+import { loadPosts, buildFeedXml, inferAutoTags, inferAutoRepos, formatByline, parseFrontMatter, STANDARDS_REF_RE } from '../scripts/site/build-blog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -379,4 +379,47 @@ test('fetchPages fails closed when maxPages is exhausted before stopWhen fires',
     },
   });
   assert.equal(stopped.length, 200);
+});
+
+test('standardsRefs front matter is strictly validated and exposed on loadPosts()', () => {
+  const valid = parseFrontMatter(
+    '---\ntitle: "Test"\nstandardsRefs: ["ref:avd-service-limits#hosts-per-pool", "ref:waf-cost-optimization-checklist#CO:02", "obs:fslogix-cloud-only-users-work", "gap:scale-and-sharding"]\n---\n# Test\n',
+  );
+  assert.deepEqual(valid.meta.standardsRefs, [
+    'ref:avd-service-limits#hosts-per-pool',
+    'ref:waf-cost-optimization-checklist#CO:02',
+    'obs:fslogix-cloud-only-users-work',
+    'gap:scale-and-sharding',
+  ]);
+
+  const invalidCases = [
+    'not-an-array',
+    '["ref:ok",]',
+    '[123]',
+    '[""]',
+    '["ref:foo", "ref:foo"]',
+    '["ref:../escape"]',
+    '["ref:a//b"]',
+    '["ref:foo#"]',
+    '["ref:#bar"]',
+    '["dim:capacity.service-limits"]',
+  ];
+  for (const bad of invalidCases) {
+    assert.throws(
+      () => parseFrontMatter(`---\ntitle: "Bad"\nstandardsRefs: ${bad}\n---\n# Bad\n`),
+      /standardsRefs/,
+      `expected rejection for standardsRefs: ${bad}`,
+    );
+  }
+
+  for (const p of loadPosts()) {
+    assert.ok(Array.isArray(p.standardsRefs), `${p.url}: standardsRefs must be an array`);
+    const seen = new Set();
+    for (const ref of p.standardsRefs) {
+      assert.equal(typeof ref, 'string', `${p.url}: standardsRef must be string`);
+      assert.match(ref, STANDARDS_REF_RE, `${p.url}: invalid standardsRef ${ref}`);
+      assert.ok(!seen.has(ref), `${p.url}: duplicate standardsRef ${ref}`);
+      seen.add(ref);
+    }
+  }
 });

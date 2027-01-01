@@ -190,6 +190,7 @@ Base URL: https://avd-ops.dev/
 - [0084. Consolidate avd-ops to a three-active-repo core, archive vault, and component tags](https://avd-ops.dev/docs/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md): accepted
 - [0085. Deterministic canary lures, keyed redaction, and giveaway self-audits](https://avd-ops.dev/docs/decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md): proposed
 - [0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench](https://avd-ops.dev/docs/decisions/0086-agentic-five-portal-admin-workbench.md): accepted
+- [0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it](https://avd-ops.dev/docs/decisions/0087-upstream-map-graph-search-and-blog-sot.md): accepted
 
 ## Related knowledge bases
 

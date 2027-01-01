@@ -39,6 +39,21 @@
 > Krippendorff's $\alpha$ becomes the primary `L0`–`L3` IRR metric (with threshold re-calibration
 > note for `0.75`). The locked 2026-12-10 text below remains preserved verbatim.
 
+> **Post-registration amendment (2027-01-01, ADR 0087):** Superseding the `WAF AVD + CAF AVD`
+> corpus wording in §1 (`H2.2`) without modifying the locked 2026-12-10 protocol cards below,
+> [Decision 0087](../knowledge/decisions/0087-upstream-map-graph-search-and-blog-sot.md) amends
+> `H2.2` to track the pinned **AVD Review Checklist** (`130` items) and active **Microsoft APRL
+> AVD advisories** (`4 + 23 = 27` active, frozen by manifest hash in Phase 2 so later upstream
+> disables cannot silently shrink the denominator) separately—never pooled—because all 10
+> `caf-avd-*` references are `deprecated: true` and redirect upstream (while 9 `waf-*` references
+> remain `deprecated: false`). For map second-reader checks (`§5.2`), any 30-row cold cross-family
+> AI run is labeled strictly as a pilot packet sanity check (zero PAYG / prepaid quota only), not
+> a confirmatory IRR pass; confirmatory human IRR uses Krippendorff's alpha (ordinal for `L0`–`L3`
+> per Decision 0059; set-distance or nominal/binary per-pair for closed multi-label map links)
+> with 95% CIs. Phase 2 search abstention (`§5.5`) sets a separate negative-only floor of `>= 59`
+> independent in-domain AVD unanswerable queries requiring **0 false answers** for the exact
+> one-sided 95% Clopper-Pearson upper bound (`4.95% < 5%`; `300` with 0 false answers targets `< 1%`).
+
 ---
 
 ## 1. Pre-registered protocol cards (`T1` and `T2`)

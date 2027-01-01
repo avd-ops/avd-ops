@@ -59,6 +59,13 @@ from .tier1_supply_chain import (
 DEFAULT_VEC_DIMENSIONS = 128
 DEFAULT_MIN_COSINE = 0.34
 DEFAULT_DEADLINE_MS = 5000
+STDLIB_EMBEDDER_VERSION = "1.0.0"
+STDLIB_TOKENIZER_REVISION = "unicode-word-v1"
+STDLIB_TOKEN_WEIGHT = 0.9
+STDLIB_CLUSTER_BASE_WEIGHT = 1.5
+STDLIB_CLUSTER_LOG_WEIGHT = 0.5
+STDLIB_MAX_TEXT_LEN = 4000
+STDLIB_HASH_ALGO = "blake2b-8-le-sign"
 _TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
 
 # Domain concept-synonym clusters for the zero-dependency offline deterministic embedder.
@@ -130,23 +137,42 @@ def _hash_feature(feature: str, dim: int) -> tuple[int, float]:
     return val % dim, sign
 
 
+def compute_stdlib_embedder_sha256(dimensions: int = DEFAULT_VEC_DIMENSIONS) -> str:
+    """Compute canonical, OS-independent SHA-256 binding all stdlib embedder parameters."""
+    canonical = {
+        "algorithm": STDLIB_HASH_ALGO,
+        "clusterBaseWeight": STDLIB_CLUSTER_BASE_WEIGHT,
+        "clusterLogWeight": STDLIB_CLUSTER_LOG_WEIGHT,
+        "clusters": {k: list(v) for k, v in sorted(_CONCEPT_CLUSTERS.items())},
+        "dimensions": int(dimensions),
+        "maxTextLen": STDLIB_MAX_TEXT_LEN,
+        "minCosine": DEFAULT_MIN_COSINE,
+        "tokenPattern": _TOKEN_RE.pattern,
+        "tokenWeight": STDLIB_TOKEN_WEIGHT,
+        "tokenizerRevision": STDLIB_TOKENIZER_REVISION,
+        "version": STDLIB_EMBEDDER_VERSION,
+    }
+    payload = json.dumps(canonical, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
 def embed_text_stdlib(text: str, dimensions: int = DEFAULT_VEC_DIMENSIONS) -> list[float]:
     """Deterministic CPU-only concept+token hashed embedding (zero external dependencies)."""
     vec = [0.0] * dimensions
-    clean = sanitize_text(text, max_code_points=4000, max_utf8_bytes=4000).casefold()
+    clean = sanitize_text(text, max_code_points=STDLIB_MAX_TEXT_LEN, max_utf8_bytes=STDLIB_MAX_TEXT_LEN).casefold()
     tokens = _TOKEN_RE.findall(clean)
     if not tokens:
         return vec
     seen_clusters: dict[str, int] = {}
     for tok in tokens:
         idx, sign = _hash_feature(f"tok:{tok}", dimensions)
-        vec[idx] += 0.9 * sign
+        vec[idx] += STDLIB_TOKEN_WEIGHT * sign
         for cid in _TOKEN_TO_CLUSTERS.get(tok, ()):
             seen_clusters[cid] = seen_clusters.get(cid, 0) + 1
     for cid, count in seen_clusters.items():
         # Balanced concept cluster signal so paraphrased queries recall docs while
         # out-of-domain queries sharing one token stay below the abstention threshold.
-        weight = 1.5 + (0.5 * math.log1p(count))
+        weight = STDLIB_CLUSTER_BASE_WEIGHT + (STDLIB_CLUSTER_LOG_WEIGHT * math.log1p(count))
         idx, sign = _hash_feature(f"cls:{cid}", dimensions)
         vec[idx] += weight * sign
     norm = math.sqrt(sum(v * v for v in vec))
