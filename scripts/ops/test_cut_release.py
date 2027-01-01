@@ -473,6 +473,119 @@ class CutReleaseTests(unittest.TestCase):
                     2,
                 )
 
+    def test_classify_check_runs_and_wait_for_green_ci(self) -> None:
+        all_green, has_fail, note = cut_release.classify_check_runs(
+            [{"name": "build", "status": "in_progress", "conclusion": ""}]
+        )
+        self.assertFalse(all_green)
+        self.assertFalse(has_fail)
+        self.assertIn("build (in_progress)", note)
+
+        all_green_f, has_fail_f, note_f = cut_release.classify_check_runs(
+            [
+                {"name": "build", "status": "in_progress", "conclusion": ""},
+                {"name": "lint", "status": "completed", "conclusion": "failure"},
+            ]
+        )
+        self.assertFalse(all_green_f)
+        self.assertTrue(has_fail_f)
+        self.assertIn("lint (failure)", note_f)
+
+        # Polls pending -> green
+        with mock.patch.object(
+            cut_release,
+            "github_request",
+            side_effect=[
+                {"check_runs": [{"name": "ci", "status": "in_progress", "conclusion": ""}]},
+                {"check_runs": [{"name": "ci", "status": "completed", "conclusion": "success"}]},
+            ],
+        ) as gh_mock, mock.patch.object(cut_release.time, "sleep") as sleep_mock:
+            ok, note_ok = cut_release.wait_for_green_ci("avd-ops/avd-inspect", "a" * 40, "tok", timeout_sec=60, poll_sec=1)
+        self.assertTrue(ok)
+        self.assertEqual(note_ok, "all-green")
+        self.assertEqual(gh_mock.call_count, 2)
+        self.assertEqual(sleep_mock.call_count, 1)
+
+        # Fails fast on real failure with zero sleeps
+        with mock.patch.object(
+            cut_release,
+            "github_request",
+            return_value={"check_runs": [{"name": "ci", "status": "completed", "conclusion": "failure"}]},
+        ) as gh_fail, mock.patch.object(cut_release.time, "sleep") as sleep_fail:
+            ok_fail, note_fail = cut_release.wait_for_green_ci("avd-ops/avd-inspect", "a" * 40, "tok", timeout_sec=60, poll_sec=1)
+        self.assertFalse(ok_fail)
+        self.assertIn("ci (failure)", note_fail)
+        self.assertEqual(gh_fail.call_count, 1)
+        sleep_fail.assert_not_called()
+
+        # Times out on stuck in_progress check
+        with mock.patch.object(
+            cut_release,
+            "github_request",
+            return_value={"check_runs": [{"name": "ci", "status": "in_progress", "conclusion": ""}]},
+        ), mock.patch.object(cut_release.time, "sleep"), mock.patch.object(
+            cut_release.time,
+            "monotonic",
+            side_effect=[0.0, 2.0],
+        ):
+            ok_to, note_to = cut_release.wait_for_green_ci("avd-ops/avd-inspect", "a" * 40, "tok", timeout_sec=1, poll_sec=1)
+        self.assertFalse(ok_to)
+        self.assertIn("ci (in_progress)", note_to)
+
+    def test_main_publish_pending_fails_closed_and_skips_bom_output(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            repos_file = tmp_dir / "repos.json"
+            summary_file = tmp_dir / "summary.md"
+            output_file = tmp_dir / "gh_output.txt"
+            repos_file.write_text(
+                json.dumps(
+                    {
+                        "repos": [
+                            {"name": "avd-inspect", "repo": "avd-ops/avd-inspect", "branch": "main", "maturity": "proven"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            def fake_gh(path: str, token: str, method: str = "GET", payload=None):
+                if "/releases?" in path:
+                    return [{"tag_name": "v1.8.0", "draft": False, "prerelease": False}]
+                if "/branches/" in path:
+                    return {"commit": {"sha": "b" * 40}}
+                if "/compare/" in path:
+                    return {"ahead_by": 1, "commits": [{"commit": {"message": "fix: escape dollar"}}]}
+                if "/check-runs" in path:
+                    return {"check_runs": [{"name": "ci", "status": "completed", "conclusion": "success"}]}
+                return {}
+
+            with mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}), mock.patch.object(
+                cut_release, "github_request", side_effect=fake_gh
+            ), mock.patch.object(
+                cut_release, "create_annotated_tag", return_value={"ref": "refs/tags/v1.8.1"}
+            ), mock.patch.object(
+                cut_release, "wait_for_published_release", return_value=False
+            ):
+                rc = cut_release.main(
+                    [
+                        "--repos-file",
+                        str(repos_file),
+                        "--target",
+                        "avd-inspect",
+                        "--apply",
+                        "--wait-releases-seconds",
+                        "1",
+                        "--summary-out",
+                        str(summary_file),
+                        "--github-output",
+                        str(output_file),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertIn("(publish-pending)", summary_file.read_text(encoding="utf-8"))
+            self.assertIn("tagged_count=0", output_file.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

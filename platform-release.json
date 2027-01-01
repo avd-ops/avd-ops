@@ -9,9 +9,9 @@
       "repo": "avd-ops/avd-inspect",
       "layer": "assess",
       "maturity": "proven",
-      "tag": null,
-      "publishedAt": null,
-      "releaseUrl": null
+      "tag": "v1.8.1",
+      "publishedAt": "2027-01-01",
+      "releaseUrl": "https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1"
     },
     {
       "name": "avd-toolkit",
