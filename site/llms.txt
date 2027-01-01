@@ -34,6 +34,7 @@ Base URL: https://avd-ops.dev/
 - [AVD Migration Playbook](https://avd-ops.dev/docs/getting-started/migration-playbook.md): Run an open-source, Microsoft-aligned AVD migration using CAF/WAF/Windows 365 guidance, migration-factory, and Wave Runbook Packages (status: partial)
 - [Multi-tenant and multi-subscription lab bootstrap](https://avd-ops.dev/docs/getting-started/multi-tenant-lab-bootstrap.md): Bootstrap checklist for the 4-subscription ALZ primary tenant and secondary T2T Entra tenant at $0/mo idle cost (status: plan)
 - [Near-zero security posture and detection validation](https://avd-ops.dev/docs/getting-started/near-zero-security-validation.md): Operator runbook, AVD threat coverage matrix, incremental-cost and sovereign capability tables, preflight checklist, and external tool decay rules (status: verified)
+- [Use avd-ops without GitHub access (Phase 1)](https://avd-ops.dev/docs/getting-started/offline-delivery.md): Run avd-toolkit deploy and avd-inspect on networks blocking GitHub using git bundles, Save-Module, and offline attestation checks. (status: partial)
 - [Stand up remediate and Workbench in a lab](https://avd-ops.dev/docs/getting-started/remediate-and-swarm.md): Launch avd-toolkit/workbench/remediate locally against an estate vault, and run the spend-guarded S1a spike in a dedicated lab (status: unverified)
 - [Keep your files in Cloud Shell](https://avd-ops.dev/docs/getting-started/shell-cloud-shell-storage.md): Mount a storage account so Cloud Shell keeps your home folder, and add a start-up profile that checks the session and reinstalls missing modules (status: partial)
 - [Run the AVD repos in GitHub Codespaces](https://avd-ops.dev/docs/getting-started/shell-codespaces.md): Set up a GitHub codespace with PowerShell 7, Azure CLI and Bicep for the AVD repos, kept at $0 inside the free monthly allowance (status: partial)
@@ -191,6 +192,7 @@ Base URL: https://avd-ops.dev/
 - [0085. Deterministic canary lures, keyed redaction, and giveaway self-audits](https://avd-ops.dev/docs/decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md): proposed
 - [0086. Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench](https://avd-ops.dev/docs/decisions/0086-agentic-five-portal-admin-workbench.md): accepted
 - [0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it](https://avd-ops.dev/docs/decisions/0087-upstream-map-graph-search-and-blog-sot.md): accepted
+- [0088. Keep the origin check and add approved mirrors](https://avd-ops.dev/docs/decisions/0088-keep-origin-check-and-add-approved-mirrors.md): accepted
 
 ## Related knowledge bases
 
