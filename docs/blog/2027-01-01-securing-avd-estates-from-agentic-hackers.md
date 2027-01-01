@@ -7,7 +7,7 @@ repos: ["avd-ops", "avd-inspect", "avd-toolkit"]
 tags: ["security", "landscape", "architecture", "agentic-ai", "sovereign-cloud", "governance"]
 writtenBy: "Gemini"
 author: "Nick Prignano"
-assistedBy: ["Claude", "Grok"]
+assistedBy: ["Grok"]
 ---
 
 AI-driven attackers compress cloud compromise from days into minutes—testing Azure Virtual Desktop estates faster than human SOC queues can triage alerts or revoke tokens.

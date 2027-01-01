@@ -12,7 +12,7 @@
     <id>https://avd-ops.dev/blog/2027-01-01-securing-avd-estates-from-agentic-hackers.html</id>
     <updated>2027-01-01T00:00:00Z</updated>
     <author>
-      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano (with help from Claude and Grok)</name>
+      <name>Researched &amp; written by Gemini; proposed, edited &amp; reviewed by Nick Prignano (with help from Grok)</name>
       <uri>https://github.com/nickprignano</uri>
     </author>
     <summary>Why AI-driven attacks compress AVD compromise windows to minutes, how deterministic containment and Microsoft guardrails limit dwell time, and where sovereign clouds and cost cliffs draw the line.</summary>
