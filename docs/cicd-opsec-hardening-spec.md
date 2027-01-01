@@ -2,7 +2,7 @@
 
 > Community research project. Use at your own risk. No warranty.
 
-- **Status:** Reviewed (2026-12-31). Internal red-team and independent external review complete; zero-workflow-risk fixes shipped, workflow-mutating items parked, R7 approval gate dropped.
+- **Status:** Mostly shipped (2027-01-01). R1, R2, R3 and R6 are done and R5 is done except image attestation. R4 and R8 are parked; R7 was dropped. See [section 6](#disposition-r1-r8).
 - **Checked:** 2026-12-31, read-only, against `avd-ops` [`f4dc135`](https://github.com/avd-ops/avd-ops/commit/f4dc135), `avd-inspect` [`44165db`](https://github.com/avd-ops/avd-inspect/commit/44165db6d7faee2e5fcb554b79df9650f0770910) and `avd-toolkit` [`e9b5f64`](https://github.com/avd-ops/avd-toolkit/commit/e9b5f646ffae082f2b65cf3543eb5e3fd2621c19).
 - **Scope:** the three active repos under [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md), and what people who use them receive.
 
@@ -149,11 +149,11 @@ Internal red-team review and an independent external review were completed again
 | # | Disposition | Notes |
 |---|---|---|
 | R1 | Shipped now (zero workflow risk) | Read-only checks added to `gh_org_audit.py --online`; owner toggles private vulnerability reporting on `avd-inspect` and `avd-toolkit`. |
-| R2 | Parked | Revisit before the first live `benchmark-live.yml` run (move `vars.*` IDs, fix concurrency/workflow-command hygiene, include in `ci-gate.yml`). |
-| R3 | Parked | Revisit before cutting first releases on `avd-inspect` and `avd-toolkit` (pin release installs, verify green CI on `$GITHUB_SHA`). |
-| R4 | Parked | Depends on R3 and first releases; update `docs/knowledge/getting-started/`, `tests/site.test.mjs`, and `site/deploy/` paste-back commands in lockstep. |
-| R5 | Parked | Revisit Dockerfile digest pins and single-job scan+push later; defer image attestation until push splits off `pull_request` (W5). |
-| R6 | Parked | Revisit adding `reusable-security.yml` and gitleaks to `avd-toolkit` (note: `avd-toolkit` uses 4 component SBOMs, not a root `sbom.spdx.json`). |
+| R2 | Shipped 2027-01-01 | [`avd-toolkit` #30](https://github.com/avd-ops/avd-toolkit/pull/30): Azure IDs come from environment secrets, and `ci-gate` checks every workflow with one named exception for `benchmark-live.yml`. Owner step before the first live run: add the three `AZURE_*` secrets to the `benchmark-live` environment. |
+| R3 | Shipped 2027-01-01 | [`avd-toolkit` #30](https://github.com/avd-ops/avd-toolkit/pull/30): release installs are hash-locked, a release stops unless `ci-gate` is green on the tagged commit, and rule W6 enforces the locks. `avd-inspect` was fixed in v1.8.1. |
+| R4 | Parked | R3 is done and `avd-inspect` has v1.8.1; waits for the first `avd-toolkit` release. Update `docs/knowledge/getting-started/`, `tests/site.test.mjs`, and `site/deploy/` paste-back commands in lockstep. |
+| R5 | Partly shipped 2027-01-01 | [`avd-toolkit` #30](https://github.com/avd-ops/avd-toolkit/pull/30): base images are pinned by digest, and the image that was scanned is the one pushed. Image attestation stays deferred until push splits off `pull_request` (W5). |
+| R6 | Shipped 2027-01-01 | [`avd-toolkit` #30](https://github.com/avd-ops/avd-toolkit/pull/30): gitleaks blocks inside `ci-gate`; `reusable-security.yml` reports on pull requests and weekly but is not a required check. |
 | R7 | Dropped | GitHub App plus repo-wide `required_approving_review_count: 1` breaks `dependabot-auto-merge.yml` and solo-maintainer workflow. Advisory `.github/CODEOWNERS` added in `avd-ops` instead. |
 | R8 | Parked | Current tag rulesets stay untouched to avoid workflow disruption; remember `bypass_actors` before ever adding `creation` to `avd-toolkit` `30940238`. |
 
