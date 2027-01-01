@@ -28,12 +28,9 @@ HEADING_RE = re.compile(r"^##\s+\[?([^\]\s]+)\]?(?:\s*-\s*(\d{4}-\d{2}-\d{2}))?.
 MAKEFILE_REF_RE = re.compile(r"^(LZ_REF|CS_REF|ASSESS_REF)\s*\?=\s*(\S+)\s*$", re.MULTILINE)
 
 SPECIALIZED_GATES: dict[str, str] = {
-    "avd-assess": "strict 3-part SemVer (no -rc); run build_bundle.py --check --ref HEAD and dual verifiers",
-    "avd-current-state": "release-local.yml Windows runner for Azure Artifact Signing + main-ancestry/leak scan",
-    "avd-swarm": "standalone contents:write-only release.yml (W1 guard: no id-token:write, SHA-pinned actions)",
-    "avd-landing-zone": "default branch is master (not main); check Makefile LZ_REF after tagging",
-    "avd-ops": "multi-artifact component tag prefixes (ds-v*, pe-v*); platform-v* for monthly BOM",
-    "avd-hcl": "parked read-only reference; skip routine train cuts",
+    "avd-inspect": "release-inspect.yml verifies VERSION == ${TAG#v}, 6 main checks, leak scan, 4 assets + Sigstore attestation",
+    "avd-toolkit": "V2 component tags (<component>/vMAJOR.MINOR.PATCH for standards, deploy, benchmark, workbench)",
+    "avd-ops": "platform-vYYYY.MM.PATCH for monthly BOM (or component tags ds-v*, pe-v*)",
 }
 
 
