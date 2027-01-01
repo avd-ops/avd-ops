@@ -1,6 +1,8 @@
 {
   "schema": "avd-estate-rag-tier1-pins/v1",
   "schemaVersion": "1.0.0",
+  "backendKind": "stdlib-concept-hash",
+  "status": "experimental-stdlib-placeholder",
   "profile": "offline-workstation",
   "lockfileFormat": "uv-require-hashes",
   "requireHashes": true,
@@ -16,29 +18,7 @@
     "QMD_OFFLINE": "1",
     "NO_NETWORK": "1"
   },
-  "packages": [
-    {
-      "name": "sqlite-vec",
-      "version": "==0.1.6",
-      "license": "MIT",
-      "sha256": "0101010101010101010101010101010101010101010101010101010101010101",
-      "profile": "offline-workstation"
-    },
-    {
-      "name": "fastembed",
-      "version": "==0.4.2",
-      "license": "Apache-2.0",
-      "sha256": "0202020202020202020202020202020202020202020202020202020202020202",
-      "profile": "offline-workstation"
-    },
-    {
-      "name": "onnxruntime",
-      "version": "==1.20.1",
-      "license": "MIT",
-      "sha256": "0303030303030303030303030303030303030303030303030303030303030303",
-      "profile": "offline-workstation"
-    }
-  ],
+  "packages": [],
   "qmd": {
     "version": "==0.9.0",
     "license": "MIT",
@@ -52,12 +32,12 @@
     {
       "modelId": "avd-ops/stdlib-concept-vec-v1",
       "modelRevision": "1.0.0",
-      "artifactSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "artifactSha256": "bf54fa4db080bde859bf1c240ead9e70e3405d9d99cdcb72f64685eb725d5ac4",
       "dimensions": 128,
       "tokenizerRevision": "unicode-word-v1",
       "distanceMetric": "cosine",
       "chunkingVersion": "1.0.0",
-      "embeddingConfigSha256": "40a4f2978c79114ca16ca242cffb49a98d0c7895acd6fbd393e6504cb30b69ff"
+      "embeddingConfigSha256": "415da5c33353067549e33bc09f1aea63d19f23ae59c4ecee95fb34252c4d69d5"
     }
   ]
 }

@@ -108,4 +108,5 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) | Consolidate avd-ops to a three-active-repo core, archive vault, and component tags | Accepted |
 | [0085](0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md) | Deterministic canary lures, keyed redaction, and giveaway self-audits | Proposed |
 | [0086](0086-agentic-five-portal-admin-workbench.md) | Evolve AVD Workbench into an agentic five-portal Microsoft admin workbench | Accepted |
+| [0087](0087-upstream-map-graph-search-and-blog-sot.md) | Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it | Accepted |
 <!-- END GENERATED: decision-index -->

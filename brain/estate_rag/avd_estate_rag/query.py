@@ -431,6 +431,11 @@ def search_knowledge(
 
                             if not tier1_config or "embeddingConfigSha256" not in tier1_config:
                                 raise C36Error("INCOMPATIBLE_SCHEMA_VERSION", "tier1_config required for tier-1-onnx-vec")
+                            if str(tier1_config.get("modelId", "")).startswith("avd-ops/stdlib-concept-vec"):
+                                warnings.append({
+                                    "code": "TIER1_STDLIB_EMBEDDER",
+                                    "message": "tier-1-onnx-vec currently runs the stdlib concept-hash embedder; ONNX/sqlite-vec is not wired.",
+                                })
                             semantic_hits = search_vec_sidecar(
                                 mode_root,
                                 query,

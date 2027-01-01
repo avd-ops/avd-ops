@@ -723,6 +723,13 @@
    "status": "accepted"
   },
   {
+   "id": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "title": "0087. Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it",
+   "url": "decisions/0087-upstream-map-graph-search-and-blog-sot.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
    "id": "decisions/README.md",
    "title": "Decision records",
    "url": "decisions/index.html",
@@ -3639,6 +3646,22 @@
    "target": "decisions/0010-expand-assess-and-current-state-across-five-control-planes.md"
   },
   {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0062-deterministic-design-interrogation-engine.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0065-cross-repo-interrogation-integration.md"
+  },
+  {
+   "source": "decisions/0087-upstream-map-graph-search-and-blog-sot.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
    "source": "decisions/README.md",
    "target": "decisions/0001-adopt-the-2ndbrain-format.md"
   },
@@ -3989,6 +4012,10 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0086-agentic-five-portal-admin-workbench.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0087-upstream-map-graph-search-and-blog-sot.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
