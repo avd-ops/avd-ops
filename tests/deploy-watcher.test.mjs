@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { extractFullParamSnapshot, extractSnapshot } from '../scripts/deploy/extract-federalavd-snapshot.mjs';
 import {
   CLASSIFICATIONS,
+  classifyExtractorError,
   computeDriftHash,
   evaluateUpstreamDrift,
   renderDriftIssueBody,
@@ -413,6 +414,65 @@ test('Job B inline validator/renderer script extracted from federalavd-upstream-
       changes: [{ templateKey: 'networking', category: 'outputs', field: '@octocat', changeKind: 'added' }],
     };
     assert.throws(() => runJobBScript(jobBScript, badDir, badVerdict));
+  } finally {
+    rmSync(td, { recursive: true, force: true });
+  }
+});
+
+test('classifyExtractorError maps known errors to closed static codes without leaking hostile text', () => {
+  assert.equal(classifyExtractorError(new Error('Exceeded maxWalkedFiles (500) while scanning foo.bicep')), 'max-walked-files');
+  assert.equal(classifyExtractorError(new Error('Exceeded maxWalkedBytes (16777216) while scanning bar.bicep')), 'max-walked-bytes');
+  assert.equal(classifyExtractorError(new Error('File exceeds maximum size (999 > 64 bytes): x.json')), 'max-file-bytes');
+  assert.equal(classifyExtractorError(new Error('JSON exceeds maximum depth (2) in x.json')), 'max-json-depth');
+  assert.equal(classifyExtractorError(new Error('Disallowed JSON key "__proto__" in x.json')), 'disallowed-json-key');
+  assert.equal(classifyExtractorError(new Error('UTF BOM is disallowed: x.json')), 'utf-bom');
+  assert.equal(classifyExtractorError(new Error('Invalid UTF-8 in x.json: bad byte')), 'invalid-utf8');
+  assert.equal(classifyExtractorError(new Error('Missing template file: deployments/networking/networking.json')), 'missing-template');
+
+  const hostileCode = classifyExtractorError(new Error('@octocat #123 ${{ secrets.X }} /tmp/evil'));
+  assert.equal(hostileCode, 'extractor-exception');
+  assert.equal(classifyExtractorError(null), 'extractor-exception');
+
+  const td = mkdtempSync(join(tmpdir(), 'avdops-errcode-'));
+  try {
+    const env = setupFixtureEnv(td);
+    const seen = [];
+    const vOversizedSnap = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+      maxJsonBytes: 64,
+      onExtractorError: (code) => seen.push(code),
+    });
+    assert.equal(vOversizedSnap.classification, 'extractor-error');
+    const vTooDeepSnap = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+      maxDepth: 2,
+      onExtractorError: (code) => seen.push(code),
+    });
+    assert.equal(vTooDeepSnap.classification, 'extractor-error');
+
+    const netPath = join(env.repoDir, 'deployments/networking/networking.json');
+    writeFileSync(netPath, '{"__proto__":{"polluted":true}}', 'utf8');
+    const vProto = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+      onExtractorError: (code) => seen.push(code),
+    });
+    assert.equal(vProto.classification, 'extractor-error');
+
+    rmSync(netPath);
+    const vMissing = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+      onExtractorError: (code) => seen.push(code),
+    });
+    assert.equal(vMissing.classification, 'extractor-error');
+    assert.deepEqual(seen, ['max-file-bytes', 'max-json-depth', 'disallowed-json-key', 'missing-template']);
   } finally {
     rmSync(td, { recursive: true, force: true });
   }
