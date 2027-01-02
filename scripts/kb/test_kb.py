@@ -857,3 +857,14 @@ class PriorArtTests(unittest.TestCase):
         self.assertNotIn("user@github.com", issue_line)
         self.assertNotIn("<!" + "--", issue_line)
 
+        md_break_issue = {
+            "title": "Inject",
+            "html_url": "https://github.com/org/repo/a)![x](https://attacker.example/p",
+            "state": "open",
+            "updated_at": "2027-01-01T00:00:00Z",
+        }
+        with mock.patch.object(prior_art, "github", return_value={"items": [md_break_issue]}):
+            break_line = prior_art.issues("test", 1)[0]
+        self.assertNotIn("attacker.example", break_line)
+        self.assertNotIn("![x](", break_line)
+

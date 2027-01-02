@@ -586,11 +586,11 @@ def audit_repo_governance_online(
                         )
                     cond = trs_detail.get("conditions")
                     if isinstance(cond, dict):
+                        tag_conditions_seen = True
                         ref_cond = cond.get("ref_name") or {}
                         includes = [str(p) for p in (ref_cond.get("include") or []) if isinstance(p, str)]
                         excludes = [str(p) for p in (ref_cond.get("exclude") or []) if isinstance(p, str)]
                         if includes:
-                            tag_conditions_seen = True
                             tag_ruleset_matchers.append((includes, excludes))
 
                 expected_samples = EXPECTED_TAG_SAMPLES.get(short)

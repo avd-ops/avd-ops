@@ -1294,6 +1294,18 @@ class GhOrgAuditTests(unittest.TestCase):
         )
         self.assertEqual(f_tk, [])
 
+        # avd-ops active tag ruleset with empty ref_name.include flags all expected prefixes
+        f_empty = GH_ORG_AUDIT.audit_repo_governance_online(
+            "avd-ops/avd-ops",
+            "main",
+            "tok",
+            api_fn=_make_api("avd-ops/avd-ops", [], None, []),
+        )
+        by_empty = {f["check"]: f for f in f_empty}
+        self.assertEqual(by_empty["tag-ruleset-prefixes"]["severity"], "warn")
+        for expected in ("platform-v*", "pe-v*", "ds-v*"):
+            self.assertIn(expected, by_empty["tag-ruleset-prefixes"]["detail"])
+
 
 class HardenedWorkflowStructureTests(unittest.TestCase):
     def test_dependabot_auto_merge_workflow_retired(self):

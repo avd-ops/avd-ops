@@ -90,7 +90,7 @@ def _sanitize_text(value: object, *, max_len: int = 240) -> str:
 def _safe_https_url(url: object) -> str | None:
     if not isinstance(url, str) or not url or len(url) > 512:
         return None
-    if re.search(r"[\s\x00-\x1f\x7f]", url) or not url.startswith("https://"):
+    if re.search(r"[\s\x00-\x1f\x7f()\[\]<>\"'`\\]", url) or not url.startswith("https://"):
         return None
     authority = url[len("https://") :].split("/", 1)[0].split("?", 1)[0].split("#", 1)[0]
     if not authority or "@" in authority:
