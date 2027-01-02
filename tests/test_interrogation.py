@@ -763,6 +763,41 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         tension_ids = {t["ruleId"] for t in res_soft["activeTensions"]}
         self.assertIn("stamp-host-ceiling", tension_ids)
 
+        # Hard storage-account violation survives subset_splits without double-counting
+        res_split_blocked = run_interrogation(
+            self.cdata,
+            answers=base_answers,
+            cohort_users=100,
+            now_date="2026-12-24",
+            cohort_metrics={"storageAccountDataIops": 102401},
+            subset_splits=[{"subsetUsers": 20, "predicateId": "app-multisession-incompat"}],
+        )
+        self.assertEqual(res_split_blocked["status"], "blocked")
+        self.assertFalse(res_split_blocked["jointEstateCheck"]["jointPass"])
+        # Within-limit total must stay passing (no double-counting across base + exc)
+        res_split_ok = run_interrogation(
+            self.cdata,
+            answers=base_answers,
+            cohort_users=100,
+            now_date="2026-12-24",
+            cohort_metrics={"storageAccountDataIops": 80000},
+            subset_splits=[{"subsetUsers": 20, "predicateId": "app-multisession-incompat"}],
+        )
+        self.assertTrue(res_split_ok["jointEstateCheck"]["jointPass"])
+        self.assertNotEqual(res_split_ok["status"], "blocked")
+
+        # T4 philosophy coherenceStatus == UNKNOWN propagates to bundle satStatus/status
+        res_t4_budget = run_interrogation(
+            self.cdata,
+            philosophy_profile=FIXTURES_DIR / "t4-incoherent-profile.json",
+            cohort_users=100,
+            now_date="2026-12-24",
+            node_budget=1,
+        )
+        self.assertEqual(res_t4_budget["philosophyProfile"]["coherenceStatus"], "UNKNOWN")
+        self.assertEqual(res_t4_budget["satStatus"], "UNKNOWN")
+        self.assertEqual(res_t4_budget["status"], "incomplete")
+
     def test_sigma_rejects_duplicate_predicate_id_on_lineage(self) -> None:
         cohort = {
             "id": "cohort-root",
@@ -913,6 +948,10 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         self.assertTrue(res["hasSuppressedSmallCohorts"])
         self.assertEqual(res["cohorts"], [])
         self.assertEqual(
+            res["costGuards"],
+            [{"status": "priced", "splitKind": "pooled-to-personal", "redactedBelowCellThreshold": True}],
+        )
+        self.assertEqual(
             res["designFingerprint"],
             f"sha256:{sha256_jcs({'activeWaivers': [], 'resolvedScopeVectors': []})}",
         )
@@ -976,11 +1015,20 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         self.assertEqual(evaluate_waiver_status(future_w, "2026-12-24"), (False, "future-approved-on"))
         self.assertFalse(evaluate_waiver_status(missing_role_w, "2026-12-24")[0])
         self.assertEqual(evaluate_waiver_status(unsigned_exp_w, "2026-12-24"), (False, "unsigned-expired-field-forbidden"))
+        missing_check_id = {k: v for k, v in active_w.items() if k != "checkId"}
+        missing_reason_code = {k: v for k, v in active_w.items() if k != "reasonCode"}
+        self.assertEqual(evaluate_waiver_status(missing_check_id, "2026-12-24"), (False, "missing-or-invalid-check-id"))
+        self.assertEqual(evaluate_waiver_status(missing_reason_code, "2026-12-24"), (False, "missing-or-invalid-reason-code"))
 
         r_no_w = run_interrogation(self.cdata, cohort_users=50, now_date="2026-12-24")
         r_with_w = run_interrogation(self.cdata, cohort_users=50, now_date="2026-12-24", waivers=[active_w, expired_w])
         self.assertNotEqual(r_no_w["designFingerprint"], r_with_w["designFingerprint"])
-        r_exp_only = run_interrogation(self.cdata, cohort_users=50, now_date="2026-12-24", waivers=[expired_w, future_w, missing_role_w])
+        r_exp_only = run_interrogation(
+            self.cdata,
+            cohort_users=50,
+            now_date="2026-12-24",
+            waivers=[expired_w, future_w, missing_role_w, missing_check_id, missing_reason_code],
+        )
         self.assertEqual(r_no_w["designFingerprint"], r_exp_only["designFingerprint"])
 
         intake = build_intake_from_bundle(

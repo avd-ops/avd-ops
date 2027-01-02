@@ -886,6 +886,18 @@ def apply_sigma_bifurcation(
         "retired": sorted(exc_retired),
         "appliedPredicates": next_preds,
     }
+    # Preserve parent storage-account capability flag on both children, and additive
+    # storage-account totals on cohort_base only (avoiding double-counting in joint sums).
+    if "metadataCachingEnabled" in cohort:
+        cohort_base["metadataCachingEnabled"] = cohort["metadataCachingEnabled"]
+        cohort_exc["metadataCachingEnabled"] = cohort["metadataCachingEnabled"]
+    for storage_metric in (
+        "storageAccountDataIops",
+        "storageAccountMetadataIops",
+        "storageAccountThroughputMiBps",
+    ):
+        if storage_metric in cohort:
+            cohort_base[storage_metric] = cohort[storage_metric]
     return {
         "split": True,
         "folded": False,
@@ -1572,6 +1584,12 @@ def evaluate_waiver_status(
     """Fail-closed ADR 0065 waiver activation check without unsigned ``expired`` flags."""
     if "expired" in waiver:
         return False, "unsigned-expired-field-forbidden"
+    check_id = waiver.get("checkId")
+    if not isinstance(check_id, str) or not _WAIVER_CHECK_ID_RE.fullmatch(check_id):
+        return False, "missing-or-invalid-check-id"
+    reason_code = waiver.get("reasonCode")
+    if not isinstance(reason_code, str) or reason_code not in _VALID_WAIVER_REASON_CODES:
+        return False, "missing-or-invalid-reason-code"
     if not isinstance(evaluation_date, str) or not _ISO_DATE_RE.fullmatch(evaluation_date):
         return False, "invalid-evaluation-date"
     try:
@@ -1703,11 +1721,14 @@ def run_interrogation(
     c_ordered = c_prior_items + c_conf_items
 
     merged_known, no_dup = _assertions_to_dict(b_bg, c_ordered)
-    sat_status = "UNSAT"
-    if no_dup:
-        sat_status, _witness = exists_completion(
-            hard, domains, merged_known, retired, node_budget=node_budget
-        )
+    if t4_result is not None and t4_result["coherenceStatus"] == "UNKNOWN":
+        sat_status = "UNKNOWN"
+    else:
+        sat_status = "UNSAT"
+        if no_dup:
+            sat_status, _witness = exists_completion(
+                hard, domains, merged_known, retired, node_budget=node_budget
+            )
 
     # Single-pass diagnosis: do not auto-mutate stakeholder answers; exit blocked with MUS/MCS/repairs.
     diagnosis_trace: list[dict[str, Any]] = []
@@ -1956,6 +1977,18 @@ def run_interrogation(
         status = "aligned-with-blockers"
 
     visible_sized_cohorts, has_suppressed = suppress_small_cohorts(sized_cohorts)
+    exported_cost_guards = (
+        [
+            {
+                "status": cg.get("status"),
+                "splitKind": cg.get("splitKind"),
+                "redactedBelowCellThreshold": True,
+            }
+            for cg in cost_guards
+        ]
+        if has_suppressed
+        else cost_guards
+    )
     exported_cohorts = [
         {
             "cohortId": c["id"],
@@ -2019,7 +2052,7 @@ def run_interrogation(
         "gacDeducedVars": sorted(gac_deduced_vars),
         "diagnosis": diagnosis_trace,
         "splits": split_records,
-        "costGuards": cost_guards,
+        "costGuards": exported_cost_guards,
         "jointEstateCheck": joint_check,
         "activeTensions": active_tensions,
         "discoveryBlockers": blockers,
