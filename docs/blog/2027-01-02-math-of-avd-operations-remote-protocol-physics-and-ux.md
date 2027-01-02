@@ -1,5 +1,5 @@
 ---
-title: "The Math of AVD Operations, Part 3: Remote Display Protocol Physics and UX Perception"
+title: "The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception"
 date: "2027-01-02"
 summary: "Deriving and verifying M05: silica-fiber RTT floors, Mathis TCP and Gilbert-Elliott burst-loss paradoxes, non-monotonic Reed-Solomon FEC failure, chroma ratios, cadence judder, jitter-buffer Pareto curves, and AVD telemetry selection bias."
 author: "Nick Prignano"
@@ -9,16 +9,16 @@ category: "Math"
 tags: ["math", "protocols", "latency", "ux", "reproducibility"]
 repos: ["avd-ops", "avd-toolkit"]
 series: "The Math of AVD Operations"
-seriesPart: "3"
+seriesPart: "4"
 mathNote: "math/005-remote-display-protocol-physics-and-ux-math"
 mathStatus: "verified-numeric"
 standardsRefs: ["ref:avd-connection-latency", "ref:wvdconnectiongraphicsdata-table", "ref:wvdconnectionnetworkdata-table", "ref:graphics-encoding", "ref:rdp-shortpath", "gap:remote-protocols-scope"]
 ---
-# The Math of AVD Operations, Part 3: Remote Display Protocol Physics and UX Perception
+# The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception
 
 Every remote desktop protocol—Direct Stream (RDP), Citrix HDX/ICA, Amazon DCV, and Omnissa Blast Extreme—negotiates the exact same laws of optics, queueing, compression, and human control theory.
 
-In Part 3 of **The Math of AVD Operations**, we publish [`M05`](https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/paper.md) (`verified-numeric` via pure-stdlib [`verify.py`](https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/verify.py)). For the vendor-by-vendor architecture, ports, codecs, and sovereign-cloud comparison, read the companion [Remote Display Protocols Landscape](./2027-01-02-remote-display-protocols-landscape.html).
+In Part 4 of **The Math of AVD Operations**, we publish [`M05`](https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/paper.md) (`verified-numeric` via pure-stdlib [`verify.py`](https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/verify.py)). For the vendor-by-vendor architecture, ports, codecs, and sovereign-cloud comparison, read the companion [Remote Display Protocols Landscape](./2027-01-02-remote-display-protocols-landscape.html).
 
 ## Plain-language abstract
 

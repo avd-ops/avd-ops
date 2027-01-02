@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Math of AVD Operations, Part 3: Remote Display Protocol Physics and UX Perception | avd-ops</title>
+<title>The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception | avd-ops</title>
 <meta name="description" content="Deriving and verifying M05: silica-fiber RTT floors, Mathis TCP and Gilbert-Elliott burst-loss paradoxes, non-monotonic Reed-Solomon FEC failure, chroma ratios, cadence judder, jitter-buffer Pareto curves, and AVD telemetry selection bias.">
 <link rel="canonical" href="https://avd-ops.dev/blog/2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="avd-ops">
-<meta property="og:title" content="The Math of AVD Operations, Part 3: Remote Display Protocol Physics and UX Perception">
+<meta property="og:title" content="The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception">
 <meta property="og:description" content="Deriving and verifying M05: silica-fiber RTT floors, Mathis TCP and Gilbert-Elliott burst-loss paradoxes, non-monotonic Reed-Solomon FEC failure, chroma ratios, cadence judder, jitter-buffer Pareto curves, and AVD telemetry selection bias.">
 <meta property="og:url" content="https://avd-ops.dev/blog/2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.html">
 <meta property="og:image" content="https://avd-ops.dev/assets/social-1200x630.png">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="avd-ops">
 <meta property="article:published_time" content="2027-01-02">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The Math of AVD Operations, Part 3: Remote Display Protocol Physics and UX Perception">
+<meta name="twitter:title" content="The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception">
 <meta name="twitter:description" content="Deriving and verifying M05: silica-fiber RTT floors, Mathis TCP and Gilbert-Elliott burst-loss paradoxes, non-monotonic Reed-Solomon FEC failure, chroma ratios, cadence judder, jitter-buffer Pareto curves, and AVD telemetry selection bias.">
 <meta name="twitter:image" content="https://avd-ops.dev/assets/social-1200x630.png">
 <link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">
@@ -57,7 +57,7 @@
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
 <div class="blog-meta"><span class="blog-cat">Math</span><time datetime="2027-01-02">2027-01-02</time><span>8 min read</span></div>
-<h1>The Math of AVD Operations, Part 3: Remote Display Protocol Physics and UX Perception</h1>
+<h1>The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception</h1>
 <p class="lede">Deriving and verifying M05: silica-fiber RTT floors, Mathis TCP and Gilbert-Elliott burst-loss paradoxes, non-monotonic Reed-Solomon FEC failure, chroma ratios, cadence judder, jitter-buffer Pareto curves, and AVD telemetry selection bias.</p>
 <div class="blog-byline">
 <span class="blog-avatar" aria-hidden="true">NP</span>
@@ -65,13 +65,13 @@
 </div>
 </header>
 <aside class="blog-series-box" aria-label="Series and verification">
-<div class="blog-series-meta"><strong class="blog-series-title">The Math of AVD Operations &middot; Part 3</strong> <span class="blog-badge blog-math-tier">verified-numeric</span></div>
+<div class="blog-series-meta"><strong class="blog-series-title">The Math of AVD Operations &middot; Part 4</strong> <span class="blog-badge blog-math-tier">verified-numeric</span></div>
 <span class="blog-series-links"><a href="https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/paper.md">paper.md</a> &middot; <a href="https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/verify.py">verify.py</a> &middot; <span class="blog-series-license">prose CC BY-SA 4.0; code MIT</span></span>
 </aside>
 <figure class="blog-post-cover"><img src="covers/2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.svg" alt="" width="1200" height="630"></figure>
 <div class="blog-post">
 <p>Every remote desktop protocol—Direct Stream (RDP), Citrix HDX/ICA, Amazon DCV, and Omnissa Blast Extreme—negotiates the exact same laws of optics, queueing, compression, and human control theory.</p>
-<p>In Part 3 of <strong>The Math of AVD Operations</strong>, we publish <a href="https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/paper.md"><code>M05</code></a> (<code>verified-numeric</code> via pure-stdlib <a href="https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/verify.py"><code>verify.py</code></a>). For the vendor-by-vendor architecture, ports, codecs, and sovereign-cloud comparison, read the companion <a href="./2027-01-02-remote-display-protocols-landscape.html">Remote Display Protocols Landscape</a>.</p>
+<p>In Part 4 of <strong>The Math of AVD Operations</strong>, we publish <a href="https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/paper.md"><code>M05</code></a> (<code>verified-numeric</code> via pure-stdlib <a href="https://github.com/avd-ops/avd-ops/blob/main/math/005-remote-display-protocol-physics-and-ux-math/verify.py"><code>verify.py</code></a>). For the vendor-by-vendor architecture, ports, codecs, and sovereign-cloud comparison, read the companion <a href="./2027-01-02-remote-display-protocols-landscape.html">Remote Display Protocols Landscape</a>.</p>
 <h2>Plain-language abstract</h2>
 <p>This note turns remote desktop &quot;feel&quot; into exact physical and mathematical budgets so teams can separate irreducible fiber and packet-loss limits from fixable configuration bugs.</p>
 <ul>
