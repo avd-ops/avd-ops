@@ -643,3 +643,46 @@ test('standardsRefs existence validation resolves pinned index.json IDs and fail
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('every mathNote blog post opens with a math-free Plain-language abstract section', () => {
+  const mathPosts = loadPosts().filter((p) => p.mathNote);
+  assert.ok(mathPosts.length >= 2, 'expected at least 2 mathNote blog posts');
+  for (const p of mathPosts) {
+    const raw = readFileSync(join(root, 'docs/blog', p.file), 'utf8');
+    const { body } = parseFrontMatter(raw);
+    const headings = [...body.matchAll(/^##\s+(.+)$/gm)].map((m) => m[1].trim());
+    assert.ok(headings.length >= 1, `${p.file}: must contain at least one ## heading`);
+    assert.equal(headings[0], 'Plain-language abstract', `${p.file}: first ## heading must be "Plain-language abstract"`);
+
+    const sectionMatch = body.match(/^##\s+Plain-language abstract[ \t]*\r?\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
+    assert.ok(sectionMatch, `${p.file}: missing Plain-language abstract section body`);
+    const section = sectionMatch[1].trim();
+    const blocks = section.split(/\r?\n\r?\n/).map((b) => b.trim()).filter(Boolean);
+    assert.ok(blocks.length >= 1, `${p.file}: Plain-language abstract must start with a lead sentence`);
+    const lead = blocks[0];
+    assert.ok(!lead.startsWith('- '), `${p.file}: Plain-language abstract must start with a lead paragraph, not a bullet`);
+    assert.ok(lead.length <= 200, `${p.file}: Plain-language abstract lead must be <= 200 chars (got ${lead.length})`);
+
+    const bullets = section.split(/\r?\n/).filter((line) => /^- /.test(line));
+    const expectedLabels = [
+      '- **What the math does:** ',
+      '- **Why it matters:** ',
+      '- **What it does not replace:** ',
+    ];
+    assert.equal(
+      bullets.length,
+      expectedLabels.length,
+      `${p.file}: Plain-language abstract must include exactly ${expectedLabels.length} bullets (got ${bullets.length})`,
+    );
+    for (let i = 0; i < expectedLabels.length; i++) {
+      assert.ok(
+        bullets[i].startsWith(expectedLabels[i]),
+        `${p.file}: Plain-language abstract bullet ${i + 1} must start with "${expectedLabels[i]}"`,
+      );
+    }
+
+    const htmlMatch = p.htmlBody.match(/<h2>Plain-language abstract<\/h2>([\s\S]*?)(?=<h2>|$)/);
+    assert.ok(htmlMatch, `${p.file}: rendered HTML missing <h2>Plain-language abstract</h2>`);
+    assert.doesNotMatch(htmlMatch[1], /<math\b/i, `${p.file}: Plain-language abstract must not contain rendered math`);
+  }
+});
