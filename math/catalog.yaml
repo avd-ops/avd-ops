@@ -111,3 +111,27 @@ entries:
     linkedSpecs:
       - "docs/knowledge/decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
     linkedCode: []
+
+  - id: "M05"
+    slug: "005-remote-display-protocol-physics-and-ux-math"
+    title: "Remote Display Protocol Physics and UX Perception Math"
+    track: "foundational"
+    domain: "protocol-physics-and-ux"
+    status: "published"
+    verificationTier: "verified-numeric"
+    summary: "Exact silica-fiber propagation floors, vsync and serialization delays, BDP and Mathis TCP ceilings, Gilbert-Elliott burst-loss paradox, non-monotonic Reed-Solomon FEC failure peak, chroma subsampling ratios, I-frame burst spikes, control-loop phase margin, rational cadence judder, jitter-buffer Pareto inversion, and AVD telemetry selection-bias bounds."
+    dir: "math/005-remote-display-protocol-physics-and-ux-math"
+    paper: "math/005-remote-display-protocol-physics-and-ux-math/paper.md"
+    verifier: "math/005-remote-display-protocol-physics-and-ux-math/verify.py"
+    leanDir: "math/005-remote-display-protocol-physics-and-ux-math/lean"
+    blogPost: "docs/blog/2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.md"
+    linkedSpecs:
+      - "docs/avd-benchmark-v2-spec.md"
+      - "docs/avd-insights-diagnostics-spec.md"
+      - "docs/linecheck-spec.md"
+    linkedCode: []
+    publishedDate: "2027-01-02"
+    writtenBy:
+      - "Gemini"
+    reviewedBy:
+      - "Nick Prignano"
