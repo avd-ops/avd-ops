@@ -23,7 +23,7 @@ jobs:
       check-lifecycle: true
       check-ps-help: true
       use-local-tools: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == 'avd-ops/avd-ops' }}
-      ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1,scripts/ops/Install-PinnedPsModule.ps1,scripts/deploy/Invoke-FederalAvdDeploy.ps1,scripts/deploy/Invoke-MissionLzDeploy.ps1'
+      ps-entry-points: 'scripts/ops/Check-PsHelpParity.ps1,scripts/ops/Install-PinnedPsModule.ps1'
       report-files: 'tests/deploy/fixtures/summary-public-redacted.md'
       notice-files: 'README.md,docs/script-and-report-standards.md'
       notice-profile: 'lab-only'

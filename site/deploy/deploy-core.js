@@ -3999,6 +3999,10 @@ on:
         required: false
         default: false
         type: boolean
+      avd_toolkit_ref:
+        description: "Pinned avd-ops/avd-toolkit 40-char commit SHA or deploy/vX.Y.Z release tag"
+        required: true
+        type: string
 
 permissions: {}
 
@@ -4014,6 +4018,8 @@ jobs:
     permissions:
       id-token: write
       contents: read
+    outputs:
+      toolkit_sha: \${{ steps.pin-toolkit.outputs.sha }}
     steps:
       - name: Checkout deployment repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -4039,6 +4045,28 @@ jobs:
           test "$ACTUAL_SHA" = "$EXPECTED_SHA"
           test -z "$(git status --porcelain)"
 
+      - name: Checkout avd-ops/avd-toolkit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: avd-ops/avd-toolkit
+          ref: \${{ inputs.avd_toolkit_ref }}
+          path: avd-toolkit
+          persist-credentials: false
+
+      - name: Verify and pin avd-ops/avd-toolkit commit
+        id: pin-toolkit
+        shell: bash
+        env:
+          INPUT_TOOLKIT_REF: \${{ inputs.avd_toolkit_ref }}
+        run: |
+          set -euo pipefail
+          [[ "$INPUT_TOOLKIT_REF" =~ ^([0-9a-f]{40}|deploy/v[0-9]+\\.[0-9]+\\.[0-9]+)$ ]]
+          ACTUAL_SHA="$(git -C avd-toolkit rev-parse HEAD)"
+          [[ "$ACTUAL_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -z "$(git -C avd-toolkit status --porcelain)"
+          echo "sha=$ACTUAL_SHA" >> "$GITHUB_OUTPUT"
+          echo "Pinned avd-ops/avd-toolkit commit: \`$ACTUAL_SHA\` (input: \`$INPUT_TOOLKIT_REF\`)" >> "$GITHUB_STEP_SUMMARY"
+
       - name: Azure OIDC login (avd-plan read-only SP)
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
@@ -4053,7 +4081,7 @@ jobs:
           TEARDOWN_DEADLINE_UTC: \${{ inputs.teardown_deadline_utc }}
         run: |
           $ErrorActionPreference = 'Stop'
-          ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigPath ./deploy-config.json -EstimateOnly -OutputPath ./plan-out
+          ./avd-toolkit/deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json -EstimateOnly -OutputPath ./plan-out
           Get-FileHash -Algorithm SHA256 ./plan-out/*.json | Format-Table -AutoSize | Out-String | Add-Content -Path $env:GITHUB_STEP_SUMMARY
 
       - name: Upload SHA-256-verified plan artifact
@@ -4076,6 +4104,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Checkout avd-ops/avd-toolkit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: avd-ops/avd-toolkit
+          ref: \${{ needs.plan.outputs.toolkit_sha }}
+          path: avd-toolkit
+          persist-credentials: false
+
+      - name: Verify pinned avd-ops/avd-toolkit commit
+        shell: bash
+        env:
+          EXPECTED_TOOLKIT_SHA: \${{ needs.plan.outputs.toolkit_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git -C avd-toolkit rev-parse HEAD)" = "$EXPECTED_TOOLKIT_SHA"
+          test -z "$(git -C avd-toolkit status --porcelain)"
 
       - name: Download plan artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -4101,7 +4146,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $est = Get-Content -Raw ./plan-out/written-cost-estimate.json | ConvertFrom-Json
           $splat = @{
-            ConfigPath            = './deploy-config.json'
+            ConfigFile            = './deploy-config.json'
             Unattended            = $true
             ApproveEstimate       = [double]$est.totalCeilingUsd
             ApproveEstimateDigest = [string]$est.estimateDigest
@@ -4109,7 +4154,7 @@ jobs:
             OutputPath            = './deploy-out'
           }
           if ($env:CONFIRM_HSM -eq 'true') { $splat.ConfirmManagedHsmSoftDeleteBilling = $true }
-          ./scripts/deploy/Invoke-FederalAvdDeploy.ps1 @splat
+          ./avd-toolkit/deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1 @splat
 `;
   }
 
@@ -6964,19 +7009,19 @@ jobs:
     const cfgPath = String(o.configPath || './missionlz-config.json');
     const cpPath = String(o.checkpointPath || './missionlz-checkpoint.json');
     const c37Out = String(o.cafOutputPath || './missionlz-caf-binding.json');
-    const base = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)}`;
+    const base = `pwsh -NoProfile -File deploy/scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)}`;
     const preflight = `${base} -PreflightOnly`;
     const deploy = whatIf ? `${base} -WhatIf` : base;
     const deployWhatIf = `${base} -WhatIf`;
-    const pause = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -Pause -CheckpointPath ${blocks.psQuote(cpPath)}`;
-    const resumePaused = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ResumePaused -CheckpointPath ${blocks.psQuote(cpPath)}`;
-    const teardownDryRun = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -Teardown -CheckpointPath ${blocks.psQuote(cpPath)}`;
+    const pause = `pwsh -NoProfile -File deploy/scripts/deploy/Invoke-MissionLzDeploy.ps1 -Pause -CheckpointPath ${blocks.psQuote(cpPath)}`;
+    const resumePaused = `pwsh -NoProfile -File deploy/scripts/deploy/Invoke-MissionLzDeploy.ps1 -ResumePaused -CheckpointPath ${blocks.psQuote(cpPath)}`;
+    const teardownDryRun = `pwsh -NoProfile -File deploy/scripts/deploy/Invoke-MissionLzDeploy.ps1 -Teardown -CheckpointPath ${blocks.psQuote(cpPath)}`;
     const teardownExecute = `${teardownDryRun} -Execute -DiscardLastCopy`;
-    const exportCaf = `pwsh -NoProfile -File scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)} -ExportCafBinding -OutputPath ${blocks.psQuote(c37Out)}`;
+    const exportCaf = `pwsh -NoProfile -File deploy/scripts/deploy/Invoke-MissionLzDeploy.ps1 -ConfigFile ${blocks.psQuote(cfgPath)} -ExportCafBinding -OutputPath ${blocks.psQuote(c37Out)}`;
 
     const cloudshellBase = [
-      "if (-not (Test-Path -LiteralPath ~/avd-ops/.git)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }",
-      "Set-Location ~/avd-ops",
+      "if (-not (Test-Path -LiteralPath ~/avd-toolkit/.git)) { git clone https://github.com/avd-ops/avd-toolkit.git ~/avd-toolkit }",
+      "Set-Location ~/avd-toolkit/deploy",
       "git status -sb",
       `$cfg = ${blocks.psQuote(cfgPath)}`,
       `if (-not (Test-Path -LiteralPath $cfg -PathType Leaf)) { throw 'Upload missionlz-config.json first.' }`,

@@ -11,13 +11,13 @@ Dual-Compiler Ownership Boundary (M3 / Slice 2):
     `subscriptionGovernance` checks, integrated offline CAF name-limit preview
     (`preview_caf_names.py` + `--strict-naming`), template projection warnings,
     and `avd-intake/v1` + `avd-intake/v2` ingestion.
-  - `scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (PowerShell 7+, T2/T1
+  - `avd-toolkit/deploy/scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` (PowerShell 7+, T2/T1
     Cloud Shell & Deployer Bridge) owns the Cloud Shell adopter bridge
     (`Check-PsHelpParity.ps1` compliant), `FederalAvdDeploy.psm1`
     `Read-DeployJsonSafe` / `Test-DeployJsonSchema` / `Write-AtomicHardenedFile`
     / `New-HardenedDirectory` confinement, offline retail-price `unknownCeilings`
     resolution (`Get-DeployPrices` + `Get-DeployCostEstimate`), and `-EstimateOnly`
-    compatibility with `Invoke-FederalAvdDeploy.ps1`.
+    compatibility with `avd-toolkit/deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1`.
   - Both compilers enforce shared parity over C19 v2 readiness/cost-guard
     alignment, fail-closed waiver evaluation, C37 layered bindings,
     `caf-audit-retention-gate`, and RFC 8785 JCS `deploy-config/v1` output.
@@ -1436,7 +1436,7 @@ def _compute_unknown_ceilings(
     contract: dict[str, Any],
     prices_path: Path = DEFAULT_RETAIL_PRICES_PATH,
 ) -> dict[str, float]:
-    """Compute deterministic unknownCeilings matching ConvertFrom-AvdIntakeToDeployConfig.ps1."""
+    """Compute deterministic unknownCeilings matching avd-toolkit/deploy/scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1."""
     items = _load_price_items(prices_path)
     cloud = str(config["cloud"])
     region = str(config["location"])
@@ -2596,7 +2596,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--resolve-estimate-ceilings",
         action="store_true",
-        help="Emit offline cost defaults and unknownCeilings for Invoke-FederalAvdDeploy.ps1 -EstimateOnly",
+        help="Emit offline cost defaults and unknownCeilings for avd-toolkit/deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1 -EstimateOnly",
     )
     parser.add_argument(
         "--estimated-monthly-ingestion-gb",

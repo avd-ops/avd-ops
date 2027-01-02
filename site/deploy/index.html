@@ -874,24 +874,24 @@
 
       <div class="panel gap" id="cli-bridge-panel">
         <h3>Run single-command PowerShell 7 CLI harness (optional)</h3>
-        <p class="form-note">Export a strict <code>deploy-config/v1</code> JSON file (zero secrets) to run Steps 0–6 in one PowerShell 7 session via <code>Invoke-FederalAvdDeploy.ps1</code> without copy-pasting per-step state lines.</p>
+        <p class="form-note">Export a strict <code>deploy-config/v1</code> JSON file (zero secrets) to run Steps 0–6 in one PowerShell 7 session from an <code>avd-toolkit</code> checkout via <code>deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1</code> without copy-pasting per-step state lines.</p>
         <div class="actions">
           <button type="button" class="secondary" id="dl-cli-config">Export CLI config (deploy-config.json)</button>
           <span class="muted" id="cli-config-status" role="status" aria-live="polite"></span>
         </div>
         <div class="term gap-sm" data-shell="pwsh">
           <div class="term-head">
-            <span class="term-label">Local checkout (pwsh 7)</span>
+            <span class="term-label">Local checkout (pwsh 7, avd-toolkit repo root)</span>
             <span class="copy-wrap">
               <button type="button" class="copy-btn" command="--copy" commandfor="cmd-cli-local" aria-label="Copy local CLI harness command">Copy</button>
               <span class="copy-tip" role="status"></span>
             </span>
           </div>
-          <pre id="cmd-cli-local" tabindex="0">pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json</pre>
+          <pre id="cmd-cli-local" tabindex="0">pwsh -NoProfile -File deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json</pre>
         </div>
         <details class="more gap-sm">
           <summary>Standalone Azure Cloud Shell (hardened pinned SHA)</summary>
-          <p class="form-note">Upload <code>deploy-config.json</code> via Cloud Shell <strong>Manage files &rarr; Upload</strong> to <code>./deploy-config.json</code>, verify <code>$avdOpsSha</code> against the signed <code>avd-ops</code> release notes, then run:</p>
+          <p class="form-note">Upload <code>deploy-config.json</code> via Cloud Shell <strong>Manage files &rarr; Upload</strong> to <code>./deploy-config.json</code>, verify <code>$avdToolkitSha</code> against the <code>avd-toolkit</code> release notes / SLSA attestation, then run:</p>
           <div class="term gap-sm" data-shell="pwsh">
             <div class="term-head">
               <span class="term-label">Cloud Shell (hardened pinned SHA)</span>
@@ -900,19 +900,19 @@
                 <span class="copy-tip" role="status"></span>
               </span>
             </div>
-            <pre id="cmd-cli-cloudshell" tabindex="0">$avdOpsSha = '&lt;pinned-avd-ops-40-char-sha-from-signed-release&gt;'
+            <pre id="cmd-cli-cloudshell" tabindex="0">$avdToolkitSha = '&lt;pinned-avd-toolkit-40-char-sha-from-release&gt;'
 $nullDev = if ($IsWindows) { 'NUL' } else { '/dev/null' }
 $env:GIT_CONFIG_NOSYSTEM = '1'; $env:GIT_CONFIG_GLOBAL = $nullDev; $env:GIT_TERMINAL_PROMPT = '0'
 $gitBase = @('-c',"core.hooksPath=$nullDev",'-c','core.fsmonitor=false','-c','core.useBuiltinFSMonitor=false','-c','core.pager=cat','-c','filter.lfs.process=','-c','filter.lfs.smudge=','-c','filter.lfs.required=false','-c','credential.helper=','-c','core.symlinks=false','-c','submodule.recurse=false','-c','fetch.recurseSubmodules=false','-c','protocol.allow=never','-c','protocol.https.allow=always','-c','http.sslVerify=true')
-$repoDir = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'avd-ops'))
+$repoDir = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'avd-toolkit'))
 $cfgPath = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'deploy-config.json'))
 if (-not (Test-Path -LiteralPath $cfgPath -PathType Leaf)) { throw 'deploy-config.json must be a regular file.' }
 if (-not (Test-Path -LiteralPath $repoDir)) {
-  &amp; git @gitBase clone --no-checkout https://github.com/avd-ops/avd-ops.git $repoDir
+  &amp; git @gitBase clone --no-checkout https://github.com/avd-ops/avd-toolkit.git $repoDir
   if ($LASTEXITCODE -ne 0) { throw 'git clone failed.' }
-  &amp; git -C $repoDir @gitBase fetch --depth 1 origin $avdOpsSha
+  &amp; git -C $repoDir @gitBase fetch --depth 1 origin $avdToolkitSha
   if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
-  &amp; git -C $repoDir @gitBase checkout --detach $avdOpsSha
+  &amp; git -C $repoDir @gitBase checkout --detach $avdToolkitSha
   if ($LASTEXITCODE -ne 0) { throw 'git checkout failed.' }
 }
 $repoItem = Get-Item -LiteralPath $repoDir -Force
@@ -921,14 +921,14 @@ if ($repoItem.Attributes -band [IO.FileAttributes]::ReparsePoint -or $gitItem.PS
 $badCfg = &amp; git -C $repoDir @gitBase config --local --list | Where-Object { $_ -match '^(url\..*\.(insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include\.|credential\.)' }
 if ($badCfg) { throw "Forbidden local git config detected: $badCfg" }
 $origin = &amp; git -C $repoDir @gitBase remote get-url origin
-if ($LASTEXITCODE -ne 0 -or $origin -notmatch '\Ahttps://github\.com/avd-ops/avd-ops(\.git)?\z') { throw "Unexpected origin: $origin" }
+if ($LASTEXITCODE -ne 0 -or $origin -notmatch '\Ahttps://github\.com/avd-ops/avd-toolkit(\.git)?\z') { throw "Unexpected origin: $origin" }
 $head = &amp; git -C $repoDir @gitBase rev-parse HEAD
-if ($LASTEXITCODE -ne 0 -or $head -cne $avdOpsSha) { throw "HEAD mismatch: $head" }
+if ($LASTEXITCODE -ne 0 -or $head -cne $avdToolkitSha) { throw "HEAD mismatch: $head" }
 $hidden = &amp; git -C $repoDir @gitBase ls-files -v | Where-Object { $_ -cmatch '^[hS] ' }
 if ($hidden) { throw 'assume-unchanged/skip-worktree entries detected.' }
 $dirty = &amp; git -C $repoDir @gitBase status --porcelain --ignored | Where-Object { $_ -notmatch '^!! (\.vscode/|\.DS_Store)$' }
 if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Working tree is not clean.' }
-$scriptPath = [IO.Path]::GetFullPath((Join-Path $repoDir 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'))
+$scriptPath = [IO.Path]::GetFullPath((Join-Path $repoDir 'deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1'))
 pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath</pre>
           </div>
         </details>

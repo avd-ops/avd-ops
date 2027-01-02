@@ -34,7 +34,7 @@
       "type": "skill-md",
       "description": "Prepare and verify pinned Azure/FederalAVD lab deployments using the /deploy/ paste-back stepper, PowerShell CLI harness, written cost estimates, and ordered teardown.",
       "url": "/.well-known/agent-skills/avd-deploy-federalavd/SKILL.md",
-      "digest": "sha256:af5f3adab8ab3b0174615ee326e5c17d850a9fe8b21bfa252a51df429f117ad1"
+      "digest": "sha256:afcb0ead1c6eeaac4d9f72ee448498f6d476c3632d0e5c3ff740a0c923bd63ef"
     },
     {
       "name": "avd-query-estate-memory",

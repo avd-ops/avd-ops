@@ -10,7 +10,7 @@ This specification defines **`Invoke-FederalAvdDeploy.ps1`** (backed by **`Feder
 
 ## 1. Purpose, scope, and zero-coupling boundary
 
-- **Home:** `avd-ops` (`scripts/deploy/Invoke-FederalAvdDeploy.ps1` and `scripts/deploy/FederalAvdDeploy.psm1`). No new repository ([ADR 0056](knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)) and zero feature work inside maintenance-mode `avd-landing-zone` ([ADR 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
+- **Home:** `avd-toolkit` (`deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1` and `deploy/scripts/deploy/FederalAvdDeploy.psm1`, consolidated from `avd-ops` in Offline Delivery Phase 2 under [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md) and [ADR 0056](knowledge/decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)); `avd-ops/site/deploy/` hosts the browser stepper and static contract/schema sources. Zero feature work inside archived `avd-landing-zone` ([ADR 0053](knowledge/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md)).
 - **Runtime target:** PowerShell 7+ (`pwsh`), targeting Windows, macOS, Linux (default maintainer experience per [ADR 0044](knowledge/decisions/0044-local-terminal-for-dev-cloud-shell-for-adopter-ux.md)), and Azure Cloud Shell (`pwsh`). Zero external TUI, JSON-Schema, or CLI binary dependencies are required at runtime; dependencies are limited strictly to standard `Az.*` modules (`Az.Accounts`, `Az.Resources`, `Az.Compute`, `Az.MarketplaceOrdering`, `Az.Network`, `Az.PrivateDns`, `Az.KeyVault`, `Az.DesktopVirtualization`, `Az.OperationalInsights`, `Az.RecoveryServices`, `Az.DataProtection`, `Az.NetAppFiles`). When an older `Az.KeyVault` module lacks Managed HSM `-InRemovedState` cmdlets, the harness calls **`Invoke-AzRestMethod -DefaultProfile $pinnedContext`** directly against the documented Azure Key Vault ARM REST API—eliminating any unpinned external `az` CLI dependency or `~/.azure` extension exposure.
 - **Upstream boundary ([ADR 0003](knowledge/decisions/0003-the-family-ends-at-its-contracts.md)):** Never modifies `Azure/FederalAVD`, ships zero competing Bicep/ARM templates, and never executes sibling repositories directly.
 - **v1 deployment paths:** Identical to `/deploy/`—`poc` (`deployments/hostpoolPoc/hostpoolPoc.json`), `standard` (`deployments/hostpools/hostpool.json`), and `automated` (`deployments/automatedHostPools/automatedHostPool.json`), plus optional `networking.json` (Step 3) and `sharedServices.json` (Step 4). All five v1 templates deploy at **subscription scope** (`New-AzSubscriptionDeployment`).
@@ -20,7 +20,7 @@ This specification defines **`Invoke-FederalAvdDeploy.ps1`** (backed by **`Feder
 
 ## 2. Hybrid interaction model and CLI interface
 
-Running `./scripts/deploy/Invoke-FederalAvdDeploy.ps1` with no configuration arguments walks **Steps 0–6** interactively via plain `Read-Host` prompts. Fresh deployments append a cryptographically random suffix (`>= 64` bits via `System.Security.Cryptography.RandomNumberGenerator`) to `labRunId`. After Step 6, the script prints the separate Step 7 dry-run command referencing the newly written `deploy-checkpoint.json` (teardown is intentionally isolated in its own parameter set). Passing `-ConfigFile` or `-Resume` runs repeatably (or with `-Unattended`) while preserving explicit spend consent, digest-bound approvals, subscription/tenant allowlist checks, teardown confirmation gates, and in-shell `secureString` supply.
+Running `./deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1` (from an `avd-toolkit` checkout) with no configuration arguments walks **Steps 0–6** interactively via plain `Read-Host` prompts. Fresh deployments append a cryptographically random suffix (`>= 64` bits via `System.Security.Cryptography.RandomNumberGenerator`) to `labRunId`. After Step 6, the script prints the separate Step 7 dry-run command referencing the newly written `deploy-checkpoint.json` (teardown is intentionally isolated in its own parameter set). Passing `-ConfigFile` or `-Resume` runs repeatably (or with `-Unattended`) while preserving explicit spend consent, digest-bound approvals, subscription/tenant allowlist checks, teardown confirmation gates, and in-shell `secureString` supply.
 
 ### Parameter sets
 
@@ -66,11 +66,11 @@ Explicit PowerShell `ParameterSetName` groups prevent conflicting flags:
 
 Secrets (`virtualMachineAdminUserName`, `virtualMachineAdminPassword`, `domainJoinUserPrincipalName`, `domainJoinUserPassword`) are **never** accepted as CLI parameters (preventing exposure in process lists, shell history, and logs).
 
-The entry-point script MUST carry full comment-based help passing `scripts/ops/Check-PsHelpParity.ps1` (blank line before `<#`, non-empty `.SYNOPSIS`, complete `.PARAMETER` parity, zero orphaned `.PARAMETER` entries, zero AST parse errors).
+The entry-point script MUST carry full comment-based help passing `Check-PsHelpParity.ps1` rules (blank line before `<#`, non-empty `.SYNOPSIS`, complete `.PARAMETER` parity, zero orphaned `.PARAMETER` entries, zero AST parse errors).
 
 ### C19 `avd-intake/v2` to `deploy-config/v1` compiler (`ConvertFrom-AvdIntakeToDeployConfig.ps1`)
 
-`scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` provides the fail-closed PowerShell 7+ vertical-slice bridge from T6 interrogation (`avd-intake/v2`) to `deploy-config/v1` (passing `Check-PsHelpParity.ps1` and `Test-DeployJsonSchema`):
+`avd-toolkit/deploy/scripts/deploy/ConvertFrom-AvdIntakeToDeployConfig.ps1` provides the fail-closed PowerShell 7+ vertical-slice bridge from T6 interrogation (`avd-intake/v2`) to `deploy-config/v1` (passing `Check-PsHelpParity.ps1` and `Test-DeployJsonSchema`):
 
 - **Required deployment bindings:** `-Path`, `-TenantId`, `-TargetSubscriptionId`, `-ApprovedSubscriptions` (`TargetSubscriptionId` in `ApprovedSubscriptions`, non-empty, zero duplicates/empties/non-GUIDs), `-Location`, `-Identifier`, `-VirtualMachineNamePrefix`, `-TeardownDeadlineUtc`, `-FederalAvdRef`, and `-LabRunId`.
 - **Deterministic `-NowUtc`:** Accepts optional UTC ISO-8601 / `DateTimeOffset` `-NowUtc` (defaulting to current UTC only when omitted) to evaluate active waivers (`evaluationDate`) and compute `horizonDays >= max(1, ceil((teardownDeadlineUtc - nowUtc) / 24h))`.
@@ -99,7 +99,7 @@ Every JSON input (`-IntakeFile`, `-ConfigFile`, `-Resume`, and live pricing payl
 
 ## 3. Shared single source of truth (`deploy-contract.json`), schemas, and `/deploy/` bridge
 
-To prevent JavaScript (`site/deploy/deploy-core.js`) and PowerShell (`scripts/deploy/FederalAvdDeploy.psm1`) from drifting:
+To prevent JavaScript (`site/deploy/deploy-core.js` in `avd-ops`) and PowerShell (`deploy/scripts/deploy/FederalAvdDeploy.psm1` in `avd-toolkit`) from drifting:
 
 1. **Shared contract file (`site/deploy/deploy-contract.json`):** Extract canonical definitions currently hardcoded in `deploy-core.js`:
    - `pinnedRepoUrl`: `https://github.com/Azure/FederalAVD`
@@ -133,24 +133,24 @@ To prevent JavaScript (`site/deploy/deploy-core.js`) and PowerShell (`scripts/de
 5. **Consumers & bundle budget:** `scripts/deploy/build-deploy-data.mjs` bundles `deploy-contract.json`, `deploy-config.schema.json`, and `deploy-checkpoint.schema.json` with `federalavd-schema-snapshot.json` and `retail-prices.snapshot.json` into `site/deploy/deploy-data.js` (zero `fetch()`), enforcing a `<= 160 KiB` (`163840` bytes) bundle budget. Full per-template parameter schemas and ARM resource-type inventories live separately in `tests/deploy/fixtures/federalavd-template-params.snapshot.json` (`extract-federalavd-snapshot.mjs --full-out`, never bundled into `deploy-data.js`). `FederalAvdDeploy.psm1` reads the contract/schema/snapshot files plus `site/deploy/federalavd-handoff.schema.json` directly from disk.
 6. **`deploy-config/v1` bridge in `/deploy/`:**
    - Add an **Export CLI config (`deploy-config.json`)** button in `site/deploy/index.html` plus two copyable variants:
-     - **Local checkout:** `pwsh -NoProfile -File scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json`
-     - **Standalone Azure Cloud Shell:** `$avdOpsSha` MUST match a signed release tag published in `avd-ops` GitHub release notes (documenting the web-origin trust model that a compromised site could display an altered SHA). Neutralize system/global git config, reject symlinks/reparse points, verify local config denylist, index flags, and blob hashes, and invoke via resolved absolute path after explicit upload/inline-staging of `./deploy-config.json`:
+     - **Local checkout (`avd-toolkit` repo root):** `pwsh -NoProfile -File deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1 -ConfigFile ./deploy-config.json`
+     - **Standalone Azure Cloud Shell:** `$avdToolkitSha` MUST match a release tag published in `avd-toolkit` release notes / SLSA attestation (documenting the web-origin trust model that a compromised site could display an altered SHA). Neutralize system/global git config, reject symlinks/reparse points, verify local config denylist, index flags, and blob hashes, and invoke via resolved absolute path after explicit upload/inline-staging of `./deploy-config.json`:
        1. Upload downloaded `deploy-config.json` via **Manage files → Upload** to `./deploy-config.json` (or save via single-quoted here-string + `Set-Content -LiteralPath ./deploy-config.json -Encoding utf8`).
        2. Run:
        ```powershell
-       $avdOpsSha = '<pinned-avd-ops-40-char-sha-from-signed-release>'
+       $avdToolkitSha = '<pinned-avd-toolkit-40-char-sha-from-release>'
        $nullDev = if ($IsWindows) { 'NUL' } else { '/dev/null' }
        $env:GIT_CONFIG_NOSYSTEM = '1'; $env:GIT_CONFIG_GLOBAL = $nullDev; $env:GIT_TERMINAL_PROMPT = '0'
        $gitBase = @('-c',"core.hooksPath=$nullDev",'-c','core.fsmonitor=false','-c','core.useBuiltinFSMonitor=false','-c','core.pager=cat','-c','filter.lfs.process=','-c','filter.lfs.smudge=','-c','filter.lfs.required=false','-c','credential.helper=','-c','core.symlinks=false','-c','submodule.recurse=false','-c','fetch.recurseSubmodules=false','-c','protocol.allow=never','-c','protocol.https.allow=always','-c','http.sslVerify=true')
-       $repoDir = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'avd-ops'))
+       $repoDir = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'avd-toolkit'))
        $cfgPath = [IO.Path]::GetFullPath((Join-Path (Get-Location).Path 'deploy-config.json'))
        if (-not (Test-Path -LiteralPath $cfgPath -PathType Leaf)) { throw 'deploy-config.json must be a regular file.' }
        if (-not (Test-Path -LiteralPath $repoDir)) {
-         & git @gitBase clone --no-checkout https://github.com/avd-ops/avd-ops.git $repoDir
+         & git @gitBase clone --no-checkout https://github.com/avd-ops/avd-toolkit.git $repoDir
          if ($LASTEXITCODE -ne 0) { throw 'git clone failed.' }
-         & git -C $repoDir @gitBase fetch --depth 1 origin $avdOpsSha
+         & git -C $repoDir @gitBase fetch --depth 1 origin $avdToolkitSha
          if ($LASTEXITCODE -ne 0) { throw 'git fetch failed.' }
-         & git -C $repoDir @gitBase checkout --detach $avdOpsSha
+         & git -C $repoDir @gitBase checkout --detach $avdToolkitSha
          if ($LASTEXITCODE -ne 0) { throw 'git checkout failed.' }
        }
        $repoItem = Get-Item -LiteralPath $repoDir -Force
@@ -159,14 +159,14 @@ To prevent JavaScript (`site/deploy/deploy-core.js`) and PowerShell (`scripts/de
        $badCfg = & git -C $repoDir @gitBase config --local --list | Where-Object { $_ -match '(?i)^(url\..*\.(insteadOf|pushInsteadOf)|filter\.|http\.extraHeader|http\..*proxy|include(if)?\.|credential\.|core\.sshCommand|core\.gitProxy|core\.askPass|alias\.)' }
        if ($badCfg) { throw "Forbidden local git config detected: $badCfg" }
        $origin = & git -C $repoDir @gitBase remote get-url origin
-       if ($LASTEXITCODE -ne 0 -or $origin -notmatch '\Ahttps://github\.com/avd-ops/avd-ops(\.git)?\z') { throw "Unexpected origin: $origin" }
+       if ($LASTEXITCODE -ne 0 -or $origin -notmatch '\Ahttps://github\.com/avd-ops/avd-toolkit(\.git)?\z') { throw "Unexpected origin: $origin" }
        $head = & git -C $repoDir @gitBase rev-parse HEAD
-       if ($LASTEXITCODE -ne 0 -or $head -cne $avdOpsSha) { throw "HEAD mismatch: $head" }
+       if ($LASTEXITCODE -ne 0 -or $head -cne $avdToolkitSha) { throw "HEAD mismatch: $head" }
        $hidden = & git -C $repoDir @gitBase ls-files -v | Where-Object { $_ -cmatch '^[hS] ' }
        if ($hidden) { throw 'assume-unchanged/skip-worktree entries detected.' }
        $dirty = & git -C $repoDir @gitBase status --porcelain --ignored | Where-Object { $_ -notmatch '^!! (\.vscode/|\.DS_Store)$' }
        if ($LASTEXITCODE -ne 0 -or $dirty) { throw 'Working tree is not clean.' }
-       $scriptPath = [IO.Path]::GetFullPath((Join-Path $repoDir 'scripts/deploy/Invoke-FederalAvdDeploy.ps1'))
+       $scriptPath = [IO.Path]::GetFullPath((Join-Path $repoDir 'deploy/scripts/deploy/Invoke-FederalAvdDeploy.ps1'))
        pwsh -NoProfile -File $scriptPath -ConfigFile $cfgPath
        ```
 
@@ -336,8 +336,8 @@ Validate both handoff JSON files against `site/deploy/federalavd-handoff.schema.
 
 Implementation PR scope MUST include:
 
-1. **Cross-language parity, regex lint, independent schema check & upstream fixtures:** Load `deploy-contract.json`, `deploy-config.schema.json`, and `deploy-checkpoint.schema.json` directly in both `tests/deploy-core.test.mjs` (Node) and `tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1` (Pester). Assert identical `pathMatrix`, `stageTemplates`, unanchored `patterns` (`100 ms` timeout), `azureDnsSuffixes`, Draft 2020-12 search semantics, `exclusiveMinimum: 0`, `propertyNames`, `maxLength`/`maxItems`/`maxProperties`, `meterDefinitions`, `pinnedSha40`, and `regexVectors`. Add a CI lint forbidding unanchored or alternation-with-anchor patterns in committed schemas. Validate committed schemas + shared fixtures in **CI only** via an independent Draft 2020-12 validator. Verify `tagParamShape`, `defaultRouting` (`default | nva | nat`), and `keyVaultRetentionInDays` against a committed upstream-template fixture snapshot.
-2. **Offline mocked Pester v5 suites (`tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1`, `Invoke-FederalAvdDeploy.Combinatorial.Tests.ps1`, and `Invoke-FederalAvdDeploy.Chaos.Tests.ps1`, plus Node `tests/deploy-combinatorial.test.mjs` and `tests/deploy-watcher.test.mjs`):** Zero live Azure calls; mocks `Az.*` cmdlets, `Invoke-AzRestMethod`, `git`, and HTTP streams (plus `New-DeployPricesHttpHandler` / fake clock and `$SleepFn` hooks) to verify:
+1. **Cross-language parity, regex lint, independent schema check & upstream fixtures:** Load `deploy-contract.json`, `deploy-config.schema.json`, and `deploy-checkpoint.schema.json` directly in both `avd-ops/tests/deploy-core.test.mjs` (Node) and `avd-toolkit/deploy/tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1` (Pester). Assert identical `pathMatrix`, `stageTemplates`, unanchored `patterns` (`100 ms` timeout), `azureDnsSuffixes`, Draft 2020-12 search semantics, `exclusiveMinimum: 0`, `propertyNames`, `maxLength`/`maxItems`/`maxProperties`, `meterDefinitions`, `pinnedSha40`, and `regexVectors`. Add a CI lint forbidding unanchored or alternation-with-anchor patterns in committed schemas. Validate committed schemas + shared fixtures in **CI only** via an independent Draft 2020-12 validator. Verify `tagParamShape`, `defaultRouting` (`default | nva | nat`), and `keyVaultRetentionInDays` against a committed upstream-template fixture snapshot.
+2. **Offline mocked Pester v5 suites (`avd-toolkit/deploy/tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1`, `Invoke-FederalAvdDeploy.Combinatorial.Tests.ps1`, and `Invoke-FederalAvdDeploy.Chaos.Tests.ps1`, plus Node `avd-ops/tests/deploy-combinatorial.test.mjs` and `avd-ops/tests/deploy-watcher.test.mjs`):** Zero live Azure calls; mocks `Az.*` cmdlets, `Invoke-AzRestMethod`, `git`, and HTTP streams (plus `New-DeployPricesHttpHandler` / fake clock and `$SleepFn` hooks) to verify:
    - Unmocked clean-environment `Get-Command` check for all §1 `Az.*` modules (incl. `Az.MarketplaceOrdering` and `Az.DataProtection`; zero `az` CLI required).
    - AST/PSScriptAnalyzer ban on `ConvertFrom-SecureString -AsPlainText`, `NetworkCredential.Password`, `Start-Transcript`, and `Invoke-Expression`.
    - `ParameterSetName` enforcement (`-TenantId`/`-ApprovedSubscriptions`, `-ApprovedKeyVaults`, `-ApproveEstimateDigest`, `-AllowExtendedDeadline`, interactive Steps 0–6).
@@ -351,7 +351,7 @@ Implementation PR scope MUST include:
    - Fresh-process checkpoint round-trip, `WhatIf` unexpected `Delete`/`Modify` blocking, scope-aware recursive traversal (`Get-AzResourceGroupDeploymentOperation` on nested RG deployment), `-Unattended` zero-`Read-Host` enforcement, exit-code precedence (`1 > 4 > 3 > 2 > 0`), and `CancelKeyPress` flush.
    - Step 7 `-Teardown` exact order (locks created by harness only → stop Automated controllers → **backup unregister BEFORE VM/storage deletion** → AVD/VMs/helpers → active `Remove-AzKeyVaultManagedHsm` + polling + `-Location` scoped purge + `Invoke-AzRestMethod` fallback → ANF/Private DNS links/cross-RG → RBAC custom-role assignment check & deployment-op-verified unblocked RGs), missing-history fail-closed, and expanded orphan check.
    - Step 6 handoffs, final-byte `known[]`/RFC1918/`azureDnsSuffixes` fail-closed gate, `INTERNAL` banner on `summary.md`, `-AllowInRepo` public-only summary, and full ADR 0046 provenance footer assertions (`estimateDigest`, `goBatchRef`, start/end UTC, duration, `PSEdition`/`PSVersion`, host, `Az.*` versions, warnings, `Report Complete`).
-3. **CI wiring in the implementation PR:** Wire `Invoke-FederalAvdDeploy.ps1` into `.github/workflows/hygiene.yml` (`ps-entry-points`, synthetic `summary.md` under `report-files`), add `node scripts/deploy/build-deploy-data.mjs --check` (`<= 160 KiB`), `tests/deploy-*.test.mjs` (including combinatorial & watcher tests), and schema regex lint to `.github/workflows/ci.yml`, and run `Invoke-Pester -Path ./tests/deploy` (Pester v5-pinned) across **`ubuntu-latest` and `windows-latest`** (`macos-latest` skipped on hosted CI to avoid 10x Actions minute burn, matching `engine-macos`, while POSIX/macOS coverage remains runnable locally), alongside weekly `.github/workflows/federalavd-upstream-watch.yml`.
+3. **CI wiring:** PowerShell deploy harness entry points (`Invoke-FederalAvdDeploy.ps1`, `Invoke-MissionLzDeploy.ps1`), Pester v5 suites (`deploy/tests/deploy` across `ubuntu-latest` and `windows-latest`), `PSScriptAnalyzer`, and the advisory `.github/workflows/azure-double-spike.yml` check run in `avd-toolkit` (Phase 2 consolidated). `avd-ops` retains `node scripts/deploy/build-deploy-data.mjs --check` (`<= 160 KiB`), `tests/deploy-*.test.mjs`, Draft 2020-12 schema regex lint, and `scripts/ops/Check-PsHelpParity.ps1` / `Install-PinnedPsModule.Tests.ps1` alongside weekly `.github/workflows/federalavd-upstream-watch.yml`.
 4. **`Check-PsHelpParity.ps1`:** Zero AST errors and full `.PARAMETER` parity.
 5. **Companion `deploy-core.js`, snapshot & KB-capture alignment:** Extract `deploy-contract.json`, fill Commercial standing meters in `retail-prices.snapshot.json`, fix `hsmRetentionDays` (`90`, `/ 672`), align `automated` `keyManagementDisks` (`deploy-core.js:482` vs `755`), fix `logAnalytics:PerGB2018` (`dailyQuotaGb * 31` + `PATH_MATRIX` `enableMonitoring` + `logAnalyticsOverrunUsd`), switch `buildResumeCommand` to exact matching, align Step 7 backup-before-VM teardown order, and satisfy `AGENTS.md` KB capture (or `No KB entry: <reason>`).
 6. **Cloud Shell smoke test & live lab proof:** Document a non-mutating Cloud Shell smoke check (`pwsh` version, `Az.*` commands, JSON validation, `-OutputPath`, checkpoint round-trip, dry-run `-Teardown`). On `2026-12-26`, three consecutive live `PoC` fast-path runs (`deployments/hostpoolPoc/hostpoolPoc.json`, `centralus`, `1x Standard_D2as_v6`, `deployFSLogixStorage=false`, `enableMonitoring=true` capped `0.05 GB/day`) verified: `poc` deploy, `-LivePricing`, `-UseKeyVaultLookup` with an ephemeral Key Vault, negative safety guards, `avd-current-state` `C11`/`C21`/`C34` assessment repeatability (3/3 bit-for-bit identical), and zero-fallback primary Step 7 `-Teardown -Execute -DiscardLastCopy` (`exit 0`, `0` leftovers). Remaining mocked-only paths: Steps 3-4 (`networking`/`sharedServices`), `standard`/`automated` host pools, `usgov`, `-Resume` mid-deploy recovery, Backup Vault soft-delete, and `Invoke-AzRestMethod` Managed HSM fallback.

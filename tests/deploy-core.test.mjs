@@ -1824,6 +1824,15 @@ test('Wave 1 (ADR 0072): A4 CIDR/capacity, A5/B1 5-model pricing & CSV neutraliz
   assert.ok(wf.includes('environment: avd-plan'));
   assert.ok(wf.includes('environment: avd-deploy-approval'));
   assert.ok(wf.includes('persist-credentials: false'));
+  assert.ok(wf.includes('avd_toolkit_ref:'));
+  assert.ok(wf.includes('toolkit_sha: ${{ steps.pin-toolkit.outputs.sha }}'));
+  assert.ok(wf.includes('ref: ${{ inputs.avd_toolkit_ref }}'));
+  assert.ok(wf.includes('ref: ${{ needs.plan.outputs.toolkit_sha }}'));
+  assert.ok(wf.includes('id: pin-toolkit'));
+  assert.ok(wf.includes('INPUT_TOOLKIT_REF: ${{ inputs.avd_toolkit_ref }}'));
+  assert.ok(wf.includes('[[ "$INPUT_TOOLKIT_REF" =~ ^([0-9a-f]{40}|deploy/v[0-9]+\\.[0-9]+\\.[0-9]+)$ ]]'));
+  assert.ok(wf.includes('Pinned avd-ops/avd-toolkit commit:'));
+  assert.ok(wf.includes('EXPECTED_TOOLKIT_SHA: ${{ needs.plan.outputs.toolkit_sha }}'));
   assert.equal(/reference\.keyVault/.test(wf), false);
   assert.equal(/pull_request:/.test(wf), false);
   const wfLines = wf.split('\n');
@@ -3431,10 +3440,12 @@ test('PR 3: MissionLZ config validator, cost estimator, inert params, paste-back
   assert.equal(rwBinding.connectivitySubscription.readOnlyPlatformSubscription, false);
   assert.equal(rwBinding.isLab, false);
 
-  // Command blocks include 20m Cloud Shell advisory, -Pause, -Teardown
+  // Command blocks include 20m Cloud Shell advisory, -Pause, -Teardown, and avd-toolkit paths
   const cmds = D.buildMissionLzCommands(cfg, { whatIf: true });
-  assert.match(cmds.preflight, /-PreflightOnly/);
-  assert.match(cmds.deploy, /-WhatIf/);
+  assert.match(cmds.preflight, /deploy\/scripts\/deploy\/Invoke-MissionLzDeploy\.ps1.*-PreflightOnly/);
+  assert.match(cmds.deploy, /deploy\/scripts\/deploy\/Invoke-MissionLzDeploy\.ps1.*-WhatIf/);
+  assert.match(cmds.cloudshellDeploy, /github\.com\/avd-ops\/avd-toolkit\.git/);
+  assert.doesNotMatch(cmds.cloudshellDeploy, /github\.com\/avd-ops\/avd-ops\.git/);
   assert.match(cmds.pause, /-Pause/);
   assert.match(cmds.teardownExecute, /-Teardown.*-Execute -DiscardLastCopy/);
   assert.match(cmds.cloudShellTimeoutAdvisory, /20 minutes/);
