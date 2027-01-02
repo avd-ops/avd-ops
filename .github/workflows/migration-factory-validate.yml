@@ -33,7 +33,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        run: python3 -m pip install --upgrade pip pyyaml jsonschema pytest
+        run: python3 -m pip install --require-hashes -r requirements-dev.txt
       - name: Verify pinned dependencies
         env:
           PYTHONPATH: src
@@ -54,9 +54,10 @@ jobs:
       - name: Analyze and test PowerShell scripts
         shell: pwsh
         run: |
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
-          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          ../scripts/ops/Install-PinnedPsModule.ps1 -Name PSScriptAnalyzer -RequiredVersion '1.24.0' -ExpectedSha256 'e86c97d44bb1bc8a1de35e753b85ea1d938f6f9f881639a181507e079bca4556'
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.24.0' -Force
+          ../scripts/ops/Install-PinnedPsModule.ps1 -Name Pester -RequiredVersion '5.7.1' -ExpectedSha256 '4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580'
+          Import-Module Pester -RequiredVersion '5.7.1' -Force
           Invoke-ScriptAnalyzer -Path ./Invoke-AvdMigrationFactory.ps1 -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
           Invoke-ScriptAnalyzer -Path ./scripts/collectors -Recurse -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit
           Invoke-Pester -Path ./tests/Collectors.Tests.ps1 -CI -Output Detailed

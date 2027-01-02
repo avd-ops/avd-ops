@@ -236,7 +236,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m pip install --quiet pip-audit==2.10.1
+          if [ -f scripts/ops/requirements-dev-pip-audit.txt ]; then
+            python3 -m pip install --quiet --require-hashes -r scripts/ops/requirements-dev-pip-audit.txt
+          elif [ -f .avd-ops-tools/scripts/ops/requirements-dev-pip-audit.txt ]; then
+            python3 -m pip install --quiet --require-hashes -r .avd-ops-tools/scripts/ops/requirements-dev-pip-audit.txt
+          else
+            python3 -m pip install --quiet pip-audit==2.10.1
+          fi
           mapfile -t reqs < <(find . -type f \( -name 'requirements.txt' -o -name 'requirements-*.txt' \) \
             -not -path './.git/*' -not -path './node_modules/*' -not -path './.venv/*' | sort)
           if [ "${#reqs[@]}" -eq 0 ]; then

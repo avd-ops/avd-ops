@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/kb/requirements.txt
+      - run: python3 -m pip install --require-hashes -r scripts/kb/requirements.txt
       - id: gate
         env:
           KB_PAUSED: ${{ vars.KB_PAUSED }}
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/kb/requirements.txt
+      - run: python3 -m pip install --require-hashes -r scripts/kb/requirements.txt
       - name: Make sure the KB labels exist
         # Issue forms only apply labels that exist, so run this workflow once after setup.
         env:
@@ -75,7 +75,8 @@ jobs:
         id: collect
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/kb/freshness.py --max-age-days "${{ inputs.max_age_days || '90' }}" --digests "$RUNNER_TEMP/digests.json" --family --output freshness.md
+          INPUT_MAX_AGE_DAYS: ${{ inputs.max_age_days || '90' }}
+        run: python3 scripts/kb/freshness.py --max-age-days "$INPUT_MAX_AGE_DAYS" --digests "$RUNNER_TEMP/digests.json" --family --output freshness.md
       - name: Job summary
         run: cat freshness.md >> "$GITHUB_STEP_SUMMARY"
       - name: Open, update or close the freshness issue

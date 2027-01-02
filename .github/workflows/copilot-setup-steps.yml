@@ -35,7 +35,7 @@ jobs:
           cache: pip
           cache-dependency-path: scripts/kb/requirements.txt
       - name: Install KB validation dependencies
-        run: pip install -r scripts/kb/requirements.txt
+        run: python3 -m pip install --require-hashes -r scripts/kb/requirements.txt
       - name: Verify toolchain and hygiene script
         run: |
           node --version

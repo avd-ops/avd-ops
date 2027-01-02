@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python3 -m pip install -r scripts/kb/requirements.txt
+      - run: python3 -m pip install --require-hashes -r scripts/kb/requirements.txt
       - name: check deploy bundle and Draft 2020-12 schemas
         run: |
           node scripts/deploy/build-deploy-data.mjs --check
@@ -159,9 +159,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
-          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
+          ./scripts/ops/Install-PinnedPsModule.ps1 -Name Pester -RequiredVersion '5.7.1' -ExpectedSha256 '4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580'
+          Import-Module Pester -RequiredVersion '5.7.1' -Force
           Invoke-Pester -Path ./tests/deploy -CI -Output Detailed
       - name: Check PowerShell help parity
         shell: pwsh
@@ -181,9 +180,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          Set-PSRepository PSGallery -InstallationPolicy Trusted
-          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
-          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Force
+          ./scripts/ops/Install-PinnedPsModule.ps1 -Name Pester -RequiredVersion '5.7.1' -ExpectedSha256 '4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580'
+          Import-Module Pester -RequiredVersion '5.7.1' -Force
           Invoke-Pester -Path ./tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1 -CI -Output Detailed
       - name: Check PowerShell help parity
         shell: pwsh

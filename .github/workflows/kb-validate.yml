@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -r scripts/kb/requirements.txt
+      - run: python3 -m pip install --require-hashes -r scripts/kb/requirements.txt
       - name: Directives are owner-only (decision 0008)
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != (vars.HANDOFF_OWNER || github.repository_owner)
         env:
