@@ -253,109 +253,398 @@
     }
   ],
   "landingZone": {
-    "commit": "c5f2aa61b97e4dfa5f757aeeae7b3e2d3268729b",
-    "source": "https://github.com/avd-ops/avd-landing-zone/blob/c5f2aa61b97e4dfa5f757aeeae7b3e2d3268729b/bicep/main.bicep",
+    "commit": "83fd7b29e25311a0761f48c06b45209946de55cf",
+    "source": "https://github.com/Azure/FederalAVD/tree/83fd7b29e25311a0761f48c06b45209946de55cf/deployments",
+    "templates": [
+      "deployments/networking/networking.json",
+      "deployments/sharedServices/sharedServices.json",
+      "deployments/hostpoolPoc/hostpoolPoc.json",
+      "deployments/hostpools/hostpool.json",
+      "deployments/automatedHostPools/automatedHostPool.json"
+    ],
     "parameters": [
-      "namePrefix",
-      "environmentName",
-      "location",
-      "tags",
-      "avdUsersGroupObjectId",
-      "avdAdminsGroupObjectId",
-      "avdServicePrincipalObjectId",
-      "enrollInIntune",
-      "connectivityMode",
-      "spokeAddressPrefix",
-      "sessionHostSubnetPrefix",
-      "privateEndpointSubnetPrefix",
-      "deployImageBuildSubnets",
-      "imageBuildSubnetPrefix",
-      "imageBuildAciSubnetPrefix",
-      "hubVnetResourceId",
-      "createHubToSpokePeering",
-      "hubFirewallPrivateIp",
-      "dnsServers",
-      "centralPrivateDnsZoneResourceIds",
-      "enableAvdPrivateLink",
-      "sessionHostCount",
-      "sessionHostVmSize",
-      "sessionHostNamePrefix",
+      "agentBootLoaderDownloadUrl",
+      "agentDownloadUrl",
+      "appGroupSecurityGroupIds",
+      "appGroupSecurityGroups",
+      "artifactsContainerUri",
+      "artifactsUserAssignedIdentityResourceId",
+      "availability",
       "availabilityZones",
-      "sessionHostImage",
-      "maxSessionLimit",
+      "avdControlPlaneResourceGroupNameOverride",
+      "avdFeedZoneId",
+      "avdGlobalFeedZoneId",
+      "avdObjectId",
+      "avdPrivateDnsZoneResourceId",
+      "avdPrivateLinkPrivateRoutes",
+      "avdServicePrincipalObjectId",
+      "avdWorkspaceFriendlyName",
+      "avdWorkspaceMode",
+      "avdWorkspaceNameOverride",
+      "avdWorkspacePublicNetworkAccess",
+      "azureBackupPrivateDnsZoneResourceId",
+      "azureBlobPrivateDnsZoneResourceId",
+      "azureFilePrivateDnsZoneResourceId",
+      "azureFilesPrivateDnsZoneResourceId",
+      "azureKeyVaultPrivateDnsZoneResourceId",
+      "azureMonitorPrivateLinkScopeResourceId",
+      "azureQueuePrivateDnsZoneResourceId",
+      "azureRecoveryServicesGeoCode",
+      "backupPrivateDnsZoneIntegration",
+      "backupPrivateDnsZoneResourceId",
+      "backupPrivateEndpoint",
+      "backupPrivateEndpointSubnetResourceId",
+      "backupPublicNetworkAccess",
+      "backupRetentionDays",
+      "blobPrivateDnsZoneResourceId",
+      "confidentialVMOSDiskEncryption",
+      "confidentialVMOrchestratorObjectId",
+      "consolidatedResourceGroupName",
+      "controlPlaneLocation",
+      "controlPlaneSubscriptionId",
+      "createAvdFeedZone",
+      "createAvdGlobalFeedZone",
+      "createAzureBackupZone",
+      "createAzureBlobZone",
+      "createAzureFilesZone",
+      "createAzureKeyVaultZone",
+      "createAzureQueueZone",
+      "createAzureTableZone",
+      "createAzureWebAppZone",
+      "credentialsKeyVaultResourceId",
+      "customDNSServers",
+      "customImageLicenseType",
+      "customImageResourceId",
+      "dataCollectionEndpointResourceId",
+      "dataCollectionRuleResourceId",
+      "dedicatedHostGroupResourceId",
+      "dedicatedHostResourceId",
+      "defaultRouting",
+      "deleteOriginalVm",
+      "deployDDoSNetworkProtection",
+      "deployDiskEncryptionSet",
+      "deployDynamicScalingPlan",
+      "deployFSLogixBackupVault",
+      "deployFSLogixStorage",
+      "deployKeyVault",
+      "deployMonitoring",
+      "deployPrivateDNSZonesResourceGroup",
+      "deployPrivateEndpoints",
+      "deployScalingPlan",
+      "deployVnet",
+      "deployVnetResourceGroup",
+      "deploymentVirtualMachineSize",
+      "deploymentVmSize",
+      "desktopFriendlyName",
+      "disableManagedDiskPublicNetworkAccess",
+      "diskEncryptionSetResourceId",
+      "diskPrivateEndpoint",
+      "diskPrivateEndpointSubnetResourceId",
+      "diskSizeGB",
+      "diskSku",
+      "domainJoinDeploymentVirtualMachine",
+      "domainJoinPasswordSecretUri",
+      "domainJoinUserPassword",
+      "domainJoinUserPrincipalName",
+      "domainJoinUsernameSecretUri",
+      "domainName",
+      "dynamicScalingSchedules",
+      "enableAcceleratedNetworking",
+      "enableCloudKerberosTicketRetrieval",
+      "enableFSLogixBackup",
+      "enableIPv6",
+      "enableMonitoring",
       "encryptionAtHost",
-      "localAdminUsername",
-      "localAdminPassword",
-      "rdpProperties",
-      "validationEnvironment",
-      "profileStorageSku",
-      "profileShareQuotaGiB",
-      "fslogixProfileSizeMiB",
-      "enableProfileBackup",
-      "profileBackupRetentionDays",
-      "profileBackupTier",
-      "startVmOnConnect",
-      "scalingTimeZone",
-      "logRetentionDays",
-      "alertEmailAddresses",
-      "monthlyBudgetAmount",
-      "budgetStartDate",
-      "enableAutoShutdown",
-      "autoShutdownTime",
-      "autoShutdownDays",
-      "autoShutdownTimeZone",
-      "autoShutdownScheduleAction",
-      "autoShutdownBudgetAction",
-      "autoShutdownBudgetPercent",
-      "autoShutdownRunbookUri",
-      "enableDefenderForCloud",
-      "deploySubscriptionSettings",
-      "enablePolicyGuardrails",
-      "recoveryLocation",
-      "allowedLocations",
-      "sessionHostImageId",
-      "sessionHostGeneration",
-      "hostPoolStateTags",
-      "deployJumpbox",
-      "jumpboxSubnetPrefix",
-      "jumpboxOs",
-      "jumpboxVmSize",
-      "jumpboxAutoShutdownTime",
-      "jumpboxKeepRunningUntil",
-      "jumpboxExists",
-      "jumpboxAdminPassword",
-      "deployTripwires",
-      "tripwireSecretName",
-      "tripwireAlertMinutes",
-      "topology",
-      "batchId",
-      "cloud",
-      "collectProcessInputDelay",
-      "complianceProfile",
-      "denySessionHostEastWest",
-      "existingLogAnalyticsWorkspaceId",
-      "existingPrivateEndpointSubnetId",
-      "existingProfileShareUncPath",
-      "existingSessionHostSubnetId",
-      "logDailyQuotaGb",
-      "restrictSessionHostEgress"
+      "encryptionKeyVaultResourceId",
+      "ephemeralOsDiskPlacement",
+      "existingAVDInsightsDataCollectionRuleResourceId",
+      "existingAvdWorkspaceResourceId",
+      "existingCredentialsKeyVaultResourceId",
+      "existingDataCollectionEndpointResourceId",
+      "existingEncryptionKeyVaultResourceId",
+      "existingFSLogixBackupPolicyName",
+      "existingFSLogixBackupVaultResourceId",
+      "existingFeedWorkspaceResourceId",
+      "existingFilesBackupPolicyName",
+      "existingFilesBackupVaultResourceId",
+      "existingGlobalAvdWorkspaceResourceId",
+      "existingGlobalFeedResourceId",
+      "existingLogAnalyticsWorkspaceResourceId",
+      "existingSecretsKeyVaultResourceId",
+      "existingSharedActiveDirectoryConnection",
+      "existingVmBackupVaultResourceId",
+      "failedSessionHostCleanupPolicy",
+      "filePrivateDnsZoneResourceId",
+      "fslogixAdminGroups",
+      "fslogixAppUpdateUserAssignedIdentityResourceId",
+      "fslogixBackupPolicyName",
+      "fslogixBackupRetentionDays",
+      "fslogixBackupTimeZone",
+      "fslogixConfigureSessionHosts",
+      "fslogixContainerType",
+      "fslogixEncryptionKeyVaultResourceId",
+      "fslogixExistingLocalNetAppVolumeResourceIds",
+      "fslogixExistingLocalOfficeStorageAccountResourceIds",
+      "fslogixExistingLocalProfileStorageAccountResourceIds",
+      "fslogixExistingRemoteNetAppVolumeResourceIds",
+      "fslogixExistingRemoteOfficeStorageAccountResourceIds",
+      "fslogixExistingRemoteProfileStorageAccountResourceIds",
+      "fslogixKeyExpirationInDays",
+      "fslogixKeyManagementStorage",
+      "fslogixNetAppServiceLevel",
+      "fslogixOUPath",
+      "fslogixOfficeProvisionedIops",
+      "fslogixOfficeProvisionedThroughputMiBps",
+      "fslogixOfficeShareSizeInGB",
+      "fslogixOfficeStorageAccountNamePrefix",
+      "fslogixOfficeStorageBillingModel",
+      "fslogixOfficeStorageRedundancy",
+      "fslogixOfficeStorageTier",
+      "fslogixPrivateEndpoint",
+      "fslogixPrivateEndpointSubnetResourceId",
+      "fslogixProfileProvisionedIops",
+      "fslogixProfileProvisionedThroughputMiBps",
+      "fslogixProfileShareSizeInGB",
+      "fslogixProfileSizeInMBs",
+      "fslogixProfileStorageAccountNamePrefix",
+      "fslogixProfileStorageBillingModel",
+      "fslogixProfileStorageRedundancy",
+      "fslogixProfileStorageTier",
+      "fslogixShardOptions",
+      "fslogixSizeInMBs",
+      "fslogixSoftDeleteRetentionDays",
+      "fslogixStorageIndex",
+      "fslogixStorageService",
+      "fslogixUserGroups",
+      "globalAvdWorkspaceMode",
+      "globalFeedPrivateDnsZoneResourceId",
+      "globalFeedPrivateEndpointSubnetResourceId",
+      "globalFeedResourceGroupNameOverride",
+      "globalFeedWorkspaceNameOverride",
+      "hibernationEnabled",
+      "hostPoolMaxSessionLimit",
+      "hostPoolPrivateEndpointSubnetResourceId",
+      "hostPoolPublicNetworkAccess",
+      "hostPoolRDPProperties",
+      "hostPoolResourcesPrivateEndpointSubnetResourceId",
+      "hostPoolType",
+      "hostPoolValidationEnvironment",
+      "hostpoolPrivateEndpointSubnetResourceId",
+      "hubVnetResourceId",
+      "identifier",
+      "identitySolution",
+      "imageOffer",
+      "imagePublisher",
+      "imageSku",
+      "imageVersion",
+      "includeAvdBypassRoutes",
+      "index",
+      "integrityMonitoring",
+      "intuneEnrollment",
+      "keyExpirationInDays",
+      "keyManagementDisks",
+      "keyManagementRecoveryServicesVault",
+      "keyManagementStorage",
+      "keyVaultEnablePurgeProtection",
+      "keyVaultEnableSoftDelete",
+      "keyVaultNameOverride",
+      "keyVaultPermittedIPs",
+      "keyVaultPrivateEndpoint",
+      "keyVaultPrivateEndpointSubnetResourceId",
+      "keyVaultPublicNetworkAccess",
+      "keyVaultRetentionInDays",
+      "keyVaultServiceEndpointSubnetResourceIds",
+      "keyVaultSupportsCustomerManagedKeys",
+      "linkPrivateDnsZonesToNewVnet",
+      "loadBalancerType",
+      "location",
+      "logAnalyticsWorkspaceResourceId",
+      "logAnalyticsWorkspaceRetentionInDays",
+      "logAnalyticsWorkspaceSku",
+      "logAnalyticsWorkspaceSubscriptionId",
+      "manageAvdWorkspace",
+      "manageGlobalAvdWorkspace",
+      "memoryGB",
+      "monitoringSubscriptionId",
+      "monitoringUserAssignedIdentityResourceId",
+      "namingConvention",
+      "namingResourceTypeCodes",
+      "netAppVolumesSubnetResourceId",
+      "nvaIPAddress",
+      "operationsPrivateEndpointSubnetResourceId",
+      "organizationalUnitPath",
+      "permittedIPs",
+      "privateDNSZonesResourceGroupName",
+      "privateDNSZonesSubscriptionId",
+      "privateDnsZonesVnetId",
+      "privateEndpoint",
+      "privateEndpointSubnetResourceId",
+      "queuePrivateDnsZoneResourceId",
+      "rdpShortpathManagedNetworks",
+      "rdpShortpathPublicNetworks",
+      "recoveryServices",
+      "recoveryServicesVaultStorageRedundancy",
+      "scalingPlanExclusionTag",
+      "scalingPlanPersonalSchedules",
+      "scalingPlanPooledSchedules",
+      "scalingPlanTimeZone",
+      "secureBootEnabled",
+      "securityType",
+      "sessionHostCount",
+      "sessionHostCustomizations",
+      "sessionHostIndex",
+      "sessionHostSubnetAddressPrefix",
+      "sessionHostVmApplications",
+      "startVMOnConnect",
+      "storagePermittedIPs",
+      "storagePrivateEndpoint",
+      "storagePrivateEndpointSubnetResourceId",
+      "storagePublicNetworkAccess",
+      "storageServiceEndpointSubnetResourceIds",
+      "subnets",
+      "tablePrivateDnsZoneResourceId",
+      "tags",
+      "updateLogOffDelayMinutes",
+      "updateLogOffMessage",
+      "updateMaxVmsRemoved",
+      "useEphemeralOsDisk",
+      "vCPUs",
+      "vTpmEnabled",
+      "vaultPrivateDnsZoneResourceId",
+      "virtualMachineAdminPassword",
+      "virtualMachineAdminUserName",
+      "virtualMachineNamePrefix",
+      "virtualMachineSize",
+      "virtualMachineSubnetResourceId",
+      "virtualMachinesLocation",
+      "virtualMachinesTimeZone",
+      "virtualNetworkAddressPrefix",
+      "virtualNetworkGatewayOnHub",
+      "vmAdministratorPasswordSecretUri",
+      "vmAdministratorUsernameSecretUri",
+      "vmNameIndexLength",
+      "vmOUPath",
+      "vnetAddressPrefixes",
+      "vnetName",
+      "vnetResourceGroupName",
+      "websitesPrivateDnsZoneResourceId",
+      "workspaceFeedPrivateEndpointSubnetResourceId",
+      "workspaceFeedPublicNetworkAccess",
+      "workspaceFriendlyName"
     ],
     "notDimensions": {
-      "namePrefix": "Naming only.",
-      "environmentName": "A label; its one effect (validation pool default) is under updates.validation-pool.",
-      "sessionHostNamePrefix": "Naming only.",
-      "avdUsersGroupObjectId": "Wiring to the operator's own group, not a design choice with a baseline.",
-      "avdAdminsGroupObjectId": "Wiring to the operator's own group, not a design choice with a baseline.",
-      "avdServicePrincipalObjectId": "The service's own identity in the tenant; fixed, not chosen.",
-      "localAdminUsername": "Break-glass account name; the security method covers local admin rights.",
-      "localAdminPassword": "A secret, recreated on every rebuild and never carried.",
-      "alertEmailAddresses": "Contact data, kept out of shared facts; whether alerts have receivers is ops.alerts.",
-      "sessionHostGeneration": "Host names per blue/green generation, set only by the rotation script; the rollout itself is updates.image-rollout.",
-      "hostPoolStateTags": "The rotation script's own state, carried from one deployment to the next; not a design choice.",
-      "jumpboxExists": "Deployment state that deploy.sh sets, not a design choice.",
-      "jumpboxAdminPassword": "A secret, random per deployment and never carried.",
-      "tripwireSecretName": "Caller-chosen decoy secret name, stored as a secure parameter and never carried.",
-      "batchId": "Optional sandbox batch label included in resource names and tags; not a design choice."
+      "agentBootLoaderDownloadUrl": "Artifact or agent installer URL wiring for disconnected or custom staging.",
+      "agentDownloadUrl": "Artifact or agent installer URL wiring for disconnected or custom staging.",
+      "appGroupSecurityGroupIds": "Customer group assignment wiring, not an architectural baseline choice.",
+      "appGroupSecurityGroups": "Customer group assignment wiring, not an architectural baseline choice.",
+      "artifactsContainerUri": "Artifact or agent installer URL wiring for disconnected or custom staging.",
+      "artifactsUserAssignedIdentityResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "avdControlPlaneResourceGroupNameOverride": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "avdFeedZoneId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "avdGlobalFeedZoneId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "avdObjectId": "Tenant-specific Azure AD / Entra service principal object ID wiring, not a design choice.",
+      "avdPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "avdServicePrincipalObjectId": "Tenant-specific Azure AD / Entra service principal object ID wiring, not a design choice.",
+      "avdWorkspaceFriendlyName": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "avdWorkspaceNameOverride": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "azureBackupPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "azureBlobPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "azureFilePrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "azureFilesPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "azureKeyVaultPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "azureMonitorPrivateLinkScopeResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "azureQueuePrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "backupPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "backupPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "blobPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "confidentialVMOrchestratorObjectId": "Tenant-specific Azure AD / Entra service principal object ID wiring, not a design choice.",
+      "consolidatedResourceGroupName": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "controlPlaneSubscriptionId": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "credentialsKeyVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "dataCollectionEndpointResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "dataCollectionRuleResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "dedicatedHostGroupResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "dedicatedHostResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "desktopFriendlyName": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "diskEncryptionSetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "diskPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "domainJoinPasswordSecretUri": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "domainJoinUserPassword": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "domainJoinUserPrincipalName": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "domainJoinUsernameSecretUri": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "encryptionKeyVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingAVDInsightsDataCollectionRuleResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingAvdWorkspaceResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingCredentialsKeyVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingDataCollectionEndpointResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingEncryptionKeyVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingFSLogixBackupPolicyName": "Wiring parameter pointing to pre-existing customer infrastructure rather than a design choice.",
+      "existingFSLogixBackupVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingFeedWorkspaceResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingFilesBackupPolicyName": "Wiring parameter pointing to pre-existing customer infrastructure rather than a design choice.",
+      "existingFilesBackupVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingGlobalAvdWorkspaceResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingGlobalFeedResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingLogAnalyticsWorkspaceResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingSecretsKeyVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "existingSharedActiveDirectoryConnection": "Wiring parameter pointing to pre-existing customer infrastructure rather than a design choice.",
+      "existingVmBackupVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "filePrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixAdminGroups": "Customer group assignment wiring, not an architectural baseline choice.",
+      "fslogixAppUpdateUserAssignedIdentityResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixBackupPolicyName": "Resource naming parameter for the FSLogix backup policy.",
+      "fslogixEncryptionKeyVaultResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixExistingLocalNetAppVolumeResourceIds": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixExistingLocalOfficeStorageAccountResourceIds": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixExistingLocalProfileStorageAccountResourceIds": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixExistingRemoteNetAppVolumeResourceIds": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixExistingRemoteOfficeStorageAccountResourceIds": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixExistingRemoteProfileStorageAccountResourceIds": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixOfficeStorageAccountNamePrefix": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "fslogixPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "fslogixProfileStorageAccountNamePrefix": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "fslogixStorageIndex": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "fslogixUserGroups": "Customer group assignment wiring, not an architectural baseline choice.",
+      "globalFeedPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "globalFeedPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "globalFeedResourceGroupNameOverride": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "globalFeedWorkspaceNameOverride": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "hostPoolPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "hostPoolResourcesPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "hostpoolPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "hubVnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "identifier": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "index": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "keyVaultNameOverride": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "keyVaultPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "logAnalyticsWorkspaceResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "logAnalyticsWorkspaceSubscriptionId": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "monitoringSubscriptionId": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "monitoringUserAssignedIdentityResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "namingConvention": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "namingResourceTypeCodes": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "netAppVolumesSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "operationsPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "privateDNSZonesResourceGroupName": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "privateDNSZonesSubscriptionId": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "privateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "queuePrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "sessionHostIndex": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "storagePrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "tablePrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "vaultPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "virtualMachineAdminPassword": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "virtualMachineAdminUserName": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "virtualMachineNamePrefix": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "virtualMachineSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "vmAdministratorPasswordSecretUri": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "vmAdministratorUsernameSecretUri": "Credential, secret, or Key Vault secret URI parameter; never carried as a design baseline.",
+      "vmNameIndexLength": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "vnetName": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "vnetResourceGroupName": "Template naming, label, index, or resource-group override parameter, not a design choice.",
+      "websitesPrivateDnsZoneResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "workspaceFeedPrivateEndpointSubnetResourceId": "Existing Azure resource or subnet/private-DNS-zone wiring reference, not a design choice.",
+      "workspaceFriendlyName": "Template naming, label, index, or resource-group override parameter, not a design choice."
     }
   },
   "dimensions": [
@@ -389,7 +678,11 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "sessionHostVmSize"
+        "virtualMachineSize",
+        "deploymentVmSize",
+        "deploymentVirtualMachineSize",
+        "memoryGB",
+        "vCPUs"
       ]
     },
     {
@@ -416,7 +709,8 @@
       },
       "measure": "measured",
       "landingZone": [
-        "sessionHostVmSize"
+        "virtualMachineSize",
+        "memoryGB"
       ]
     },
     {
@@ -479,7 +773,7 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "maxSessionLimit"
+        "hostPoolMaxSessionLimit"
       ]
     },
     {
@@ -505,7 +799,10 @@
         "says": "Breadth-first favors session performance, depth-first favors cost and needs a measured session limit."
       },
       "measure": "fact",
-      "landingZone": [],
+      "landingZone": [
+        "hostPoolType",
+        "loadBalancerType"
+      ],
       "note": "The landing zone fixes breadth-first in its control plane module; there is no parameter."
     },
     {
@@ -562,10 +859,8 @@
       },
       "seeAlso": "https://github.com/avd-ops/avd-assess/blob/33b7ca036b5338a0031c441150244e5be7316e4e/methods/use-cases.md",
       "measure": "fact",
-      "landingZone": [
-        "topology"
-      ],
-      "note": "The landing zone deploys one pooled host pool per environment unless its topology manifest lists more pools, application groups and workspaces."
+      "landingZone": [],
+      "note": "Azure/FederalAVD deploys one host pool per template invocation; multi-pool estate topology is composed at the orchestration layer."
     },
     {
       "id": "hostpool.personal-assignment",
@@ -652,7 +947,7 @@
       },
       "measure": "intake",
       "landingZone": [
-        "sessionHostVmSize"
+        "virtualMachineSize"
       ]
     },
     {
@@ -687,7 +982,7 @@
       },
       "measure": "fact",
       "landingZone": [
-        "sessionHostVmSize"
+        "virtualMachineSize"
       ],
       "note": "The source's size table lists series that retired on 2026-09-30 (see the reference's notes)."
     },
@@ -718,7 +1013,7 @@
       },
       "measure": "measured",
       "landingZone": [
-        "maxSessionLimit"
+        "hostPoolMaxSessionLimit"
       ]
     },
     {
@@ -750,7 +1045,10 @@
         "obs:premium-ssd-os-disk-default"
       ],
       "measure": "fact",
-      "landingZone": [],
+      "landingZone": [
+        "diskSku",
+        "diskSizeGB"
+      ],
       "note": "The landing zone fixes Premium SSD in its session host module; there is no parameter."
     },
     {
@@ -777,7 +1075,10 @@
         "says": "Only for pooled pools with a session host configuration, on a size whose temp disk or cache fits the image, with autoscale creating and deleting hosts instead of deallocating them."
       },
       "measure": "rebuild",
-      "landingZone": [],
+      "landingZone": [
+        "useEphemeralOsDisk",
+        "ephemeralOsDiskPlacement"
+      ],
       "note": "The prerequisites page still lists ephemeral OS disks as unsupported for session hosts (ref:avd-prerequisites#unsupported-hosts); the two pages disagree, and the method reads the dedicated page as the newer statement until a run or Microsoft settles it."
     },
     {
@@ -841,6 +1142,10 @@
         "facts": [
           "c11.storage.kind",
           "c11.storage.sku"
+        ],
+        "checks": [
+          "asm-files-smb-gcm",
+          "asm-gov-fips-tls-baseline"
         ]
       },
       "baseline": {
@@ -858,8 +1163,12 @@
       },
       "measure": "fact",
       "landingZone": [
-        "profileStorageSku",
-        "existingProfileShareUncPath"
+        "deployFSLogixStorage",
+        "fslogixStorageService",
+        "fslogixProfileStorageTier",
+        "fslogixProfileStorageBillingModel",
+        "fslogixOfficeStorageTier",
+        "fslogixOfficeStorageBillingModel"
       ]
     },
     {
@@ -923,7 +1232,11 @@
       },
       "measure": "measured",
       "landingZone": [
-        "profileShareQuotaGiB"
+        "fslogixProfileProvisionedIops",
+        "fslogixProfileProvisionedThroughputMiBps",
+        "fslogixOfficeProvisionedIops",
+        "fslogixOfficeProvisionedThroughputMiBps",
+        "fslogixShardOptions"
       ]
     },
     {
@@ -951,8 +1264,11 @@
       },
       "measure": "rebuild",
       "landingZone": [
-        "profileShareQuotaGiB",
-        "fslogixProfileSizeMiB"
+        "fslogixProfileShareSizeInGB",
+        "fslogixProfileSizeInMBs",
+        "fslogixSizeInMBs",
+        "fslogixOfficeShareSizeInGB",
+        "fslogixContainerType"
       ]
     },
     {
@@ -986,7 +1302,10 @@
       "decides": "Which FSLogix registry settings the hosts apply, from a reviewed example.",
       "home": {
         "decision": "proposed:profile.containers",
-        "facts": []
+        "facts": [],
+        "checks": [
+          "asm-intune-fslogix-catalog-profile"
+        ]
       },
       "baseline": {
         "standing": "published",
@@ -1116,6 +1435,9 @@
         "facts": [
           "c11.storage.filesIdentity",
           "c11.storage.kerberosTicketEncryption"
+        ],
+        "checks": [
+          "asm-entra-files-kerberos-ready"
         ]
       },
       "baseline": {
@@ -1127,7 +1449,9 @@
         "says": "Since the April 2026 Windows Server update made AES-SHA1 the default, a share holding containers that doesn't accept AES tickets can fail sign-in; ANF needs AES-256 with Windows Server 2025 domain controllers."
       },
       "measure": "fact",
-      "landingZone": [],
+      "landingZone": [
+        "enableCloudKerberosTicketRetrieval"
+      ],
       "note": "c11.storage.kerberosTicketEncryption must be built before a check runs; until then the row reads unknown."
     },
     {
@@ -1160,7 +1484,9 @@
         "says": "Check ANF is offered in the region; Continuous Availability on profile volumes, only for supported workloads and after hosts reconnect; the AD site name points at reachable domain controllers; user identities from AD DS."
       },
       "measure": "fact",
-      "landingZone": [],
+      "landingZone": [
+        "fslogixNetAppServiceLevel"
+      ],
       "note": "The landing zone deploys Azure Files only; ANF is outside it."
     },
     {
@@ -1188,7 +1514,9 @@
       },
       "measure": "rebuild",
       "landingZone": [
-        "profileStorageSku"
+        "fslogixProfileStorageRedundancy",
+        "fslogixOfficeStorageRedundancy",
+        "fslogixSoftDeleteRetentionDays"
       ],
       "note": "The backup of the containers is profile.backup; the second region is profile.cross-region."
     },
@@ -1318,6 +1646,9 @@
         ],
         "intake": [
           "intake.identityConstraints"
+        ],
+        "checks": [
+          "asm-entra-files-kerberos-ready"
         ]
       },
       "baseline": {
@@ -1493,6 +1824,9 @@
         "decision": "proposed:hostPool.image",
         "facts": [
           "c11.hostPool.images"
+        ],
+        "checks": [
+          "asm-m365-teams-vdi-optimization"
         ]
       },
       "baseline": {
@@ -1536,7 +1870,9 @@
         "says": "Evaluate Shortpath for clients on managed networks; the listener (port 3390 by default) and an inbound allow rule are needed only for the listener option, and the most restrictive of host pool and host settings wins."
       },
       "measure": "rebuild",
-      "landingZone": [],
+      "landingZone": [
+        "rdpShortpathManagedNetworks"
+      ],
       "note": "The host listener is host policy, outside the landing zone's parameters; the host pool switches are readable only through a preview API version (protocol.shortpath-public)."
     },
     {
@@ -1574,7 +1910,9 @@
         "obs:symmetric-nat-egress-means-turn"
       ],
       "measure": "measured",
-      "landingZone": [],
+      "landingZone": [
+        "rdpShortpathPublicNetworks"
+      ],
       "note": "The landing zone leaves the host pool switches at Default; the networking pillars own the egress rules that decide STUN or TURN."
     },
     {
@@ -1653,7 +1991,8 @@
       },
       "measure": "rebuild",
       "landingZone": [
-        "enableAvdPrivateLink"
+        "avdPrivateLinkPrivateRoutes",
+        "deployPrivateEndpoints"
       ]
     },
     {
@@ -1793,7 +2132,9 @@
         "says": "Choose sizes that support accelerated networking (most sizes with two or more vCPUs, four with hyperthreading) and turn it on; it lowers latency, jitter and CPU use on the host."
       },
       "measure": "fact",
-      "landingZone": [],
+      "landingZone": [
+        "enableAcceleratedNetworking"
+      ],
       "note": "The landing zone turns it on in its session host module; there is no parameter. The overview says NC and NV sizes don't support it, but some current GPU size pages list it as supported (NVadsA10 v5, read 2026-10-21), so a GPU size is judged by its own size page."
     },
     {
@@ -1972,6 +2313,10 @@
         "facts": [
           "c11.hostPool.hostPlacement",
           "c11.hostPool.sessionHosts.azureLocalHosts"
+        ],
+        "checks": [
+          "asm-hybrid-no-mixed-pool",
+          "asm-azure-local-cluster-readiness"
         ]
       },
       "baseline": {
@@ -2019,9 +2364,8 @@
         "says": "Antivirus and an EDR product on every host, Microsoft's or a third party's; Defender for Cloud's scan sees which hosts have none, and one it can't discover is exempted with a reason."
       },
       "measure": "fact",
-      "landingZone": [
-        "enableDefenderForCloud"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD host-pool templates; Defender for Endpoint onboarding is governed at subscription/policy or Intune layer."
     },
     {
       "id": "agents.coexistence",
@@ -2114,7 +2458,11 @@
         "says": "One of the six supported scenarios, documented; the same Entra identity signs in to the service and to Windows; one join type per host pool."
       },
       "measure": "intake",
-      "landingZone": [],
+      "landingZone": [
+        "identitySolution",
+        "domainJoinDeploymentVirtualMachine",
+        "domainName"
+      ],
       "note": "The landing zone fixes Entra join with cloud-only users (its decision 0001). Join type is readable from each VM's join extension; measure becomes fact once the specified join counts are built."
     },
     {
@@ -2160,8 +2508,8 @@
         "claims": [
           "ref:avd-prerequisites#hybrid-sync",
           "ref:avd-authentication#upn-or-sid-match",
-          "ref:caf-avd-identity#entra-ds-limits",
-          "ref:review-checklists-avd#D01.08"
+          "ref:review-checklists-avd#D01.08",
+          "ref:entra-ds-compare#managed-subset"
         ],
         "says": "Sync AD DS to Entra ID with Entra Connect (one way and automatic for Entra Domain Services, which also needs password hash sync); the UPN or the SID must match."
       },
@@ -2189,7 +2537,6 @@
           "ref:adds-in-azure#persistent-os-disk",
           "ref:entra-ds-compare#managed-subset",
           "ref:entra-ds-compare#self-managed-models",
-          "ref:caf-avd-identity#entra-ds-limits",
           "ref:review-checklists-avd#D01.01",
           "ref:review-checklists-avd#D03.06"
         ],
@@ -2213,7 +2560,6 @@
         "standing": "published",
         "claims": [
           "ref:avd-prerequisites#join-account",
-          "ref:caf-avd-identity#non-interactive-join-account",
           "ref:review-checklists-avd#D01.05"
         ],
         "says": "A dedicated account allowed only to join computers, with no MFA or interactive prompt; for Entra Domain Services, a member of its DC administrators group."
@@ -2235,7 +2581,6 @@
       "baseline": {
         "standing": "guidance",
         "claims": [
-          "ref:caf-avd-identity#ou-per-host-pool",
           "ref:avd-prerequisites#ou-at-deploy",
           "ref:fslogix-gpo-templates#admx-templates",
           "ref:review-checklists-avd#D01.02",
@@ -2245,7 +2590,11 @@
         "says": "One OU per host pool, the domain GPOs that reach it reviewed, and FSLogix set through its ADMX template where Group Policy configures hosts."
       },
       "measure": "host-side",
-      "landingZone": [],
+      "landingZone": [
+        "organizationalUnitPath",
+        "vmOUPath",
+        "fslogixOUPath"
+      ],
       "note": "Only for domain-joined hosts. Intune against Group Policy is the intune pillar's ops.config-management."
     },
     {
@@ -2263,6 +2612,9 @@
         ],
         "intake": [
           "intake.sso"
+        ],
+        "checks": [
+          "asm-entra-sso-enabled"
         ]
       },
       "baseline": {
@@ -2281,7 +2633,7 @@
       },
       "measure": "directory",
       "landingZone": [
-        "rdpProperties"
+        "hostPoolRDPProperties"
       ],
       "note": "The host pool half is an RDP property (control plane); the tenant half is on the Windows Cloud Login service principal (directory read)."
     },
@@ -2302,6 +2654,10 @@
         "intake": [
           "intake.avdMfa",
           "intake.mfaScope"
+        ],
+        "checks": [
+          "asm-entra-ca-avd-mfa",
+          "asm-entra-ca-break-glass-excluded"
         ]
       },
       "baseline": {
@@ -2408,7 +2764,7 @@
       },
       "measure": "fact",
       "landingZone": [
-        "rdpProperties"
+        "hostPoolRDPProperties"
       ],
       "note": "Only the in-session half is a control plane fact (the redirection properties); the rest is intake."
     },
@@ -2450,6 +2806,9 @@
         "intake": [
           "intake.identityConstraints",
           "intake.userIdentitySource"
+        ],
+        "checks": [
+          "asm-entra-files-kerberos-ready"
         ]
       },
       "baseline": {
@@ -2490,13 +2849,15 @@
         "facts": [
           "c11.hostPool.appGroups",
           "c11.hostPool.directUserAssignments"
+        ],
+        "checks": [
+          "asm-entra-no-direct-user-rbac"
         ]
       },
       "baseline": {
         "standing": "published",
         "claims": [
           "ref:avd-rbac#user-role",
-          "ref:caf-avd-identity#groups-not-users",
           "ref:avd-entra-joined-hosts#vm-login-roles",
           "ref:review-checklists-avd#D01.06"
         ],
@@ -2548,8 +2909,8 @@
       "baseline": {
         "standing": "guidance",
         "claims": [
-          "ref:caf-avd-identity#laps",
-          "ref:review-checklists-avd#G03.03"
+          "ref:review-checklists-avd#G03.03",
+          "ref:avd-security-guide#tiered-admin"
         ],
         "says": "Rotate the local administrator password with a solution like LAPS; users never hold local admin rights on pooled hosts."
       },
@@ -2647,9 +3008,8 @@
         "says": "Hosts covered by vulnerability assessment, Defender for Cloud's or a third party's, with findings resolved through the image and servicing."
       },
       "measure": "fact",
-      "landingZone": [
-        "enableDefenderForCloud"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD host-pool templates; Defender vulnerability assessment is governed at subscription/policy layer."
     },
     {
       "id": "agents.host-network-agents",
@@ -2716,6 +3076,10 @@
         "facts": [
           "c11.policy.assignments",
           "c11.policy.builtInDefinitions"
+        ],
+        "checks": [
+          "asm-policy-guardrails-assigned",
+          "asm-policy-enforced"
         ]
       },
       "baseline": {
@@ -2725,9 +3089,8 @@
       },
       "seeAlso": "https://github.com/avd-ops/avd-assess/blob/719b13b9e3229bacefabede57914376c3c3fa8e0/methods/security.md",
       "measure": "fact",
-      "landingZone": [
-        "enablePolicyGuardrails"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD host-pool templates; Azure Policy guardrails and assignments are governed at subscription/management-group scope."
     },
     {
       "id": "security.host-type",
@@ -2740,6 +3103,9 @@
         "facts": [
           "c11.hostPool.sessionHosts.trustedLaunch",
           "c11.hostPool.sessionHosts.notTrustedLaunch"
+        ],
+        "checks": [
+          "asm-hosts-trusted-launch"
         ]
       },
       "baseline": {
@@ -2752,7 +3118,12 @@
       },
       "seeAlso": "https://github.com/avd-ops/avd-assess/blob/719b13b9e3229bacefabede57914376c3c3fa8e0/methods/security.md",
       "measure": "rebuild",
-      "landingZone": []
+      "landingZone": [
+        "securityType",
+        "secureBootEnabled",
+        "vTpmEnabled",
+        "integrityMonitoring"
+      ]
     },
     {
       "id": "security.redirection",
@@ -2762,7 +3133,10 @@
       "decides": "Which devices, drives and clipboard a session can redirect.",
       "home": {
         "decision": "proposed:hostPool.security",
-        "facts": []
+        "facts": [],
+        "checks": [
+          "asm-gov-itar-redirection-lockdown"
+        ]
       },
       "baseline": {
         "standing": "guidance",
@@ -2775,7 +3149,7 @@
       "seeAlso": "https://github.com/avd-ops/avd-assess/blob/719b13b9e3229bacefabede57914376c3c3fa8e0/methods/security.md",
       "measure": "rebuild",
       "landingZone": [
-        "rdpProperties"
+        "hostPoolRDPProperties"
       ]
     },
     {
@@ -2795,10 +3169,8 @@
       },
       "seeAlso": "https://github.com/avd-ops/avd-assess/blob/719b13b9e3229bacefabede57914376c3c3fa8e0/methods/security.md",
       "measure": "rebuild",
-      "landingZone": [
-        "deployTripwires",
-        "tripwireAlertMinutes"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD templates; estate tripwire alerts are an optional monitoring add-on."
     },
     {
       "id": "security.execution-control",
@@ -2842,9 +3214,8 @@
         "says": "Force session-host outbound traffic through a controlled firewall or egress gateway while preserving required AVD service-tag bypass routes."
       },
       "measure": "fact",
-      "landingZone": [
-        "restrictSessionHostEgress"
-      ]
+      "landingZone": [],
+      "note": "Azure/FederalAVD supports NVA routing via defaultRouting and nvaIPAddress under network.egress; host-pool firewall policy is outside the template."
     },
     {
       "id": "security.imds-managed-identity",
@@ -2856,6 +3227,9 @@
         "decision": "proposed:hostPool.security",
         "facts": [
           "c11.hostPool.sessionHosts.managedIdentityBroadRbac"
+        ],
+        "checks": [
+          "asm-host-mi-no-broad-rbac"
         ]
       },
       "baseline": {
@@ -2911,9 +3285,8 @@
         "says": "Deny intra-subnet east-west traffic between pooled session hosts while preserving reverse-connect RDP and private-endpoint FSLogix paths."
       },
       "measure": "fact",
-      "landingZone": [
-        "denySessionHostEastWest"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD host-pool templates; intra-subnet NSG micro-segmentation is applied via custom subnets/NSG rules."
     },
     {
       "id": "security.canary-deception",
@@ -2990,6 +3363,9 @@
         "decision": "proposed:hostPool.security",
         "facts": [
           "c11.keyVaults.tenantRootServicePrincipalRoles"
+        ],
+        "checks": [
+          "asm-kv-tenant-root-sp-clean"
         ]
       },
       "baseline": {
@@ -3014,6 +3390,9 @@
           "c11.monitoring.automationAccounts",
           "c11.monitoring.automationLocalAuthEnabled",
           "c11.network.bastionHosts"
+        ],
+        "checks": [
+          "asm-automation-local-auth-off"
         ]
       },
       "baseline": {
@@ -3037,6 +3416,9 @@
         "facts": [
           "c11.recoveryVaults.total",
           "c11.recoveryVaults.immutableVaults"
+        ],
+        "checks": [
+          "asm-recovery-vault-immutable"
         ]
       },
       "baseline": {
@@ -3104,7 +3486,11 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "encryptionAtHost"
+        "encryptionAtHost",
+        "deployDiskEncryptionSet",
+        "keyManagementDisks",
+        "confidentialVMOSDiskEncryption",
+        "disableManagedDiskPublicNetworkAccess"
       ]
     },
     {
@@ -3128,7 +3514,21 @@
         "says": "Customer-managed keys through a disk encryption set when a requirement asks for them; no source says they're needed by default."
       },
       "measure": "intake",
-      "landingZone": []
+      "landingZone": [
+        "deployKeyVault",
+        "keyVaultSupportsCustomerManagedKeys",
+        "keyVaultEnablePurgeProtection",
+        "keyVaultEnableSoftDelete",
+        "keyVaultRetentionInDays",
+        "keyVaultPublicNetworkAccess",
+        "keyVaultPermittedIPs",
+        "keyVaultServiceEndpointSubnetResourceIds",
+        "keyExpirationInDays",
+        "fslogixKeyExpirationInDays",
+        "fslogixKeyManagementStorage",
+        "keyManagementStorage",
+        "keyManagementRecoveryServicesVault"
+      ]
     },
     {
       "id": "encryption.profile-transit",
@@ -3138,7 +3538,11 @@
       "decides": "SMB channel encryption and Kerberos settings on the profile share.",
       "home": {
         "decision": "proposed:profile.storage",
-        "facts": []
+        "facts": [],
+        "checks": [
+          "asm-files-smb-gcm",
+          "asm-gov-fips-tls-baseline"
+        ]
       },
       "baseline": {
         "standing": "owned",
@@ -3244,8 +3648,12 @@
       },
       "measure": "rebuild",
       "landingZone": [
-        "sessionHostImage",
-        "sessionHostImageId"
+        "imagePublisher",
+        "imageOffer",
+        "imageSku",
+        "imageVersion",
+        "customImageResourceId",
+        "customImageLicenseType"
       ],
       "note": "Replica count and storage type are set by the landing zone's image build parameters (replicaRegions), not the main template; their default is one Standard LRS replica."
     },
@@ -3276,8 +3684,8 @@
       "seeAlso": "https://github.com/avd-ops/avd-assess/blob/719b13b9e3229bacefabede57914376c3c3fa8e0/methods/security.md",
       "measure": "rebuild",
       "landingZone": [
-        "sessionHostImage",
-        "sessionHostImageId"
+        "imageSku",
+        "customImageResourceId"
       ],
       "note": "A Trusted launch host is generation 2, but a host without it can be either, so generation needs its own fact (specified); Trusted launch itself is judged by the security method (security.host-type)."
     },
@@ -3289,7 +3697,11 @@
       "decides": "Whether Microsoft 365 Apps and OneDrive are in the image, and installed for shared hosts.",
       "home": {
         "decision": "proposed:hostPool.image",
-        "facts": []
+        "facts": [],
+        "checks": [
+          "asm-m365-onedrive-kfm",
+          "asm-m365-shared-computer-activation"
+        ]
       },
       "baseline": {
         "standing": "published",
@@ -3344,6 +3756,10 @@
           "c11.hostPool.type",
           "c11.hostPool.images",
           "c11.hostPool.sessionHosts.osVersions"
+        ],
+        "checks": [
+          "asm-image-replicated",
+          "asm-hostpool-scheduled-agent-updates"
         ]
       },
       "baseline": {
@@ -3394,8 +3810,9 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "sessionHostImage",
-        "sessionHostImageId"
+        "imageSku",
+        "imageVersion",
+        "customImageResourceId"
       ]
     },
     {
@@ -3422,7 +3839,13 @@
         "says": "Test on a pool aligned to production first; replace one host before the rest, in batches or alongside the old ones; drain and notify before removing; keep the previous version to roll back to. With the native session host update, autoscale is off for the update."
       },
       "measure": "rebuild",
-      "landingZone": [],
+      "landingZone": [
+        "deleteOriginalVm",
+        "failedSessionHostCleanupPolicy",
+        "updateLogOffDelayMinutes",
+        "updateLogOffMessage",
+        "updateMaxVmsRemoved"
+      ],
       "note": "Set by the landing zone's image pipeline and rotation script (spec section 6), not a template parameter."
     },
     {
@@ -3490,7 +3913,7 @@
       },
       "measure": "fact",
       "landingZone": [
-        "validationEnvironment"
+        "hostPoolValidationEnvironment"
       ]
     },
     {
@@ -3520,7 +3943,9 @@
         "obs:w32time-protected-from-wdot"
       ],
       "measure": "rebuild",
-      "landingZone": [],
+      "landingZone": [
+        "virtualMachinesTimeZone"
+      ],
       "note": "W32Time is protected from WDOT in protected-services.json, but explicit time-source configuration and skew checks are not yet wired into collection or remediation."
     },
     {
@@ -3539,6 +3964,9 @@
         "intake": [
           "intake.residency",
           "intake.preferredRegions"
+        ],
+        "checks": [
+          "asm-gov-allowed-locations"
         ]
       },
       "baseline": {
@@ -3556,8 +3984,8 @@
       "measure": "fact",
       "landingZone": [
         "location",
-        "allowedLocations",
-        "cloud"
+        "controlPlaneLocation",
+        "virtualMachinesLocation"
       ]
     },
     {
@@ -3588,7 +4016,7 @@
       },
       "measure": "intake",
       "landingZone": [
-        "location"
+        "controlPlaneLocation"
       ],
       "note": "The deployment scope isn't in the C11 facts; whether residency needs the regional scope is the operator's answer (intake.residency)."
     },
@@ -3611,11 +4039,11 @@
         "claims": [
           "ref:review-checklists-avd#A01.01",
           "ref:waf-reliability-checklist#RE:04",
-          "ref:caf-avd-bcdr#no-financial-sla",
           "ref:reliability-virtual-machines#sla-rises-with-zones",
           "ref:avd-service-resilience#control-plane-microsoft",
           "ref:avd-disaster-recovery#customer-managed-components",
-          "ref:avd-disaster-recovery#ha-bc-dr"
+          "ref:avd-disaster-recovery#ha-bc-dr",
+          "ref:avd-service-resilience#deployment-scope-fixed"
         ],
         "says": "The targets are the workload's own, set with the business; the AVD service has no financially backed SLA, the control plane is Microsoft's, and the hosts' availability follows from their own SLA and spread."
       },
@@ -3639,8 +4067,7 @@
         "standing": "guidance",
         "claims": [
           "ref:review-checklists-avd#A01.03",
-          "ref:avd-multiregion-bcdr#pools-per-requirement",
-          "ref:caf-avd-bcdr#separate-critical-apps"
+          "ref:avd-multiregion-bcdr#pools-per-requirement"
         ],
         "says": "Separate critical apps into their own pools so each pool gets the recovery model its targets need."
       },
@@ -3673,8 +4100,7 @@
           "ref:avd-multiregion-bcdr#spread-and-overprovision",
           "ref:avd-multiregion-bcdr#zones-not-dr",
           "ref:availability-zones#zonal-needs-multiple",
-          "ref:availability-zones#nonzonal-placement",
-          "ref:caf-avd-bcdr#availability-option-at-create"
+          "ref:availability-zones#nonzonal-placement"
         ],
         "says": "Spread hosts across zones where the region has them (an availability set where it doesn't), with hosts to spare for a lost zone; zones are high availability, not disaster recovery, and the option is fixed when a VM is created."
       },
@@ -3683,6 +4109,7 @@
       ],
       "measure": "fact",
       "landingZone": [
+        "availability",
         "availabilityZones"
       ]
     },
@@ -3722,10 +4149,8 @@
         "obs:recovery-tiers-not-yet-tested"
       ],
       "measure": "intake",
-      "landingZone": [
-        "recoveryLocation"
-      ],
-      "note": "The landing zone builds same-tenant recovery only (rebuild, restore, warm standby); active-active is outside it."
+      "landingZone": [],
+      "note": "Azure/FederalAVD deploys single-region host pools per invocation; cross-region DR orchestration is composed externally."
     },
     {
       "id": "reliability.personal-hosts",
@@ -3781,14 +4206,16 @@
         "claims": [
           "ref:review-checklists-avd#A01.05",
           "ref:avd-multiregion-bcdr#pool-types-state",
-          "ref:caf-avd-bcdr#hosts-stateless-no-vm-backup",
           "ref:reliability-virtual-machines#backup-not-availability",
           "ref:avd-service-resilience#customer-owns-hosts"
         ],
         "says": "Pooled hosts are stateless and rebuilt from the image, so their VM backup isn't recommended; personal hosts that keep data locally are backed up at the VM level or replicated."
       },
       "measure": "fact",
-      "landingZone": [],
+      "landingZone": [
+        "recoveryServices",
+        "recoveryServicesVaultStorageRedundancy"
+      ],
       "note": "The landing zone backs up the profile share and rebuilds hosts from code; it never backs up a host."
     },
     {
@@ -3875,7 +4302,6 @@
         "standing": "guidance",
         "claims": [
           "ref:review-checklists-avd#A03.01",
-          "ref:caf-avd-bcdr#assess-what-to-protect",
           "ref:avd-multiregion-bcdr#office-container-no-backup",
           "ref:fslogix-bcdr#events-rarely-graceful"
         ],
@@ -3926,9 +4352,14 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "enableProfileBackup",
-        "profileBackupRetentionDays",
-        "profileBackupTier"
+        "deployFSLogixBackupVault",
+        "enableFSLogixBackup",
+        "backupRetentionDays",
+        "fslogixBackupRetentionDays",
+        "fslogixBackupTimeZone",
+        "backupPrivateEndpoint",
+        "backupPrivateDnsZoneIntegration",
+        "backupPublicNetworkAccess"
       ],
       "note": "Redundancy of the share itself is profile.resilience; what data needs protecting is reliability.profile-data."
     },
@@ -3942,6 +4373,10 @@
         "decision": "proposed:profile.storage",
         "facts": [
           "c11.storage.sku"
+        ],
+        "checks": [
+          "asm-files-backup-protected",
+          "asm-profile-backup-offsite"
         ]
       },
       "baseline": {
@@ -4017,7 +4452,6 @@
         "claims": [
           "ref:arch-hub-spoke#hub-shared-services",
           "ref:virtual-wan#managed-transit",
-          "ref:caf-avd-network#vwan-for-transit",
           "ref:arch-avd-design-guide#platform-connectivity",
           "ref:review-checklists-avd#F01.02"
         ],
@@ -4025,9 +4459,11 @@
       },
       "measure": "fact",
       "landingZone": [
-        "connectivityMode",
-        "hubVnetResourceId",
-        "createHubToSpokePeering"
+        "deployVnet",
+        "deployVnetResourceGroup",
+        "virtualNetworkGatewayOnHub",
+        "defaultRouting",
+        "enableIPv6"
       ]
     },
     {
@@ -4054,15 +4490,10 @@
       },
       "measure": "fact",
       "landingZone": [
-        "spokeAddressPrefix",
-        "sessionHostSubnetPrefix",
-        "privateEndpointSubnetPrefix",
-        "deployImageBuildSubnets",
-        "imageBuildSubnetPrefix",
-        "imageBuildAciSubnetPrefix",
-        "jumpboxSubnetPrefix",
-        "existingSessionHostSubnetId",
-        "existingPrivateEndpointSubnetId"
+        "vnetAddressPrefixes",
+        "virtualNetworkAddressPrefix",
+        "subnets",
+        "sessionHostSubnetAddressPrefix"
       ]
     },
     {
@@ -4076,6 +4507,9 @@
         "facts": [
           "c11.network.customDnsVirtualNetworks",
           "c11.network.privateDnsZoneLinks"
+        ],
+        "checks": [
+          "asm-gov-private-dns-zones"
         ]
       },
       "baseline": {
@@ -4083,15 +4517,26 @@
         "claims": [
           "ref:private-endpoint-dns#zone-per-service",
           "ref:dns-private-resolver#hybrid-resolution",
-          "ref:caf-avd-network#dns-like-iaas",
           "ref:avd-private-link-setup#dns-zones"
         ],
         "says": "Every private endpoint name resolves to its private address from the host network through a linked zone or forwarding."
       },
       "measure": "fact",
       "landingZone": [
-        "dnsServers",
-        "centralPrivateDnsZoneResourceIds"
+        "customDNSServers",
+        "deployPrivateDNSZonesResourceGroup",
+        "linkPrivateDnsZonesToNewVnet",
+        "privateDnsZonesVnetId",
+        "createAvdFeedZone",
+        "createAvdGlobalFeedZone",
+        "createAzureBackupZone",
+        "createAzureBlobZone",
+        "createAzureFilesZone",
+        "createAzureKeyVaultZone",
+        "createAzureQueueZone",
+        "createAzureTableZone",
+        "createAzureWebAppZone",
+        "azureRecoveryServicesGeoCode"
       ]
     },
     {
@@ -4121,7 +4566,10 @@
       },
       "measure": "fact",
       "landingZone": [
-        "hubFirewallPrivateIp"
+        "defaultRouting",
+        "nvaIPAddress",
+        "includeAvdBypassRoutes",
+        "deployDDoSNetworkProtection"
       ]
     },
     {
@@ -4178,7 +4626,6 @@
           "ref:avd-proxy#no-auth-proxy",
           "ref:avd-fabric-ips#never-proxy-or-tunnel",
           "ref:firewall-avd#bypass-route-for-scale-in",
-          "ref:caf-avd-network#forced-tunnel-supported",
           "ref:review-checklists-avd#F01.08"
         ],
         "says": "Forced tunneling is allowed when the requirements hold; no SSL termination or authenticating proxy for AVD, the platform addresses never tunneled, a direct route for the AVD service tag past a firewall."
@@ -4204,7 +4651,8 @@
           "c11.workspace.publicNetworkAccess"
         ],
         "checks": [
-          "asm-files-private-endpoint"
+          "asm-files-private-endpoint",
+          "asm-pp-vnet-enterprise-policy"
         ]
       },
       "baseline": {
@@ -4227,7 +4675,20 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "enableAvdPrivateLink"
+        "deployPrivateEndpoints",
+        "privateEndpoint",
+        "avdPrivateLinkPrivateRoutes",
+        "avdWorkspacePublicNetworkAccess",
+        "hostPoolPublicNetworkAccess",
+        "workspaceFeedPublicNetworkAccess",
+        "diskPrivateEndpoint",
+        "fslogixPrivateEndpoint",
+        "keyVaultPrivateEndpoint",
+        "storagePrivateEndpoint",
+        "storagePublicNetworkAccess",
+        "storagePermittedIPs",
+        "storageServiceEndpointSubnetResourceIds",
+        "permittedIPs"
       ]
     },
     {
@@ -4255,14 +4716,8 @@
         "says": "Users come in through AVD; operators through Bastion or a jumpbox, never a public RDP port."
       },
       "measure": "fact",
-      "landingZone": [
-        "deployJumpbox",
-        "jumpboxOs",
-        "jumpboxVmSize",
-        "jumpboxAutoShutdownTime",
-        "jumpboxKeepRunningUntil"
-      ],
-      "note": "The landing zone's jumpbox (its decision 0019) is opt-in, reached through Bastion Developer, and stops daily unless kept running to a set time."
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD templates; administrative jumpbox or Azure Bastion is provisioned in hub/management infrastructure."
     },
     {
       "id": "network.hybrid",
@@ -4280,10 +4735,9 @@
       "baseline": {
         "standing": "published",
         "claims": [
-          "ref:caf-avd-network#hybrid-scenarios",
-          "ref:caf-avd-network#entra-joined-no-private",
           "ref:review-checklists-avd#F01.01",
-          "ref:review-checklists-avd#F01.03"
+          "ref:review-checklists-avd#F01.03",
+          "ref:avd-entra-joined-hosts#on-premises-line-of-sight"
         ],
         "says": "Hybrid only when hosts need on-premises resources; Entra-joined hosts need none for identity."
       },
@@ -4306,8 +4760,7 @@
         "standing": "guidance",
         "claims": [
           "ref:vnet-flow-logs#flow-logging",
-          "ref:connection-monitor#path-tests",
-          "ref:caf-avd-network#nsg-on-all-subnets"
+          "ref:connection-monitor#path-tests"
         ],
         "says": "NSGs on every subnet with flow logs and traffic analytics, and a path test where hosts depend on a hub or on-premises."
       },
@@ -4328,6 +4781,9 @@
         ],
         "intake": [
           "intake.hostManagement"
+        ],
+        "checks": [
+          "asm-intune-hosts-managed"
         ]
       },
       "baseline": {
@@ -4347,7 +4803,10 @@
       ],
       "measure": "directory",
       "landingZone": [
-        "enrollInIntune"
+        "intuneEnrollment",
+        "fslogixConfigureSessionHosts",
+        "sessionHostCustomizations",
+        "sessionHostVmApplications"
       ]
     },
     {
@@ -4362,6 +4821,9 @@
           "c11.hostPool.sessionHosts.intuneEnrollRequested",
           "c11.hostPool.sessionHosts.intuneManaged",
           "c11.hostPool.sessionHosts.total"
+        ],
+        "checks": [
+          "asm-intune-hosts-managed"
         ]
       },
       "baseline": {
@@ -4381,7 +4843,7 @@
       },
       "measure": "directory",
       "landingZone": [
-        "enrollInIntune"
+        "intuneEnrollment"
       ],
       "note": "Reader sees only the enrollment request (the Entra login extension's MDM ID); whether the host enrolled needs an Intune read through Graph."
     },
@@ -4395,6 +4857,10 @@
         "decision": "proposed:operations.configuration",
         "facts": [
           "c11.hostPool.sessionHosts.intuneConfigErrors"
+        ],
+        "checks": [
+          "asm-intune-assignment-filters-separate-platforms",
+          "asm-intune-fslogix-catalog-profile"
         ]
       },
       "baseline": {
@@ -4481,6 +4947,10 @@
           "c11.hostPool.sessionHosts.intuneNoncompliant",
           "c11.hostPool.sessionHosts.intuneSyncStale",
           "c11.intune.noPolicyMeansNoncompliant"
+        ],
+        "checks": [
+          "asm-intune-hosts-compliant",
+          "asm-intune-secure-by-default"
         ]
       },
       "baseline": {
@@ -4598,6 +5068,9 @@
         "decision": "proposed:operations.configuration",
         "facts": [
           "c11.hostPool.intuneOrphans"
+        ],
+        "checks": [
+          "asm-intune-no-orphaned-devices"
         ]
       },
       "baseline": {
@@ -4629,6 +5102,9 @@
         "facts": [
           "c11.hostPool.sessionHosts.intuneManaged",
           "c11.hostPool.sessionHosts.intuneSyncStale"
+        ],
+        "checks": [
+          "asm-intune-hosts-managed"
         ]
       },
       "baseline": {
@@ -4676,6 +5152,15 @@
         "facts": [
           "c11.hostPool.type",
           "c11.hostPool.count"
+        ],
+        "checks": [
+          "asm-pooled-host-redundancy",
+          "asm-pooled-autoscale-attached",
+          "asm-personal-start-vm-on-connect",
+          "asm-personal-deallocation",
+          "asm-pooled-hosts-not-backed-up",
+          "asm-personal-hosts-replicated",
+          "asm-m365-shared-computer-activation"
         ]
       },
       "baseline": {
@@ -4720,8 +5205,6 @@
           "ref:avd-insights-whats-new#latest-version",
           "ref:avd-diagnostics#per-object",
           "ref:avd-diagnostics#categories",
-          "ref:caf-avd-management#insights-config-workbook",
-          "ref:caf-avd-management#regional-workspace",
           "ref:review-checklists-avd#E02.01",
           "ref:review-checklists-avd#E02.02",
           "gap:insights-facts",
@@ -4731,7 +5214,8 @@
       },
       "measure": "fact",
       "landingZone": [
-        "deploySubscriptionSettings"
+        "deployMonitoring",
+        "enableMonitoring"
       ],
       "note": "The landing zone sends all logs from every AVD object and associates every host with its Insights rule."
     },
@@ -4753,7 +5237,6 @@
       "baseline": {
         "standing": "published",
         "claims": [
-          "ref:caf-avd-management#alerting-model",
           "ref:amba-avd#host-resources",
           "ref:amba-avd#host-pool-capacity",
           "ref:amba-avd#fslogix",
@@ -4846,7 +5329,6 @@
           "ref:log-retention#default-30",
           "ref:log-retention#first-31-included",
           "ref:log-retention#analytics-two-years",
-          "ref:caf-avd-management#long-retention-export",
           "gap:insights-facts",
           "gap:monitoring-scope"
         ],
@@ -4854,8 +5336,8 @@
       },
       "measure": "fact",
       "landingZone": [
-        "logRetentionDays",
-        "existingLogAnalyticsWorkspaceId"
+        "logAnalyticsWorkspaceRetentionInDays",
+        "logAnalyticsWorkspaceSku"
       ]
     },
     {
@@ -4881,10 +5363,8 @@
         "says": "An example host ingests about 92 to 145 MB a day, mostly counters; trim counters, never the AVD diagnostics, which are under 1% of the cost."
       },
       "measure": "measured",
-      "landingZone": [
-        "collectProcessInputDelay",
-        "logDailyQuotaGb"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD templates; Log Analytics daily ingestion caps are managed on the workspace outside hostpoolPoc/sharedServices."
     },
     {
       "id": "ops.advisor",
@@ -4925,21 +5405,29 @@
         "facts": [],
         "intake": [
           "proposed:intake.deploymentMethod"
+        ],
+        "checks": [
+          "asm-pp-dedicated-environment"
         ]
       },
       "baseline": {
         "standing": "guidance",
         "claims": [
           "ref:review-checklists-avd#E01.12",
-          "ref:caf-avd-platform-automation#declarative-iac",
-          "ref:caf-avd-platform-automation#gate-to-validation",
-          "ref:caf-avd-platform-automation#tag-image-version",
-          "ref:caf-avd-platform-automation#deprecated"
+          "ref:review-checklists-avd#E01.11",
+          "ref:avd-validation-pool#service-updates-first",
+          "ref:avd-tagging#tag-host-pools-first",
+          "ref:azure-federalavd#deployment-paths"
         ],
         "says": "Declarative infrastructure as code, pipelines that reach production only through a validation pool and an approval, and hosts tagged with their image version."
       },
       "measure": "intake",
-      "landingZone": [],
+      "landingZone": [
+        "avdWorkspaceMode",
+        "globalAvdWorkspaceMode",
+        "manageAvdWorkspace",
+        "manageGlobalAvdWorkspace"
+      ],
       "note": "The landing zone is itself this path (Bicep and deploy.sh); a run record (C17) proves an estate came from it. The CAF source leaves Learn on 2026-10-30, so the pin is its GitHub copy."
     },
     {
@@ -4979,13 +5467,8 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "startVmOnConnect",
-        "enableAutoShutdown",
-        "autoShutdownTime",
-        "autoShutdownDays",
-        "autoShutdownTimeZone",
-        "autoShutdownScheduleAction",
-        "autoShutdownRunbookUri"
+        "startVMOnConnect",
+        "hibernationEnabled"
       ],
       "note": "The landing zone's auto shutdown sets the scaling plan exclusion tag before it stops hosts, so autoscale doesn't start them again."
     },
@@ -5030,7 +5513,13 @@
       ],
       "measure": "fact",
       "landingZone": [
-        "scalingTimeZone"
+        "deployScalingPlan",
+        "deployDynamicScalingPlan",
+        "dynamicScalingSchedules",
+        "scalingPlanExclusionTag",
+        "scalingPlanPersonalSchedules",
+        "scalingPlanPooledSchedules",
+        "scalingPlanTimeZone"
       ],
       "note": "The landing zone fixes a power management plan in its control plane module, with exclusion tag avd-scaling-exclude."
     },
@@ -5214,12 +5703,8 @@
         "obs:sandbox-standing-meter-tradeoffs"
       ],
       "measure": "fact",
-      "landingZone": [
-        "monthlyBudgetAmount",
-        "budgetStartDate",
-        "autoShutdownBudgetAction",
-        "autoShutdownBudgetPercent"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD templates; Cost Management budgets and action groups are provisioned at subscription governance scope."
     },
     {
       "id": "cost.tagging",
@@ -5367,6 +5852,9 @@
       "home": {
         "facts": [
           "c11.monitoring.diagnostics"
+        ],
+        "checks": [
+          "asm-hostpool-diagnostics-enabled"
         ]
       },
       "baseline": {
@@ -5511,6 +5999,9 @@
       "home": {
         "facts": [
           "c11.hostPool.sessionHosts.insightsDcr"
+        ],
+        "checks": [
+          "asm-hosts-insights-agent"
         ]
       },
       "baseline": {
@@ -5803,7 +6294,7 @@
       },
       "measure": "fact",
       "landingZone": [
-        "rdpProperties"
+        "hostPoolRDPProperties"
       ]
     },
     {
@@ -5820,6 +6311,9 @@
         "intake": [
           "intake.printing",
           "intake.clientApps"
+        ],
+        "checks": [
+          "asm-gov-itar-redirection-lockdown"
         ]
       },
       "baseline": {
@@ -5837,7 +6331,7 @@
       },
       "measure": "fact",
       "landingZone": [
-        "rdpProperties"
+        "hostPoolRDPProperties"
       ]
     },
     {
@@ -5864,7 +6358,7 @@
       },
       "measure": "intake",
       "landingZone": [
-        "rdpProperties"
+        "hostPoolRDPProperties"
       ]
     },
     {
@@ -5904,11 +6398,8 @@
         "says": "Audit and enforce the service's configuration with Azure Policy across Commercial and US Government/Mission built-ins (cited by displayName, never GUID); DoNotEnforce is for trying an assignment, not for keeping it. No source lists a minimum set for AVD."
       },
       "measure": "fact",
-      "landingZone": [
-        "enablePolicyGuardrails",
-        "deploySubscriptionSettings"
-      ],
-      "note": "intake.platformGovernance (optional on avd-intake/v2) records whether policy guardrails, activity log export, and budgets are platform-managed ALZ or AVD-self-contained. C26 (cloud-environments.json policyBuiltIns) lists the 40 pinned Azure/azure-policy AVD definitions and initiatives by displayName for commercial and usgov."
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD templates; C26 (cloud-environments.json policyBuiltIns) lists the 40 pinned Azure/azure-policy AVD definitions and initiatives by displayName for commercial and usgov."
     },
     {
       "id": "governance.locations",
@@ -5925,6 +6416,9 @@
         ],
         "intake": [
           "intake.residency"
+        ],
+        "checks": [
+          "asm-gov-allowed-locations"
         ]
       },
       "baseline": {
@@ -5935,17 +6429,14 @@
           "ref:avd-data-locations#regional-scope",
           "ref:avd-data-locations#no-user-data",
           "ref:avd-data-locations#arm-paths-outside",
-          "ref:caf-avd-security-governance#metadata-geographies",
           "ref:review-checklists-avd#C03.01",
           "ref:review-checklists-avd#C03.02"
         ],
         "says": "An allowed-locations guardrail that matches the residency answer, and a metadata scope (geographical or regional) chosen at creation, since it can't change."
       },
       "measure": "rebuild",
-      "landingZone": [
-        "allowedLocations"
-      ],
-      "note": "The region choice itself is the capacity pillar's region row; this row is the guardrail and the metadata."
+      "landingZone": [],
+      "note": "Azure/FederalAVD accepts deployment location and controlPlaneLocation; allowed-locations policy guardrails sit at subscription scope outside the template."
     },
     {
       "id": "governance.allowed-sizes",
@@ -6035,15 +6526,15 @@
           "ref:mcsb-logging#LT-6",
           "ref:mcsb-avd-baseline#LT-4",
           "ref:avd-security-guide#audit-logs",
-          "ref:caf-avd-security-governance#activity-logging",
           "ref:review-checklists-avd#G03.05"
         ],
         "says": "Activity log entries vanish after 90 days unless a diagnostic setting exports them; retention beyond that is the estate's own requirement, asked at intake."
       },
       "measure": "rebuild",
       "landingZone": [
-        "deploySubscriptionSettings",
-        "logRetentionDays"
+        "enableMonitoring",
+        "deployMonitoring",
+        "logAnalyticsWorkspaceRetentionInDays"
       ],
       "note": "Insights wiring is the monitoring pillar's ops.monitoring row; this row is the audit trail and its retention."
     },
@@ -6088,6 +6579,9 @@
         ],
         "intake": [
           "intake.complianceFrameworks"
+        ],
+        "checks": [
+          "asm-defender-servers"
         ]
       },
       "baseline": {
@@ -6096,16 +6590,13 @@
           "ref:defender-regulatory-compliance#mcsb-default",
           "ref:defender-regulatory-compliance#more-standards-need-paid-plan",
           "ref:defender-regulatory-compliance#assessed-against-controls",
-          "ref:caf-avd-security-governance#compliance-dashboard",
           "gap:governance-scope"
         ],
         "says": "The benchmark comes with Defender for Cloud; other standards are added there as mappings, never claimed as certification."
       },
       "measure": "intake",
-      "landingZone": [
-        "enableDefenderForCloud",
-        "complianceProfile"
-      ]
+      "landingZone": [],
+      "note": "Outside Azure/FederalAVD templates; Defender for Cloud regulatory compliance standards are configured at subscription scope."
     },
     {
       "id": "governance.config-source",
@@ -6268,6 +6759,9 @@
         "intake": [
           "intake.joinType",
           "intake.identityConstraints"
+        ],
+        "checks": [
+          "asm-hybrid-supported-os"
         ]
       },
       "baseline": {
@@ -6389,6 +6883,11 @@
         "facts": [
           "c11.hostPool.sessionHosts.arcConnected",
           "c11.hostPool.sessionHosts.insightsDcr"
+        ],
+        "checks": [
+          "asm-hosts-insights-agent",
+          "asm-hybrid-hostpool-identity-reader",
+          "asm-hybrid-arc-extension-healthy"
         ]
       },
       "baseline": {
@@ -6420,6 +6919,10 @@
           "c11.hostPool.redirection.printers",
           "c11.hostPool.redirection.comPorts",
           "c11.intune.multiSessionCatalogProfiles"
+        ],
+        "checks": [
+          "asm-gov-itar-redirection-lockdown",
+          "asm-pp-dlp-blocks-unapproved"
         ]
       },
       "baseline": {
@@ -6873,9 +7376,9 @@
             "trustBoundary"
           ],
           "claims": [
+            "ref:avd-terminology#pooled-vs-personal",
             "ref:avd-azure-local-workload#multi-session-when",
-            "ref:avd-security-guide#trust-boundary",
-            "ref:caf-avd-poc#assumptions"
+            "ref:avd-security-guide#trust-boundary"
           ],
           "standing": "guidance"
         }
@@ -6901,7 +7404,8 @@
           "if": "An app in the persona's set isn't multi-session compatible.",
           "to": "legacy-app",
           "claims": [
-            "ref:caf-avd-assess#application-questions"
+            "ref:avd-azure-local-workload#single-session-when",
+            "ref:fasttrack-win365-app-assure#app-assure-avd-scope"
           ]
         },
         {
@@ -6967,7 +7471,7 @@
             "apps.m365"
           ],
           "claims": [
-            "ref:caf-avd-assess#application-questions",
+            "ref:avd-office-image#shared-computer-activation",
             "ref:review-checklists-avd#B01.10"
           ],
           "standing": "guidance"
@@ -7382,7 +7886,7 @@
           ],
           "claims": [
             "ref:avd-surface-scenarios#business-conversations",
-            "ref:caf-avd-innovate#temporary-workers"
+            "ref:avd-internal-external#external-identities"
           ],
           "standing": "guidance"
         },
@@ -7401,7 +7905,7 @@
             "dataControls"
           ],
           "claims": [
-            "ref:caf-avd-innovate#secure-environments",
+            "ref:zero-trust-avd#seven-steps",
             "ref:screen-capture-protection#host-policy",
             "ref:watermarking#needs-capture-protection",
             "ref:avd-security-guide#device-redirection"
@@ -7558,8 +8062,8 @@
             "dedicatedBecause"
           ],
           "claims": [
-            "ref:caf-avd-assess#application-questions",
-            "ref:caf-avd-deploy#legacy-apps-personal"
+            "ref:avd-azure-local-workload#single-session-when",
+            "ref:avd-surface-scenarios#business-conversations"
           ],
           "standing": "guidance"
         }
@@ -7568,7 +8072,7 @@
         {
           "risk": "An app that can't be remediated can hold its whole persona back until it is.",
           "claims": [
-            "ref:caf-avd-deploy#app-remediation-blocks"
+            "ref:fasttrack-win365-app-assure#app-assure-avd-scope"
           ]
         },
         {
@@ -7610,8 +8114,8 @@
             "apps.backend"
           ],
           "claims": [
-            "ref:caf-avd-innovate#latency-sensitive-apps",
-            "ref:caf-avd-assess#application-questions"
+            "ref:avd-prerequisites#rtt-under-150",
+            "ref:arch-avd-design-guide#platform-connectivity"
           ],
           "standing": "guidance"
         }
@@ -7620,7 +8124,6 @@
         {
           "risk": "Placing hosts by the back end can put them far from users; check both legs, measured from the users' side.",
           "claims": [
-            "ref:caf-avd-assess#region-test-from-users",
             "ref:avd-prerequisites#rtt-under-150",
             "obs:region-latency-from-the-user"
           ]
@@ -7628,7 +8131,7 @@
         {
           "risk": "An on-premises back end makes the network design hybrid and part of the persona's experience.",
           "claims": [
-            "ref:caf-avd-assess#application-questions"
+            "ref:avd-entra-joined-hosts#on-premises-line-of-sight"
           ]
         }
       ],
@@ -7637,7 +8140,8 @@
           "if": "The back end is SaaS or moves to Azure.",
           "then": "apps.backend: saas or azure; choose the region by the users",
           "claims": [
-            "ref:caf-avd-assess#region-test-from-users"
+            "ref:avd-prerequisites#rtt-under-150",
+            "obs:region-latency-from-the-user"
           ]
         }
       ],
@@ -7671,7 +8175,7 @@
             "dataControls"
           ],
           "claims": [
-            "ref:caf-avd-innovate#secure-environments",
+            "ref:zero-trust-avd#seven-steps",
             "ref:avd-security-guide#device-redirection",
             "ref:screen-capture-protection#host-policy",
             "ref:watermarking#needs-capture-protection",
@@ -7730,8 +8234,8 @@
             "pattern.hours"
           ],
           "claims": [
-            "ref:caf-avd-innovate#temporary-workers",
-            "ref:avd-surface-scenarios#business-conversations"
+            "ref:avd-surface-scenarios#business-conversations",
+            "ref:avd-autoscale#scales-to-save-cost"
           ],
           "standing": "guidance"
         }

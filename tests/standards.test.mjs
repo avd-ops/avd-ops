@@ -28,7 +28,7 @@ const pages = ['standards', 'standards/methods', 'standards/sources'].flatMap((d
     .map((f) => `site/${d}/${f}`)
 );
 
-const EXPECTED_COMMIT = '4908bc1281fc5ffe727f9e59aa0705f3df0445bf';
+const EXPECTED_COMMIT = '890767b51d250f6e3a1bbf450beac95337852d7d';
 const EXPECTED_COUNTS = {
   references: 352,
   claims: 1305,

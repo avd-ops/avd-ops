@@ -724,7 +724,8 @@ routes:
     sot_references:
       - ref:policy-assignment-structure
       - ref:policy-built-ins
-      - ref:caf-avd-security-governance
+      - ref:avd-security-guide
+      - ref:mcsb-avd-baseline
       - ref:caf-resource-abbreviations
       - ref:avd-tagging
       - ref:avd-rbac

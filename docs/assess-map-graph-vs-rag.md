@@ -1,6 +1,6 @@
 # Should the upstream map be a graph or a RAG?
 
-Status: proposed (`2027-01-01`, no decision record yet, open for review). Docs only. No Azure spend.
+Status: accepted via [Decision 0087](knowledge/decisions/0087-upstream-map-graph-search-and-blog-sot.md) (`2027-01-01`; Phase 1 and Phase 2 fixes merged). Docs only. No Azure spend.
 
 > Community research project. Use at your own risk. No warranty. Not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 

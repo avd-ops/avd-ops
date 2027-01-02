@@ -110,7 +110,7 @@
 <li><strong>Positive:</strong> Honest Tier 1 pins remove misleading placeholder digests while preserving <code>$0</code> offline CI and C36 v1 wire compatibility.</li>
 <li><strong>Positive:</strong> Weekly <code>pins.yml</code> + <code>audit_intake_health.py</code> turn drift, missing claims, deprecated pack citations, and unbound intake fields into automated signals on <code>avd-toolkit#1</code>.</li>
 <li><strong>Negative / trade-off:</strong> Writers must run a graph-first lookup and file a companion <code>avd-toolkit</code> PR (or issue) when new facts are verified during blog drafting.</li>
-<li><strong>Negative / trade-off:</strong> <code>q-pool-type</code> remains grandfathered in <code>audit_intake_health.py</code> until <code>avd-toolkit</code> Track A replaces the 23 retired CAF citations; <code>standardsRefs</code> existence checking in <code>avd-ops</code> validates against the pinned <code>site/data/standards/index.json</code> snapshot.</li>
+<li><strong>Negative / trade-off:</strong> <code>standardsRefs</code> existence checking in <code>avd-ops</code> validates against the pinned <code>site/data/standards/index.json</code> snapshot, which must be refreshed via <code>build-standards.mjs --pin</code> after <code>avd-toolkit/standards/</code> updates (the legacy <code>q-pool-type</code> grandfather carve-out was retired once <code>avd-toolkit#44</code> replaced all 23 CAF citations).</li>
 </ul>
 </section>
 <section class="screen" id="verification">
