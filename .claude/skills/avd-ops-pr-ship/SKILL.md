@@ -72,6 +72,8 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
 
    If a check fails, inspect logs once with `gh run view <RUN_ID> --log-failed`, fix locally, re-run `pr_preflight.py --fix`, commit, and push.
 
+   Before asking the owner to click "Update branch" or merge (and whenever a PR flips back to `BEHIND` under strict branch protection), check `gh pr list --repo avd-ops/<repo> --state open --json number,title,autoMergeRequest` for in-flight auto-merge or Dependabot waves draining into `main`; wait for active merge waves to settle before updating so CI is not repeatedly invalidated.
+
    If concurrent merges to `main` conflict in generated outputs (`site/blog/feed.xml`, `site/blog/index.html`, `site/docs/*`, `site/sitemap.xml`, `llms.txt`), run `git merge --no-commit --no-ff origin/main`, resolve generated conflicts with `git checkout --theirs -- <generated>` (merging source files normally), re-run `pr_preflight.py --fix` to regenerate cleanly, commit, push, and verify `gh pr view <PR_NUMBER> --json mergeable,mergeStateStatus` reports `CLEAN` after `gh pr checks <PR_NUMBER> --watch --interval 10`.
 5. **Stop for owner review.** Only hand off once the PR is green and `CLEAN` (or explicitly blocked on a genuine human decision or unresolvable CI failure). Report the PR URL, exact verification commands and results, and only genuine owner-only follow-ups (PR merge, release tag push, or credential/spend actions). Never merge the PR or enable auto-merge yourself. Do **not** hand routine git worktree or branch cleanup to the owner:
    - **Agent-created temp worktrees** (for example, `../.worktrees/<slug>` created for isolation in Step 1): remove them yourself right after `git push` once clean (`git worktree remove <path>`).
