@@ -23,7 +23,7 @@ export const ANF_POOL_BICEP = 'deployments/shared/modules/resourceModules/netApp
 export const DEFAULT_MAX_JSON_BYTES = 4194304;
 export const DEFAULT_MAX_DEPTH = 64;
 export const DEFAULT_MAX_BICEP_BYTES = 1048576;
-export const DEFAULT_MAX_WALKED_FILES = 200;
+export const DEFAULT_MAX_WALKED_FILES = 500;
 export const DEFAULT_MAX_WALKED_BYTES = 16777216;
 
 const SHA40 = /^[0-9a-f]{40}$/i;
@@ -223,31 +223,49 @@ function consumeWalkBudget(budget, relPath, sizeBytes) {
 function walkBicepModules(sourceRoot, relPath, typesSet, visited, opts = {}) {
   const maxBicepBytes = opts.maxBicepBytes ?? DEFAULT_MAX_BICEP_BYTES;
   const budget = opts.walkBudget;
+  const cache = opts.bicepCache;
   const full = resolveInsideRoot(sourceRoot, join(sourceRoot, relPath));
   if (!full || visited.has(full) || !existsSync(full)) return;
   visited.add(full);
-  const text = readTextBounded(full, maxBicepBytes, relPath);
-  consumeWalkBudget(budget, relPath, Buffer.byteLength(text, 'utf8'));
 
-  const resRe = /^[ \t]*resource[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]+'([A-Za-z0-9.]+\/[A-Za-z0-9./-]+)@[^']+'[ \t]*=/gm;
-  let m;
-  while ((m = resRe.exec(text)) !== null) {
-    typesSet.add(m[1]);
+  let parsed = cache?.get(full);
+  if (!parsed) {
+    const text = readTextBounded(full, maxBicepBytes, relPath);
+    consumeWalkBudget(budget, relPath, Buffer.byteLength(text, 'utf8'));
+
+    const resourceTypes = [];
+    const resRe = /^[ \t]*resource[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]+'([A-Za-z0-9.]+\/[A-Za-z0-9./-]+)@[^']+'[ \t]*=/gm;
+    let m;
+    while ((m = resRe.exec(text)) !== null) {
+      resourceTypes.push(m[1]);
+    }
+
+    const childRels = [];
+    const rootAbs = resolve(sourceRoot);
+    const rootPrefix = rootAbs.endsWith(sep) ? rootAbs : `${rootAbs}${sep}`;
+    const modRe = /^[ \t]*module[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]+'([^']+\.bicep)'[ \t]*=/gm;
+    while ((m = modRe.exec(text)) !== null) {
+      const childAbs = resolveInsideRoot(sourceRoot, join(dirname(full), m[1]));
+      if (childAbs && childAbs.startsWith(rootPrefix)) {
+        childRels.push(childAbs.slice(rootPrefix.length).replace(/\\/g, '/'));
+      }
+    }
+
+    parsed = { resourceTypes, childRels };
+    cache?.set(full, parsed);
   }
 
-  const modRe = /^[ \t]*module[ \t]+[A-Za-z_][A-Za-z0-9_]*[ \t]+'([^']+\.bicep)'[ \t]*=/gm;
-  while ((m = modRe.exec(text)) !== null) {
-    const childAbs = resolveInsideRoot(sourceRoot, join(dirname(full), m[1]));
-    if (childAbs) {
-      const rootAbs = resolve(sourceRoot);
-      const rel = childAbs.slice(rootAbs.length + 1).replace(/\\/g, '/');
-      walkBicepModules(sourceRoot, rel, typesSet, visited, opts);
-    }
+  for (const rt of parsed.resourceTypes) {
+    typesSet.add(rt);
+  }
+  for (const childRel of parsed.childRels) {
+    walkBicepModules(sourceRoot, childRel, typesSet, visited, opts);
   }
 }
 
 function walkArmResources(resources, typesSet, sourceRoot, baseDir, visitedJson, opts = {}) {
   if (!resources || typeof resources !== 'object') return;
+  const linkedCache = opts.linkedJsonCache;
   const stack = [resources];
   while (stack.length > 0) {
     const node = stack.pop();
@@ -275,11 +293,18 @@ function walkArmResources(resources, typesSet, sourceRoot, baseDir, visitedJson,
             const linkedAbs = resolveInsideRoot(sourceRoot, join(baseDir, linkRel)) || resolveInsideRoot(sourceRoot, join(sourceRoot, linkRel));
             if (linkedAbs && !visitedJson.has(linkedAbs) && existsSync(linkedAbs)) {
               visitedJson.add(linkedAbs);
-              const linkedBytes = statSync(linkedAbs).size;
-              consumeWalkBudget(opts.walkBudget, linkRel, linkedBytes);
-              const linkedArm = readJsonBounded(linkedAbs, { ...opts, label: linkRel });
-              if (linkedArm && linkedArm.resources) {
-                stack.push(linkedArm.resources);
+              let linkedResources;
+              if (linkedCache?.has(linkedAbs)) {
+                linkedResources = linkedCache.get(linkedAbs);
+              } else {
+                const linkedBytes = statSync(linkedAbs).size;
+                consumeWalkBudget(opts.walkBudget, linkRel, linkedBytes);
+                const linkedArm = readJsonBounded(linkedAbs, { ...opts, label: linkRel });
+                linkedResources = linkedArm && linkedArm.resources ? linkedArm.resources : null;
+                linkedCache?.set(linkedAbs, linkedResources);
+              }
+              if (linkedResources) {
+                stack.push(linkedResources);
               }
             }
           }
@@ -370,6 +395,8 @@ export function extractFullParamSnapshot(sourceRoot, ref, opts = {}) {
       maxFiles: opts.maxWalkedFiles ?? DEFAULT_MAX_WALKED_FILES,
       maxBytes: opts.maxWalkedBytes ?? DEFAULT_MAX_WALKED_BYTES,
     },
+    bicepCache: opts.bicepCache || new Map(),
+    linkedJsonCache: opts.linkedJsonCache || new Map(),
   };
   const templates = {};
   for (const t of V1_TEMPLATES) {

@@ -65,6 +65,19 @@ const SHA64_LOWER_RE = /^[0-9a-f]{64}$/;
 const ORIGIN_URL_RE = /^https:\/\/github\.com\/Azure\/FederalAVD(?:\.git)?$/;
 const MODEL_TEMPLATE_KEYS = ['networking', 'sharedServices', 'hostpoolPoc', 'hostpool', 'automatedHostPool'];
 
+export function classifyExtractorError(err) {
+  const msg = typeof err?.message === 'string' ? err.message : '';
+  if (/Exceeded maxWalkedFiles/i.test(msg)) return 'max-walked-files';
+  if (/Exceeded maxWalkedBytes/i.test(msg)) return 'max-walked-bytes';
+  if (/exceeds maximum size/i.test(msg)) return 'max-file-bytes';
+  if (/exceeds maximum depth/i.test(msg)) return 'max-json-depth';
+  if (/Disallowed JSON key/i.test(msg)) return 'disallowed-json-key';
+  if (/UTF BOM is disallowed/i.test(msg)) return 'utf-bom';
+  if (/Invalid UTF-8/i.test(msg)) return 'invalid-utf8';
+  if (/Missing template file/i.test(msg)) return 'missing-template';
+  return 'extractor-exception';
+}
+
 export function sanitizeIdentifier(raw) {
   if (typeof raw !== 'string') return UNSAFE_IDENTIFIER_TOKEN;
   if (raw.includes('${{') || raw.includes('..') || !SAFE_IDENTIFIER_RE.test(raw)) {
@@ -320,7 +333,10 @@ export function evaluateUpstreamDrift(opts = {}) {
   try {
     headSlim = extractSnapshot(upstreamDir, headSha, { maxJsonBytes, maxDepth });
     headFull = extractFullParamSnapshot(upstreamDir, headSha, { maxJsonBytes, maxDepth });
-  } catch {
+  } catch (err) {
+    if (typeof opts.onExtractorError === 'function') {
+      opts.onExtractorError(classifyExtractorError(err));
+    }
     return buildVerdict('extractor-error', pinnedSha40, headSha, [
       { templateKey: 'global', category: 'extractor', field: 'snapshot-extract', changeKind: 'error' },
     ]);
@@ -457,12 +473,13 @@ if (isMain) {
       pinnedSha40: opts.pinnedSha,
       maxJsonBytes: opts.maxJsonBytes !== undefined ? Number(opts.maxJsonBytes) : undefined,
       maxDepth: opts.maxDepth !== undefined ? Number(opts.maxDepth) : undefined,
+      onExtractorError: (code) => console.error(`Extractor error code: ${code}`),
     });
   } catch (err) {
     const safePin = typeof opts.pinnedSha === 'string' && SHA40_LOWER_RE.test(opts.pinnedSha.toLowerCase())
       ? opts.pinnedSha.toLowerCase()
       : '0'.repeat(40);
-    console.error(`Extractor error: ${err?.message || String(err)}`);
+    console.error(`Extractor error code: ${classifyExtractorError(err)}`);
     verdict = buildVerdict('extractor-error', safePin, null, [
       { templateKey: 'global', category: 'extractor', field: 'evaluator-exception', changeKind: 'error' },
     ]);

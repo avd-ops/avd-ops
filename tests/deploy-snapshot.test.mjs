@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { cpSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -171,6 +171,67 @@ test('committed federalavd-template-params.snapshot.json holds full parameter sc
       assert.equal(Object.prototype.hasOwnProperty.call(t.parameters[sec], 'defaultValue'), false, `${t.path}:${sec} must omit defaultValue`);
       assert.equal(t.parameters[sec].secureString, true);
     }
+  }
+});
+
+test('extractFullParamSnapshot deduplicates shared Bicep modules and terminates on cyclic imports', () => {
+  const sha40 = '83fd7b29e25311a0761f48c06b45209946de55cf';
+  const td = mkdtempSync(join(tmpdir(), 'avdops-dedup-'));
+  try {
+    const copyDir = join(td, 'repo');
+    cpSync(join(root, 'tests/fixtures/federalavd-snapshot'), copyDir, { recursive: true });
+    mkdirSync(join(copyDir, 'deployments/shared/modules/common'), { recursive: true });
+    writeFileSync(
+      join(copyDir, 'deployments/shared/modules/common/shared.bicep'),
+      "resource sharedNs 'Microsoft.Network/networkSecurityGroups@2024-01-01' = {\n  name: 'nsg-shared'\n}\n",
+      'utf8'
+    );
+    writeFileSync(
+      join(copyDir, 'deployments/networking/networking.bicep'),
+      `${readFileSync(join(copyDir, 'deployments/networking/networking.bicep'), 'utf8')}\nmodule sharedMod '../shared/modules/common/shared.bicep' = {\n  name: 'sharedMod'\n}\n`,
+      'utf8'
+    );
+    writeFileSync(
+      join(copyDir, 'deployments/sharedServices/sharedServices.bicep'),
+      `${readFileSync(join(copyDir, 'deployments/sharedServices/sharedServices.bicep'), 'utf8')}\nmodule sharedMod '../shared/modules/common/shared.bicep' = {\n  name: 'sharedMod'\n}\n`,
+      'utf8'
+    );
+
+    // 5 template .bicep + 1 ANF capacityPools .bicep + 1 shared.bicep = 7 unique files.
+    const exactBudget = { files: 0, bytes: 0, maxFiles: 7, maxBytes: 16777216 };
+    const full = extractFullParamSnapshot(copyDir, sha40, { walkBudget: exactBudget });
+    assert.equal(exactBudget.files, 7);
+    assert.equal(full.templates.networking.resourceTypes.includes('Microsoft.Network/networkSecurityGroups'), true);
+    assert.equal(full.templates.sharedServices.resourceTypes.includes('Microsoft.Network/networkSecurityGroups'), true);
+
+    assert.throws(
+      () => extractFullParamSnapshot(copyDir, sha40, { walkBudget: { files: 0, bytes: 0, maxFiles: 6, maxBytes: 16777216 } }),
+      /Exceeded maxWalkedFiles/
+    );
+
+    // Cyclic imports (a.bicep <-> b.bicep) terminate cleanly and count each file once.
+    writeFileSync(
+      join(copyDir, 'deployments/shared/modules/common/a.bicep'),
+      "resource resA 'Microsoft.Storage/storageAccounts@2023-05-01' = {\n  name: 'sta'\n}\nmodule modB 'b.bicep' = {\n  name: 'modB'\n}\n",
+      'utf8'
+    );
+    writeFileSync(
+      join(copyDir, 'deployments/shared/modules/common/b.bicep'),
+      "resource resB 'Microsoft.KeyVault/vaults@2023-07-01' = {\n  name: 'kvb'\n}\nmodule modA 'a.bicep' = {\n  name: 'modA'\n}\n",
+      'utf8'
+    );
+    writeFileSync(
+      join(copyDir, 'deployments/networking/networking.bicep'),
+      `${readFileSync(join(copyDir, 'deployments/networking/networking.bicep'), 'utf8')}\nmodule modA '../shared/modules/common/a.bicep' = {\n  name: 'modA'\n}\n`,
+      'utf8'
+    );
+    const cycleBudget = { files: 0, bytes: 0, maxFiles: 9, maxBytes: 16777216 };
+    const fullCycle = extractFullParamSnapshot(copyDir, sha40, { walkBudget: cycleBudget });
+    assert.equal(cycleBudget.files, 9);
+    assert.equal(fullCycle.templates.networking.resourceTypes.includes('Microsoft.Storage/storageAccounts'), true);
+    assert.equal(fullCycle.templates.networking.resourceTypes.includes('Microsoft.KeyVault/vaults'), true);
+  } finally {
+    rmSync(td, { recursive: true, force: true });
   }
 });
 
