@@ -25,6 +25,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_DIRS = {
+    ".avd-ops-tools",
     ".git",
     "node_modules",
     ".venv",

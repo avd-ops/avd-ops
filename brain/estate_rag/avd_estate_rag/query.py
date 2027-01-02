@@ -398,7 +398,8 @@ def search_knowledge(
                     for row in rows:
                         _check_deadline(deadline)
                         haystack = f"{row['title']} {row['body']}".casefold()
-                        matched_count = sum(1 for t in tokens if t in haystack)
+                        haystack_tokens = set(_TOKEN_RE.findall(haystack))
+                        matched_count = sum(1 for t in tokens if t in haystack_tokens)
                         # Frozen abstention threshold on OR fallback: require >= 45% token overlap
                         # (and >= 2 matched tokens when query has >= 3 tokens).
                         if used_or:
@@ -474,8 +475,8 @@ def search_knowledge(
                     )
                     return env
 
-                # Bounded linear fallback: casefold() + str.find() (NO regex!), all requested scopes.
-                warnings.append({"code": "LINEAR_FALLBACK", "message": "FTS5 unavailable; using bounded substring scan."})
+                # Bounded linear fallback: precompiled _TOKEN_RE tokenization + OR abstention thresholds, all requested scopes.
+                warnings.append({"code": "LINEAR_FALLBACK", "message": "FTS5 unavailable; using bounded token scan."})
                 total_row = conn.execute(
                     f"SELECT COUNT(*) FROM docs_fts WHERE scope IN ({scope_ph}) AND provenance IN ({prov_ph})",
                     [*req_scopes, *tiers],
@@ -493,9 +494,16 @@ def search_knowledge(
                     _check_deadline(deadline)
                     scanned += 1
                     haystack = f"{row['title']} {row['body']}".casefold()
-                    matched = sum(1 for t in tokens if haystack.find(t) >= 0)
+                    haystack_tokens = set(_TOKEN_RE.findall(haystack))
+                    matched = sum(1 for t in tokens if t in haystack_tokens)
                     if matched == 0:
                         continue
+                    if len(tokens) > 1:
+                        overlap = matched / len(tokens)
+                        if overlap < 0.45:
+                            continue
+                        if len(tokens) >= 3 and matched < 2:
+                            continue
                     hits.append({
                         "id": row["doc_id"],
                         "scope": row["scope"],

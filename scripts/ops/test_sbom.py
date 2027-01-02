@@ -173,6 +173,37 @@ class SbomTests(unittest.TestCase):
                 rels["SPDXRef-Package-pypi-pytest-9.2.0"], "BUILD_DEPENDENCY_OF"
             )
 
+    def test_skips_avd_ops_tools_checkout_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "requirements.txt").write_text("PyYAML==6.0.5\n", encoding="utf-8")
+            self.assertEqual(
+                sbom.main(["--root", str(root), "--repo", "avd-ops/demo"]), 0
+            )
+            tools_req = (
+                root
+                / ".avd-ops-tools"
+                / "scripts"
+                / "ops"
+                / "requirements-dev-pip-audit.txt"
+            )
+            tools_req.parent.mkdir(parents=True)
+            tools_req.write_text("pip-audit==2.10.1\n", encoding="utf-8")
+            self.assertEqual(
+                sbom.main(["--root", str(root), "--repo", "avd-ops/demo", "--check"]),
+                0,
+            )
+            doc = sbom.build_sbom(
+                root, repo_slug="avd-ops/demo", created="2026-12-13T00:00:00Z"
+            )
+            purls = {
+                ref["referenceLocator"]
+                for pkg in doc["packages"]
+                for ref in pkg.get("externalRefs", [])
+                if ref.get("referenceType") == "purl"
+            }
+            self.assertNotIn("pkg:pypi/pip-audit@2.10.1", purls)
+
 
 if __name__ == "__main__":
     unittest.main()

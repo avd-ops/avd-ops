@@ -257,8 +257,13 @@ class TestGates1To6(unittest.TestCase):
         print(f"Gate 2 HitRate@3={hits_at_3}/{len(answerable)} ({rate:.3f}) breakdown={by_cat}")
         self.assertGreaterEqual(rate, 0.90)
 
+        reg_negatives = [q for q in negatives if q["category"] == "negative-regression"]
+        in_domain_negatives = [q for q in negatives if q["category"] == "in-domain-negative-abstention"]
+        self.assertEqual(len(reg_negatives), 5)
+        self.assertGreaterEqual(len(in_domain_negatives), 59)
+
         false_positives = 0
-        for q in negatives:
+        for q in reg_negatives:
             res = search_knowledge(
                 self.redacted_root,
                 q["query"],
@@ -268,9 +273,71 @@ class TestGates1To6(unittest.TestCase):
                 mac_key=self.mac_key,
             )
             self.assertEqual(res["status"], "ok")
-            if res["data"]["hits"]:
+            if res["data"]["hits"] or not res["data"].get("abstentionApplied"):
                 false_positives += 1
         self.assertEqual(false_positives, 0)
+
+        in_domain_fp = 0
+        for q in in_domain_negatives:
+            res = search_knowledge(
+                self.redacted_root,
+                q["query"],
+                q["scopes"],
+                limit=3,
+                snapshot_id=tgt_sid,
+                mac_key=self.mac_key,
+            )
+            self.assertEqual(res["status"], "ok")
+            if res["data"]["hits"] or not res["data"].get("abstentionApplied"):
+                in_domain_fp += 1
+        self.assertEqual(in_domain_fp, 0)
+        clopper_pearson_upper = 1.0 - (0.05 ** (1.0 / len(in_domain_negatives)))
+        self.assertLess(clopper_pearson_upper, 0.05)
+
+    def test_gate2_linear_fallback_abstention(self) -> None:
+        tgt_sid = self.snaps["snapTarget"]["manifest"]["snapshotId"]
+        answerable = [q for q in self.golden["queries"] if not q["expectedAbstain"]]
+        in_domain_negatives = [
+            q for q in self.golden["queries"] if q["category"] == "in-domain-negative-abstention"
+        ]
+        self.assertGreaterEqual(len(in_domain_negatives), 59)
+
+        hits_at_3 = 0
+        for q in answerable:
+            res = search_knowledge(
+                self.redacted_root,
+                q["query"],
+                q["scopes"],
+                limit=3,
+                snapshot_id=tgt_sid,
+                allow_linear_fallback=True,
+                force_fts5_unavailable=True,
+                mac_key=self.mac_key,
+            )
+            self.assertEqual(res["status"], "degraded")
+            self.assertEqual(res["engineTier"], "tier-0-linear")
+            got_ids = {h["id"] for h in res["data"]["hits"]}
+            if got_ids & set(q["expectedIds"]):
+                hits_at_3 += 1
+        self.assertGreaterEqual(hits_at_3 / len(answerable), 0.90)
+
+        linear_fp = 0
+        for q in in_domain_negatives:
+            res = search_knowledge(
+                self.redacted_root,
+                q["query"],
+                q["scopes"],
+                limit=3,
+                snapshot_id=tgt_sid,
+                allow_linear_fallback=True,
+                force_fts5_unavailable=True,
+                mac_key=self.mac_key,
+            )
+            self.assertEqual(res["status"], "degraded")
+            self.assertEqual(res["engineTier"], "tier-0-linear")
+            if res["data"]["hits"] or not res["data"].get("abstentionApplied"):
+                linear_fp += 1
+        self.assertEqual(linear_fp, 0)
 
     def test_gate3_explain_entity_join_and_pagination(self) -> None:
         tgt_sid = self.snaps["snapTarget"]["manifest"]["snapshotId"]
