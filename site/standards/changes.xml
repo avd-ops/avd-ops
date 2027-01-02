@@ -3,16 +3,37 @@
   <channel>
     <title>avd-ops Upstream AVD SOT Changelog</title>
     <link>https://avd-ops.dev/standards/changes.html</link>
-    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-toolkit standards (4908bc1).</description>
+    <description>Gold-standard transitions, field observations, and upstream Microsoft Learn pin updates from avd-toolkit standards (890767b).</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 30 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 00:00:00 GMT</lastBuildDate>
     <atom:link href="https://avd-ops.dev/standards/changes.xml" rel="self" type="application/rss+xml"/>
     <item>
-      <title>avd-toolkit standards edition 4908bc1 (2026-12-30)</title>
+      <title>avd-toolkit standards edition 890767b (2027-01-01)</title>
       <link>https://avd-ops.dev/standards/changes.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:edition:4908bc1281fc5ffe727f9e59aa0705f3df0445bf</guid>
-      <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
-      <description>Pinned avd-toolkit standards at 4908bc1: 352 sources, 1305 claims, 205 dimensions, 59 observations, 55 gaps, 42 endpoints, 81 checks.</description>
+      <guid isPermaLink="false">urn:avd-ops:standards:edition:890767b51d250f6e3a1bbf450beac95337852d7d</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <description>Pinned avd-toolkit standards at 890767b: 352 sources, 1305 claims, 205 dimensions, 59 observations, 55 gaps, 42 endpoints, 81 checks.</description>
+    </item>
+    <item>
+      <title>Source pin: Azure subscription and service limits, Azure Virtual Desktop service limits</title>
+      <link>https://avd-ops.dev/standards/sources/avd-service-limits.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:avd-service-limits:2027-01-01</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2027-01-01, Learn updated 2026-12-31. Pin: Learn git_commit_id c971b40fea6cf5351662e6ded10ee622f3e2bb8a, updated_at 2026-12-31</description>
+    </item>
+    <item>
+      <title>Source pin: Azure FederalAVD (AVD Landing Zone Accelerator reference templates)</title>
+      <link>https://avd-ops.dev/standards/sources/azure-federalavd.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:azure-federalavd:2027-01-01</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <description>GitHub, Azure/FederalAVD. Read 2027-01-01. Pin: https://github.com/Azure/FederalAVD/tree/83fd7b29e25311a0761f48c06b45209946de55cf</description>
+    </item>
+    <item>
+      <title>Source pin: What is Azure NAT Gateway?</title>
+      <link>https://avd-ops.dev/standards/sources/nat-gateway.html</link>
+      <guid isPermaLink="false">urn:avd-ops:standards:ref:nat-gateway:2027-01-01</guid>
+      <pubDate>Fri, 01 Jan 2027 00:00:00 GMT</pubDate>
+      <description>Microsoft Learn. Read 2027-01-01, Learn updated 2026-12-30. Pin: Learn git_commit_id dcdb379fdad0be786ae09815d3709bee64c8ff18, updated_at 2026-12-30</description>
     </item>
     <item>
       <title>Source pin: Virtual Network support overview for Power Platform</title>
@@ -204,20 +225,6 @@
       <description>GitHub, Azure/enterprise-azure-policy-as-code. Read 2026-12-27. Pin: https://github.com/Azure/enterprise-azure-policy-as-code/tree/ee90ac263af9e41868ccc73d977b81c7fc099be4</description>
     </item>
     <item>
-      <title>Source pin: Azure SRE Agent Plugins</title>
-      <link>https://avd-ops.dev/standards/sources/sre-agent-plugins.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:sre-agent-plugins:2026-12-27</guid>
-      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, Azure/sre-agent-plugins. Read 2026-12-27. Pin: https://github.com/Azure/sre-agent-plugins/tree/647dc2f4af5b36d5cd25717ac6a251871a456102</description>
-    </item>
-    <item>
-      <title>Source pin: Azure Virtual Desktop and Windows 365 Client Kiosk Solutions (WindowsAppKiosk)</title>
-      <link>https://avd-ops.dev/standards/sources/windows-app-kiosk.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:windows-app-kiosk:2026-12-27</guid>
-      <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, Azure/WindowsAppKiosk. Read 2026-12-27. Pin: https://github.com/Azure/WindowsAppKiosk/tree/965ae7a88ebc76145728fe69e09ab7f0a7e8b7fb</description>
-    </item>
-    <item>
       <title>Observation azure-files-provisioned-v2-smb-tier-cliff (extends)</title>
       <link>https://avd-ops.dev/standards/field-reality.html#obs-azure-files-provisioned-v2-smb-tier-cliff</link>
       <guid isPermaLink="false">urn:avd-ops:standards:obs:azure-files-provisioned-v2-smb-tier-cliff:2026-12-26</guid>
@@ -237,13 +244,6 @@
       <guid isPermaLink="false">urn:avd-ops:standards:obs:federalavd-poc-repeatable-c21-parity:2026-12-26</guid>
       <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
       <description>ref:azure-federalavd#poc-subscription-deploy (operational/single): Three consecutive fresh deployments of pinned Azure/FederalAVD hostpoolPoc.json (1x Standard_D2as_v6, centralus, deployFSLogixStorage=false, enableMonitoring=true capped 0.05 GB/day) via avd-ops Invoke-FederalAvdDeploy.ps1 reached Available state in ~22-29 min each, refused all four negative guards, produced identical C21 (method v11 f6be422: cost 0.688 [6/9], operations 1.000 [2/11], performance 1.000 [2/11], reliability 0.667 [3/16], security 0.821 [12/27]; 17 pass / 5 warn / 3 gap / 45 unknown) and C34 (9 pass / 3 warn / 1 fail [sec-ctrl-defender-servers] / 7 unknown) scores via avd-current-state, and tore down to zero leftovers (Run 3 primary Step 7 exit 0, zero fallback).</description>
-    </item>
-    <item>
-      <title>Source pin: Azure Proactive Resiliency Library v2, Microsoft.DesktopVirtualization</title>
-      <link>https://avd-ops.dev/standards/sources/aprl-desktop-virtualization.html</link>
-      <guid isPermaLink="false">urn:avd-ops:standards:ref:aprl-desktop-virtualization:2026-12-26</guid>
-      <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
-      <description>GitHub, Azure/Azure-Proactive-Resiliency-Library-v2. Read 2026-12-26. Pin: https://github.com/Azure/Azure-Proactive-Resiliency-Library-v2/tree/78db959ac5d70f09953e7bd50e7261f0168fbece/azure-resources/DesktopVirtualization</description>
     </item>
     <item>
       <title>Observation usgov-capability-gaps-not-applicable (extends)</title>

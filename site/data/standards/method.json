@@ -1,8 +1,8 @@
 {
   "schema": "avd-assess-method/v1",
-  "version": 13,
+  "version": 14,
   "factRegister": 1,
-  "landingZoneCommit": "ae6e80b574cccde570d0053d4c62b519d31052a8",
+  "landingZoneCommit": "83fd7b29e25311a0761f48c06b45209946de55cf",
   "collection": [
     {
       "fact": "c11.subscription.regions",
@@ -1911,7 +1911,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "startVmOnConnect",
+        "name": "startVMOnConnect",
         "to": true
       }
     },
@@ -1983,9 +1983,10 @@
         "network"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "profile-storage-private-endpoint"
+        "name": "storagePrivateEndpoint",
+        "to": true
       }
     },
     {
@@ -2020,8 +2021,8 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "profileStorageSku",
-        "to": "Premium_ZRS"
+        "name": "fslogixProfileStorageRedundancy",
+        "to": "ZoneRedundant"
       }
     },
     {
@@ -2083,7 +2084,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "rdpProperties"
+        "name": "hostPoolRDPProperties"
       }
     },
     {
@@ -2110,10 +2111,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "azure",
-        "name": "enableDefenderForCloud",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2147,7 +2147,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "azure",
-        "name": "profile-storage-smb-gcm"
+        "name": "federalavd-storage-smb-gcm"
       }
     },
     {
@@ -2173,10 +2173,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "azure",
-        "name": "enablePolicyGuardrails",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2236,7 +2235,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "entra",
-        "name": "entra-group-rbac-only"
+        "name": "federalavd-appgroup-security-groups"
       }
     },
     {
@@ -2273,8 +2272,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "enableEntraSso",
-        "to": true
+        "name": "hostPoolRDPProperties"
       }
     },
     {
@@ -2304,10 +2302,9 @@
         "identity"
       ],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "entra",
-        "name": "deployAvdConditionalAccess",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2336,9 +2333,9 @@
         "identity"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "entra",
-        "name": "ca-exclude-break-glass-group"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2369,9 +2366,10 @@
         "identity"
       ],
       "remediation": {
-        "kind": "lz-setting",
-        "plane": "entra",
-        "name": "entra-kerberos-consent"
+        "kind": "lz-parameter",
+        "plane": "azure",
+        "name": "enableCloudKerberosTicketRetrieval",
+        "to": true
       }
     },
     {
@@ -2404,9 +2402,10 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
-        "plane": "intune",
-        "name": "intune-mdm-auto-enrollment"
+        "kind": "lz-parameter",
+        "plane": "azure",
+        "name": "intuneEnrollment",
+        "to": true
       }
     },
     {
@@ -2433,9 +2432,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "intune",
-        "name": "intune-session-host-compliance"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2462,10 +2461,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "intune",
-        "name": "complianceSecureByDefault",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2492,9 +2490,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "intune",
-        "name": "intune-settings-catalog-fslogix"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2553,10 +2551,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "m365",
-        "name": "enableOneDriveKfm",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2586,10 +2583,9 @@
         "hostPool.type"
       ],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "m365",
-        "name": "enableSharedComputerActivation",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2616,10 +2612,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "m365",
-        "name": "enableTeamsVdiOptimization",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2645,10 +2640,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "power-platform",
-        "name": "deployDedicatedEnvironment",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2682,9 +2676,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "power-platform",
-        "name": "power-platform-strict-dlp"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2717,10 +2711,9 @@
         "network"
       ],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "power-platform",
-        "name": "enableVnetEnterprisePolicy",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -2783,7 +2776,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "maxSessionLimit"
+        "name": "hostPoolMaxSessionLimit"
       }
     },
     {
@@ -2874,9 +2867,10 @@
         "hostPool.vmSize"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "session-host-accelerated-networking"
+        "name": "enableAcceleratedNetworking",
+        "to": true
       }
     },
     {
@@ -2933,9 +2927,10 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "session-host-premium-os-disk"
+        "name": "diskSku",
+        "to": "Premium_LRS"
       }
     },
     {
@@ -2997,7 +2992,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "deploySubscriptionSettings",
+        "name": "enableMonitoring",
         "to": true
       }
     },
@@ -3029,9 +3024,10 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "session-host-ama-insights-dcr"
+        "name": "enableMonitoring",
+        "to": true
       }
     },
     {
@@ -3070,9 +3066,10 @@
         "hostPool.power"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "hostpool-scaling-plan"
+        "name": "deployScalingPlan",
+        "to": true
       }
     },
     {
@@ -3104,7 +3101,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "azure",
-        "name": "hostpool-scheduled-agent-updates"
+        "name": "federalavd-scheduled-agent-updates"
       }
     },
     {
@@ -3139,7 +3136,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "azure",
-        "name": "profile-storage-smb-multichannel"
+        "name": "federalavd-storage-smb-multichannel"
       }
     },
     {
@@ -3174,7 +3171,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "enableProfileBackup",
+        "name": "deployFSLogixBackupVault",
         "to": true
       }
     },
@@ -3210,9 +3207,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "intune",
-        "name": "intune-platform-assignment-filters"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3246,10 +3243,9 @@
         "identity"
       ],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "intune",
-        "name": "win365EnableSingleSignOn",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3281,9 +3277,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "intune",
-        "name": "win365-disable-local-admin"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3315,10 +3311,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "intune",
-        "name": "win365RestorePointFrequencyHours",
-        "to": 6
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3355,9 +3350,9 @@
         "network"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "intune",
-        "name": "win365-anc-health-check"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3384,9 +3379,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "manual",
         "plane": "intune",
-        "name": "intune-cloudpc-compliance"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3430,9 +3425,10 @@
         "hostPool.power"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "hostpool-scaling-plan"
+        "name": "deployScalingPlan",
+        "to": true
       }
     },
     {
@@ -3498,10 +3494,9 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "azure",
-        "name": "autoShutdownBudgetAction",
-        "to": "Lock"
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3774,7 +3769,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "enableProfileBackup",
+        "name": "enableFSLogixBackup",
         "to": true
       }
     },
@@ -3810,7 +3805,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "enableProfileBackup",
+        "name": "deployFSLogixBackupVault",
         "to": true
       }
     },
@@ -3901,7 +3896,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "azure",
-        "name": "session-host-nsg-no-public-rdp"
+        "name": "federalavd-nsg-no-public-rdp"
       }
     },
     {
@@ -3935,10 +3930,9 @@
         "region"
       ],
       "remediation": {
-        "kind": "lz-parameter",
+        "kind": "manual",
         "plane": "azure",
-        "name": "enableSubscriptionGuardrails",
-        "to": true
+        "code": "outside-landing-zone"
       }
     },
     {
@@ -3974,9 +3968,10 @@
         "network"
       ],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "storage-private-endpoint"
+        "name": "createAzureFilesZone",
+        "to": true
       }
     },
     {
@@ -4018,8 +4013,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "complianceProfile",
-        "to": "itar_cui"
+        "name": "hostPoolRDPProperties"
       }
     },
     {
@@ -4058,7 +4052,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "azure",
-        "name": "storage-smb-channel-encryption-gcm"
+        "name": "federalavd-fips-tls-baseline"
       }
     },
     {
@@ -4089,7 +4083,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "sessionHostVmSize",
+        "name": "virtualMachineSize",
         "to": "Standard_NV6ads_A10_v5"
       }
     },
@@ -4120,7 +4114,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "sessionHostVmSize",
+        "name": "virtualMachineSize",
         "to": "Standard_NV6ads_A10_v5"
       }
     },
@@ -4157,7 +4151,7 @@
       "remediation": {
         "kind": "lz-setting",
         "plane": "azure",
-        "name": "gpu-driver-extension"
+        "name": "federalavd-gpu-driver-extension"
       }
     },
     {
@@ -4197,7 +4191,7 @@
       "remediation": {
         "kind": "lz-parameter",
         "plane": "azure",
-        "name": "maxSessionLimit",
+        "name": "hostPoolMaxSessionLimit",
         "to": 25
       }
     },
@@ -4230,9 +4224,10 @@
       },
       "informs": [],
       "remediation": {
-        "kind": "lz-setting",
+        "kind": "lz-parameter",
         "plane": "azure",
-        "name": "hostpool-diagnostics"
+        "name": "enableMonitoring",
+        "to": true
       }
     },
     {

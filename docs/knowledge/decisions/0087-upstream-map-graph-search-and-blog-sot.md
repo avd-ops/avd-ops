@@ -88,7 +88,7 @@ This decision keeps deterministic provenance strict and closes freshness and hon
 - **Positive:** Honest Tier 1 pins remove misleading placeholder digests while preserving `$0` offline CI and C36 v1 wire compatibility.
 - **Positive:** Weekly `pins.yml` + `audit_intake_health.py` turn drift, missing claims, deprecated pack citations, and unbound intake fields into automated signals on `avd-toolkit#1`.
 - **Negative / trade-off:** Writers must run a graph-first lookup and file a companion `avd-toolkit` PR (or issue) when new facts are verified during blog drafting.
-- **Negative / trade-off:** `q-pool-type` remains grandfathered in `audit_intake_health.py` until `avd-toolkit` Track A replaces the 23 retired CAF citations; `standardsRefs` existence checking in `avd-ops` validates against the pinned `site/data/standards/index.json` snapshot.
+- **Negative / trade-off:** `standardsRefs` existence checking in `avd-ops` validates against the pinned `site/data/standards/index.json` snapshot, which must be refreshed via `build-standards.mjs --pin` after `avd-toolkit/standards/` updates (the legacy `q-pool-type` grandfather carve-out was retired once `avd-toolkit#44` replaced all 23 CAF citations).
 
 ## Verification
 
