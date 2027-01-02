@@ -1,7 +1,43 @@
 {
   "schema": "avd-ops-releases/v1",
-  "fetchedAt": "2027-01-01",
+  "fetchedAt": "2027-01-02",
   "releases": [
+    {
+      "repo": "avd-toolkit",
+      "repoFull": "avd-ops/avd-toolkit",
+      "layer": "intelligence",
+      "maturity": "proven",
+      "tagName": "workbench/v0.4.0",
+      "name": "workbench v0.4.0",
+      "prerelease": false,
+      "publishedAt": "2027-01-02",
+      "publishedAtRaw": "2027-01-02T17:43:47Z",
+      "url": "https://github.com/avd-ops/avd-toolkit/releases/tag/workbench/v0.4.0",
+      "author": "github-actions[bot]",
+      "body": "`avd-ops/avd-toolkit` `workbench/v0.4.0` (workbench `0.4.0`, commit `f10bd3ab74587f157e3316fb4ecd019a8a628494`).\n\nArtifacts are **unsigned, `.sha256`-verified (`$0/mo`; SLSA/provenance-attested components ship under `standards/`, `deploy/`, and `benchmark/`, while `release-workbench.yml` omits `id-token: write` per W1)** with a CycloneDX SBOM.\n\nCommunity research project. Use at your own risk. No warranty. Provided \"as is\" under MIT; not affiliated with employer or Microsoft.\n\n## What's Changed\n* ci: run Benchmark Pester on Windows and isolate mcp==2.3.0 step by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/14\n* ci(pages): publish portals/ upstream for avd-ops.app and workbench.avd-ops.app by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/15\n* chore: add root AGENTS.md, README interlinks, and reusable hygiene workflow by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/16\n* ci(workbench): migrate GHCR image-build workflows from avd-swarm by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/17\n* feat(intake): update Interrogate portal links and labels to Design Intake (/intake/) by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/18\n* chore(deps): bump azure/login from 3.1.0 to 3.1.1 in the github-actions group across 1 directory by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/10\n* chore(deps): bump the workbench-tools-pip group in /workbench/spikes/s1a/tools with 3 updates by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/11\n* chore(deps): bump the workbench-agent-api-pip group in /workbench/spikes/s1a/agent_api with 3 updates by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/12\n* fix(portals): sync workbench SRI hashes and guard against drift by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/19\n* docs(adr0084): overhaul avd-toolkit docs, portals, mirrors, and governance by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/20\n* feat(portals): expand SRI checks, enable hygiene sri-files, and guard static-demo artifact fetches by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/21\n* fix(benchmark): only require redactedArtifactSha256 on passing keep groups by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/22\n* fix(benchmark): isolate child pwsh stdout and handle unprovisioned KQL tables by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/23\n* fix(benchmark): align KQL graphics table to WVDConnectionGraphicsDataPreview by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/28\n* feat(standards): restore weekly pins.yml, add intake scorecard, harden scripts, refresh drifted Learn pins by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/29\n* fix(security): harden release, image, and live-benchmark workflows by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/30\n* chore(deps): consolidate Dependabot docker group and use pyproject.toml SOT by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/31\n* chore(deps): update azure-keyvault-secrets requirement from >=4.9.0 to >=4.12.0 in /workbench by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/37\n* chore(deps): update azure-functions requirement from >=1.21.0 to >=1.26.0 in /workbench by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/38\n* chore(deps): update azure-storage-blob requirement from >=12.24.0 to >=12.31.1 in /workbench by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/40\n* chore(ci): bump reusable-hygiene SHA to avd-ops#617 and trigger CodeQL on deploy/** by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/41\n* feat(deploy): add -OfflineOnly, -ApprovedMirrorUrl, and PKI checks by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/35\n* chore(deps): update azure-identity requirement from >=1.21.0 to >=1.27.1 in /workbench by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/39\n* chore(deps): bump the workbench-pip group across 1 directory with 2 updates by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/36\n* feat(workbench): implement Phase 1 five-portal admin workbench (ADR 0086) by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/42\n* fix(ci): remove paths filter from codeql.yml so ruleset CodeQL runs on all PRs by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/43\n* chore(deps): bump the release-pip group across 1 directory with 2 updates by @dependabot[bot] in https://github.com/avd-ops/avd-toolkit/pull/32\n* feat(standards): ADR 0087 Phase 2 Track A (H2.2 manifest, CAF/FederalAVD/checks/archive, Rule 1 guard) by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/44\n* feat(standards,deploy): ADR 0087 Phase 2 Track B intake closure and C11->C19 v2->C21 scenarios by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/47\n* docs(workbench): record Phase 1 CodeQL, Dependabot, CLI, and release rules by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/46\n* feat(workbench): implement Phase 2 witness gate, MCP federation, and UTCM drift (ADR 0086) by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/48\n* feat(deploy): add connected-side offline bundle builder, verifier, and shared Az modules manifest by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/50\n* feat(deploy): move Azure Double spike tests and workflow to avd-toolkit by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/49\n* feat(workbench): implement Phase 3 ClickOps runbooks and Hosted 5-plane posture parity (ADR 0086) by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/52\n\n## New Contributors\n* @nickprignano made their first contribution in https://github.com/avd-ops/avd-toolkit/pull/14\n* @dependabot[bot] made their first contribution in https://github.com/avd-ops/avd-toolkit/pull/10\n\n**Full Changelog**: https://github.com/avd-ops/avd-toolkit/commits/workbench/v0.4.0",
+      "assets": [
+        {
+          "name": "avd-toolkit-workbench-0.4.0.cdx.json",
+          "size": 861,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd-toolkit-workbench-0.4.0.cdx.json"
+        },
+        {
+          "name": "avd-toolkit-workbench-0.4.0.cdx.json.sha256",
+          "size": 103,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd-toolkit-workbench-0.4.0.cdx.json.sha256"
+        },
+        {
+          "name": "avd_swarm_mcp-0.4.0-py3-none-any.whl",
+          "size": 636241,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd_swarm_mcp-0.4.0-py3-none-any.whl"
+        },
+        {
+          "name": "avd_swarm_mcp-0.4.0-py3-none-any.whl.sha256",
+          "size": 103,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd_swarm_mcp-0.4.0-py3-none-any.whl.sha256"
+        }
+      ]
+    },
     {
       "repo": "avd-inspect",
       "repoFull": "avd-ops/avd-inspect",

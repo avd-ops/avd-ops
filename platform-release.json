@@ -18,14 +18,14 @@
       "repo": "avd-ops/avd-toolkit",
       "layer": "intelligence",
       "maturity": "proven",
-      "tag": null,
-      "publishedAt": null,
-      "releaseUrl": null,
+      "tag": "workbench/v0.4.0",
+      "publishedAt": "2027-01-02",
+      "releaseUrl": "https://github.com/avd-ops/avd-toolkit/releases/tag/workbench/v0.4.0",
       "components": {
         "standards": null,
         "deploy": null,
         "benchmark": null,
-        "workbench": null
+        "workbench": "workbench/v0.4.0"
       }
     },
     {
