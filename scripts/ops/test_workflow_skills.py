@@ -101,12 +101,13 @@ class PrPreflightTests(unittest.TestCase):
                     "build-blog",
                     "build-releases",
                     "build-roadmap",
+                    "build-security",
                     "build-agent-readiness",
                     "build-llms",
                 ],
             ),
             (["platform-release.json"], ["build-releases", "build-agent-readiness"]),
-            (["repos.json"], ["build-docs", "build-releases", "build-agent-readiness", "build-llms"]),
+            (["repos.json"], ["build-docs", "build-releases", "build-security", "build-agent-readiness", "build-llms"]),
             (["site/assets/avd-ops.css"], ["design-manifest", "build-kit"]),
             (["brand/profile.json"], ["brand-lockups"]),
             (["./docs/blog/post.md"], ["build-blog", "build-agent-readiness"]),
@@ -114,6 +115,8 @@ class PrPreflightTests(unittest.TestCase):
             (["scripts/site/build-docs.mjs"], ["build-docs", "build-agent-readiness", "build-llms"]),
             (["scripts/site/build-releases.mjs"], ["build-releases", "build-agent-readiness"]),
             (["scripts/site/build-roadmap.mjs"], ["build-roadmap", "build-agent-readiness"]),
+            (["scripts/site/build-security.mjs"], ["build-security", "build-agent-readiness"]),
+            (["site/data/threat-register.json"], ["build-security", "build-agent-readiness"]),
             (["scripts/site/build-credits.mjs"], ["build-credits", "apply-shell"]),
             (["scripts/site/design-manifest.mjs"], ["design-manifest", "build-kit"]),
             (["scripts/site/build-kit.mjs"], ["build-kit"]),
@@ -164,6 +167,26 @@ class PrPreflightTests(unittest.TestCase):
         hygiene_cmds = [cmd for name, cmd in recorded if name == "hygiene"]
         self.assertEqual(len(hygiene_cmds), 1)
         self.assertIn("--check-workflows", hygiene_cmds[0])
+        self.assertFalse(any(name == "pr-text-leaks" for name, _ in recorded))
+
+    def test_main_runs_pr_text_leaks_and_security_page_check(self):
+        recorded: list[tuple[str, list[str], dict[str, str] | None]] = []
+
+        def fake_run_step(name: str, cmd: list[str], _root: Path, env: dict[str, str] | None = None):
+            recorded.append((name, list(cmd), env))
+            return {"name": name, "cmd": " ".join(cmd), "returncode": 0, "ok": True, "output": ""}
+
+        with mock.patch.object(PR_PREFLIGHT, "detect_changed_files", return_value=["site/data/threat-register.json"]), \
+             mock.patch.object(PR_PREFLIGHT, "_run_step", side_effect=fake_run_step), \
+             mock.patch.object(PR_PREFLIGHT, "check_kb_capture_local", return_value=(True, "ok")):
+            rc = PR_PREFLIGHT.main(["--root", str(ROOT), "--skip-tests", "--pr-title", "chore: test"])
+
+        self.assertEqual(rc, 0)
+        names = {name for name, _, _ in recorded}
+        self.assertIn("pr-text-leaks", names)
+        self.assertIn("security-page-check", names)
+        leak_step = next(r for r in recorded if r[0] == "pr-text-leaks")
+        self.assertEqual(leak_step[2]["PR_TITLE"], "chore: test")
 
     def test_evaluate_review_gate_valid_and_fallbacks(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1173,6 +1196,115 @@ class GhOrgAuditTests(unittest.TestCase):
             raise urllib.error.HTTPError(path, 403, "forbidden", {}, None)
 
         self.assertEqual(GH_ORG_AUDIT.audit_org_actions_permissions("avd-ops", "tok", api_fn=_deny), [])
+
+    def test_audit_repo_governance_online_r8_prefixes_pvr_error_and_startup_streak(self):
+        import urllib.error
+
+        def _make_api(repo_full: str, tag_includes: list[str], pvr_error_code: int | None, runs: list[dict[str, Any]]):
+            def _api(path: str, _token: str):
+                if path == f"/repos/{repo_full}":
+                    return {
+                        "private": False,
+                        "delete_branch_on_merge": True,
+                        "security_and_analysis": {"secret_scanning_push_protection": {"status": "enabled"}},
+                    }
+                if path == f"/repos/{repo_full}/private-vulnerability-reporting":
+                    if pvr_error_code is not None:
+                        raise urllib.error.HTTPError(path, pvr_error_code, "err", {}, None)
+                    return {"enabled": True}
+                if path == f"/repos/{repo_full}/rulesets":
+                    return [
+                        {
+                            "id": 1,
+                            "name": "default",
+                            "target": "branch",
+                            "enforcement": "active",
+                            "rules": [
+                                {"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "gitleaks"}, {"context": "privacy"}]}}
+                            ],
+                        },
+                        {
+                            "id": 2,
+                            "name": "tags",
+                            "target": "tag",
+                            "enforcement": "active",
+                            "rules": [{"type": "creation"}],
+                            "conditions": {"ref_name": {"include": tag_includes, "exclude": []}},
+                        },
+                    ]
+                if path.startswith(f"/repos/{repo_full}/labels"):
+                    return [{"name": "no-kb"}, {"name": "handoff"}]
+                if path.startswith(f"/repos/{repo_full}/pulls"):
+                    return []
+                if path.startswith(f"/repos/{repo_full}/actions/runs"):
+                    return {"workflow_runs": runs}
+                raise urllib.error.HTTPError(path, 404, "not found", {}, None)
+
+            return _api
+
+        # avd-ops covering only v* warns on platform-v*, pe-v*, ds-v*; PVR 500 emits info; 3 startup_failure emits high
+        f_bad = GH_ORG_AUDIT.audit_repo_governance_online(
+            "avd-ops/avd-ops",
+            "main",
+            "tok",
+            api_fn=_make_api(
+                "avd-ops/avd-ops",
+                ["refs/tags/v*"],
+                500,
+                [
+                    {"path": ".github/workflows/guard.yml", "conclusion": "startup_failure"},
+                    {"path": ".github/workflows/guard.yml", "conclusion": "startup_failure"},
+                    {"path": ".github/workflows/guard.yml", "conclusion": "startup_failure"},
+                ],
+            ),
+        )
+        by_check = {f["check"]: f for f in f_bad}
+        self.assertEqual(by_check["tag-ruleset-prefixes"]["severity"], "warn")
+        self.assertIn("platform-v*", by_check["tag-ruleset-prefixes"]["detail"])
+        self.assertEqual(by_check["private-vulnerability-reporting-access"]["severity"], "info")
+        self.assertIn("500", by_check["private-vulnerability-reporting-access"]["detail"])
+        self.assertEqual(by_check["workflow-startup-failure-streak"]["severity"], "high")
+        self.assertIn("3 consecutive", by_check["workflow-startup-failure-streak"]["detail"])
+
+        # avd-ops covering all 3 prefixes + recovery success run clears both findings
+        f_ok = GH_ORG_AUDIT.audit_repo_governance_online(
+            "avd-ops/avd-ops",
+            "main",
+            "tok",
+            api_fn=_make_api(
+                "avd-ops/avd-ops",
+                ["refs/tags/platform-v*", "refs/tags/pe-v*", "refs/tags/ds-v*"],
+                None,
+                [
+                    {"path": ".github/workflows/guard.yml", "conclusion": "success"},
+                    {"path": ".github/workflows/guard.yml", "conclusion": "startup_failure"},
+                    {"path": ".github/workflows/guard.yml", "conclusion": "startup_failure"},
+                    {"path": ".github/workflows/guard.yml", "conclusion": "startup_failure"},
+                ],
+            ),
+        )
+        self.assertEqual(f_ok, [])
+
+        # avd-toolkit wildcard component prefix passes
+        f_tk = GH_ORG_AUDIT.audit_repo_governance_online(
+            "avd-ops/avd-toolkit",
+            "main",
+            "tok",
+            api_fn=_make_api("avd-ops/avd-toolkit", ["refs/tags/*/v*"], None, []),
+        )
+        self.assertEqual(f_tk, [])
+
+        # avd-ops active tag ruleset with empty ref_name.include flags all expected prefixes
+        f_empty = GH_ORG_AUDIT.audit_repo_governance_online(
+            "avd-ops/avd-ops",
+            "main",
+            "tok",
+            api_fn=_make_api("avd-ops/avd-ops", [], None, []),
+        )
+        by_empty = {f["check"]: f for f in f_empty}
+        self.assertEqual(by_empty["tag-ruleset-prefixes"]["severity"], "warn")
+        for expected in ("platform-v*", "pe-v*", "ds-v*"):
+            self.assertIn(expected, by_empty["tag-ruleset-prefixes"]["detail"])
 
 
 class HardenedWorkflowStructureTests(unittest.TestCase):

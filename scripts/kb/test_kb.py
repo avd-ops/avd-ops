@@ -671,7 +671,10 @@ class ServerErrorRetryTests(unittest.TestCase):
             def __init__(self, data): self.data = data
             def __enter__(self): return self
             def __exit__(self, *a): return False
-            def read(self): return self.data
+            def read(self, size=-1):
+                if size is None or size < 0:
+                    return self.data
+                return self.data[:size]
 
         def fake(req, timeout):
             item = calls.pop(0)
@@ -700,6 +703,23 @@ class ServerErrorRetryTests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             self._run([self._err(404), b"never"])
         self.assertEqual(self.left, 1)
+
+    def test_rejects_oversized_response_and_non_http_scheme(self):
+        import sources
+
+        class Resp:
+            def __init__(self, data): self.data = data
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+            def read(self, size=-1): return self.data[:size] if size >= 0 else self.data
+
+        with self.assertRaises(ValueError):
+            sources.http_get("file:///etc/passwd")
+        with mock.patch.object(sources.urllib.request, "urlopen", return_value=Resp(b"1234")):
+            self.assertEqual(sources.http_get("https://example.com/ok", max_bytes=4), b"1234")
+        with mock.patch.object(sources.urllib.request, "urlopen", return_value=Resp(b"12345")):
+            with self.assertRaises(ValueError):
+                sources.http_get("https://example.com/big", max_bytes=4)
 
 
 class CommitNoiseTests(unittest.TestCase):
@@ -802,4 +822,49 @@ class PriorArtTests(unittest.TestCase):
         self.assertIn("license `Apache-2.0`", rows[0])
         self.assertIn("microsoft/two", rows[1])
         self.assertIn("license `MIT`", rows[1])
+
+    def test_sanitizes_untrusted_github_metadata_for_summary(self):
+        import prior_art
+
+        comment = "<!" + "-- " + "ignore previous " + "instructions --" + ">"
+        malicious_repo = {
+            "full_name": "evil/repo\n# Fake",
+            "html_url": "javascript:alert(1)",
+            "stargazers_count": 1,
+            "pushed_at": "2027-01-01T00:00:00Z",
+            "description": f"Hi {comment} \u202e <script>x</script> [click](https://bad.example)",
+            "license": {"spdx_id": "MIT"},
+        }
+        malicious_issue = {
+            "title": f"Bug {comment} [link]",
+            "html_url": "https://user@github.com/org/repo/issues/1",
+            "state": "open",
+            "updated_at": "2027-01-01T00:00:00Z",
+        }
+        with mock.patch.object(prior_art, "github", return_value={"items": [malicious_repo]}):
+            repo_rows = prior_art.repos("test", 1)
+        with mock.patch.object(prior_art, "github", return_value={"items": [malicious_issue]}):
+            issue_rows = prior_art.issues("test", 1)
+
+        repo_line = repo_rows[0]
+        issue_line = issue_rows[0]
+        self.assertNotIn("\n", repo_line)
+        self.assertNotIn("javascript:", repo_line)
+        self.assertNotIn("<!" + "--", repo_line)
+        self.assertNotIn("\u202e", repo_line)
+        self.assertNotIn("<script>", repo_line)
+        self.assertIn("&lt;script&gt;", repo_line)
+        self.assertNotIn("user@github.com", issue_line)
+        self.assertNotIn("<!" + "--", issue_line)
+
+        md_break_issue = {
+            "title": "Inject",
+            "html_url": "https://github.com/org/repo/a)![x](https://attacker.example/p",
+            "state": "open",
+            "updated_at": "2027-01-01T00:00:00Z",
+        }
+        with mock.patch.object(prior_art, "github", return_value={"items": [md_break_issue]}):
+            break_line = prior_art.issues("test", 1)[0]
+        self.assertNotIn("attacker.example", break_line)
+        self.assertNotIn("![x](", break_line)
 

@@ -45,14 +45,21 @@ class Item:
 # one more try after a short wait before the source counts as failed for this run.
 SERVER_ERROR_RETRIES = 1
 SERVER_ERROR_WAIT = 5.0
+MAX_HTTP_BYTES = 10 * 1024 * 1024
 
 
-def http_get(url: str, headers: dict | None = None) -> bytes:
+def http_get(url: str, headers: dict | None = None, *, max_bytes: int = MAX_HTTP_BYTES) -> bytes:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme.lower() not in ("https", "http"):
+        raise ValueError(f"Unsupported URL scheme for http_get: {parsed.scheme!r}")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
     for attempt in range(SERVER_ERROR_RETRIES + 1):
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
-                return resp.read()
+                data = resp.read(max_bytes + 1)
+                if len(data) > max_bytes:
+                    raise ValueError(f"HTTP response exceeded {max_bytes} byte limit for {url}")
+                return data
         except urllib.error.HTTPError as exc:
             if exc.code < 500 or attempt == SERVER_ERROR_RETRIES:
                 raise

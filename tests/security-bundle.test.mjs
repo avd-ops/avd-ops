@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSecurityHtml, verifyLockedJson } from '../scripts/site/build-security.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = (f) => readFileSync(join(root, f), 'utf8');
@@ -60,5 +61,69 @@ test('security review --bundle writes a self-contained offline HTML file with ze
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('verifyLockedJson passes real locks and rejects tampered bytes, bad SHAs, or insecure sources', () => {
+  for (const [dataRel, lockRel] of [
+    ['site/data/security-review.json', 'site/data/security-review.lock.json'],
+    ['site/data/threat-register.json', 'site/data/threat-register.lock.json'],
+  ]) {
+    const raw = readFileSync(join(root, dataRel));
+    const lock = JSON.parse(read(lockRel));
+    assert.equal(verifyLockedJson(raw, lock, lockRel), lock.sha256);
+    assert.throws(() => verifyLockedJson(Buffer.concat([raw, Buffer.from(' ')]), lock, lockRel), /SHA-256 mismatch/);
+    assert.throws(() => verifyLockedJson(raw, { ...lock, commit: 'main' }, lockRel), /40-char SHA/);
+    assert.throws(() => verifyLockedJson(raw, { ...lock, sha256: 'abc' }, lockRel), /64-char hex/);
+    assert.throws(() => verifyLockedJson(raw, { ...lock, source: 'http://github.com/avd-ops/avd-toolkit' }, lockRel), /https:\/\//);
+  }
+});
+
+test('buildSecurityHtml rejects non-https, javascript:, or userinfo URLs in security-review.json and lockfiles', () => {
+  const baseMap = JSON.parse(read('site/data/security-review.json'));
+  const baseLock = JSON.parse(read('site/data/security-review.lock.json'));
+  const threatRegister = JSON.parse(read('site/data/threat-register.json'));
+  const threatLock = JSON.parse(read('site/data/threat-register.lock.json'));
+
+  const badUrls = [
+    'http://example.com/insecure',
+    'javascript:alert(1)',
+    'https://user@example.com/repo',
+  ];
+  for (const bad of badUrls) {
+    assert.throws(
+      () => buildSecurityHtml({ map: baseMap, lock: { ...baseLock, source: bad }, threatRegister, threatLock }),
+      /https:\/\/|userinfo/,
+    );
+    const badMaturity = structuredClone(baseMap);
+    badMaturity.maturity.source.url = bad;
+    assert.throws(
+      () => buildSecurityHtml({ map: badMaturity, lock: baseLock, threatRegister, threatLock }),
+      /https:\/\/|userinfo/,
+    );
+    const badEv = structuredClone(baseMap);
+    badEv.areas[0].claims[0].evidence[0].url = bad;
+    assert.throws(
+      () => buildSecurityHtml({ map: badEv, lock: baseLock, threatRegister, threatLock }),
+      /https:\/\/|userinfo/,
+    );
+    const badFormal = structuredClone(baseMap);
+    const formalThreat = badFormal.threats.find((t) => t.formal !== 'none');
+    if (formalThreat) {
+      formalThreat.formal.url = bad;
+      assert.throws(
+        () => buildSecurityHtml({ map: badFormal, lock: baseLock, threatRegister, threatLock }),
+        /https:\/\/|userinfo/,
+      );
+    }
+    const badGap = structuredClone(baseMap);
+    const gapWithIssue = badGap.gaps.find((g) => g.issue);
+    if (gapWithIssue) {
+      gapWithIssue.issue = bad;
+      assert.throws(
+        () => buildSecurityHtml({ map: badGap, lock: baseLock, threatRegister, threatLock }),
+        /https:\/\/|userinfo/,
+      );
+    }
   }
 });

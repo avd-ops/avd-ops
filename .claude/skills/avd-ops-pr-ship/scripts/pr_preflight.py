@@ -29,6 +29,7 @@ ORDERED_STEPS: tuple[tuple[str, list[str]], ...] = (
     ("build-blog", ["node", "scripts/site/build-blog.mjs"]),
     ("build-releases", ["node", "scripts/site/build-releases.mjs"]),
     ("build-roadmap", ["node", "scripts/site/build-roadmap.mjs"]),
+    ("build-security", ["node", "scripts/site/build-security.mjs"]),
     ("build-agent-readiness", ["node", "scripts/site/build-agent-readiness.mjs"]),
     ("build-llms", ["node", "scripts/site/build-llms.mjs"]),
 )
@@ -70,6 +71,7 @@ def plan_build_steps(
                     "build-blog",
                     "build-releases",
                     "build-roadmap",
+                    "build-security",
                     "build-agent-readiness",
                     "build-llms",
                 }
@@ -78,8 +80,16 @@ def plan_build_steps(
             needed.update({"build-releases", "build-agent-readiness"})
         if f in {"roadmap.json", "scripts/site/build-roadmap.mjs"}:
             needed.update({"build-roadmap", "build-agent-readiness"})
+        if f in {
+            "scripts/site/build-security.mjs",
+            "site/data/security-review.json",
+            "site/data/security-review.lock.json",
+            "site/data/threat-register.json",
+            "site/data/threat-register.lock.json",
+        }:
+            needed.update({"build-security", "build-agent-readiness"})
         if f == "repos.json":
-            needed.update({"build-docs", "build-releases", "build-agent-readiness", "build-llms"})
+            needed.update({"build-docs", "build-releases", "build-security", "build-agent-readiness", "build-llms"})
         if f in {"disclaimer.json", "scripts/site/disclaimer.mjs"}:
             needed.update({"sync-disclaimer", "build-kit", "apply-shell", "build-agent-readiness", "build-llms"})
         if f.startswith("site/assets/") or f == "scripts/site/design-manifest.mjs":
@@ -353,6 +363,16 @@ def main(argv: list[str] | None = None) -> int:
     if (root / "scripts" / "ops" / "check_hygiene.py").is_file():
         results.append(_run_step("hygiene", hygiene_cmd, root, env=hygiene_env))
 
+    if (pr_title or pr_body) and (root / "scripts" / "ops" / "scan_issue_leaks.py").is_file():
+        results.append(
+            _run_step(
+                "pr-text-leaks",
+                [py, "scripts/ops/scan_issue_leaks.py", "--mode", "pr-text"],
+                root,
+                env={"PR_TITLE": pr_title, "PR_BODY": pr_body},
+            )
+        )
+
     if (root / "scripts" / "privacy_check.py").is_file():
         results.append(
             _run_step(
@@ -379,6 +399,14 @@ def main(argv: list[str] | None = None) -> int:
                 _run_step(
                     "agent-readiness-check",
                     ["node", "scripts/site/build-agent-readiness.mjs", "--check"],
+                    root,
+                )
+            )
+        if (root / "scripts" / "site" / "build-security.mjs").is_file():
+            results.append(
+                _run_step(
+                    "security-page-check",
+                    ["node", "scripts/site/build-security.mjs", "--check"],
                     root,
                 )
             )

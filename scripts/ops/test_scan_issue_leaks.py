@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -96,6 +97,32 @@ class TestScanIssueLeaks(unittest.TestCase):
         self.assertIn("edit history", body)
         self.assertNotIn("privatecorp", body)
         self.assertNotIn("person@", body)
+
+    def test_detects_banned_terms_from_repos_file_without_echoing_values(self) -> None:
+        synthetic_terms = ["acmewidgets", "projectzephyr"]
+        sample = "Deployed via AcmeWidgets, not acmewidgets-extra, and ProjectZephyr."
+        res = scanner.scan_text(sample, banned_terms=synthetic_terms)
+        self.assertTrue(res["has_leaks"])
+        self.assertFalse(res["has_secrets"])
+        by_id = {c["id"]: c for c in res["categories"]}
+        self.assertIn("banned_name", by_id)
+        self.assertEqual(by_id["banned_name"]["count"], 2)
+
+        serialized = json.dumps(res)
+        warning = scanner._format_warning_body(res, scrubbed=False)
+        for term in synthetic_terms:
+            self.assertNotIn(term, serialized.lower())
+            self.assertNotIn(term, warning.lower())
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repos_path = Path(tmp) / "repos.json"
+            repos_path.write_text(json.dumps({"banned": synthetic_terms}), encoding="utf-8")
+            loaded = scanner.load_banned_terms(repos_path)
+            self.assertEqual(loaded, tuple(synthetic_terms))
+            res_clean = scanner.scan_text("acmewidgets-extra is unrelated", banned_terms=loaded)
+            self.assertFalse(res_clean["has_leaks"])
+            with self.assertRaises(FileNotFoundError):
+                scanner.load_banned_terms(Path(tmp) / "missing.json")
 
 
 if __name__ == "__main__":

@@ -17,6 +17,8 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
 COMMENT_MARKER = "<!-- avd-ops-leak-guard -->"
@@ -208,7 +210,27 @@ def _is_safe_host_prefix(prefix: str) -> bool:
     )
 
 
-def scan_text(text: str) -> dict[str, Any]:
+def load_banned_terms(repos_file: Path | None = None) -> tuple[str, ...]:
+    """Load non-empty banned terms from repos.json (returns () if auto-detected file is missing)."""
+    explicit = repos_file is not None
+    path = repos_file if repos_file is not None else Path(__file__).resolve().parents[2] / "repos.json"
+    if not path.is_file():
+        if explicit:
+            raise FileNotFoundError(f"repos file not found: {path}")
+        return ()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        if explicit:
+            raise
+        return ()
+    banned = data.get("banned") if isinstance(data, dict) else None
+    if not isinstance(banned, list):
+        return ()
+    return tuple(str(term).strip() for term in banned if isinstance(term, str) and str(term).strip())
+
+
+def scan_text(text: str, *, banned_terms: Sequence[str] | None = None) -> dict[str, Any]:
     """Scan untrusted text and return category-only counts (never raw matched values)."""
     src = text or ""
     found: dict[str, dict[str, Any]] = {}
@@ -274,6 +296,19 @@ def scan_text(text: str) -> dict[str, Any]:
         u for u in RE_POSIX_USER_PATH.findall(src) if u.strip().lower() not in SAFE_USER_DIRS and not u.startswith("<")
     ]
     record("local_user_path", "identifier", "Workstation user directory path", len(win_users) + len(posix_users))
+
+    terms = load_banned_terms() if banned_terms is None else tuple(t.strip() for t in banned_terms if t and t.strip())
+    if terms:
+        banned_re = re.compile(
+            r"(?<![\w-])(?:" + "|".join(re.escape(t) for t in terms) + r")(?![\w-])",
+            re.IGNORECASE,
+        )
+        record(
+            "banned_name",
+            "identifier",
+            "Disallowed employer/project term",
+            sum(1 for _ in banned_re.finditer(src)),
+        )
 
     categories = list(found.values())
     has_secrets = any(c["severity"] == "secret" for c in categories)
@@ -431,6 +466,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Scan public text for unredacted secrets or identifiers.")
     parser.add_argument("--mode", choices=("json", "pr-text", "github-issue"), default="json")
     parser.add_argument("--file", help="Optional UTF-8 file to scan instead of LEAK_SCAN_TEXT env var.")
+    parser.add_argument("--repos-file", help="Optional repos.json path for banned-term scanning.")
     parser.add_argument("--auto-scrub-secrets", action="store_true", default=False)
     args = parser.parse_args(argv)
 
@@ -445,7 +481,8 @@ def main(argv: list[str] | None = None) -> int:
         title = os.environ.get("LEAK_SCAN_TITLE", "")
         body = os.environ.get("LEAK_SCAN_TEXT", "")
 
-    result = scan_text(f"{title}\n{body}" if title else body)
+    banned_terms = load_banned_terms(Path(args.repos_file)) if args.repos_file else None
+    result = scan_text(f"{title}\n{body}" if title else body, banned_terms=banned_terms)
 
     if args.mode == "json":
         safe_payload = {

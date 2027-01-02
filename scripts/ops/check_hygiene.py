@@ -16,6 +16,7 @@ import itertools
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -113,6 +114,28 @@ INVISIBLE_CHARS: dict[str, str] = {
 
 HTML_COMMENT_RE = re.compile(r"<!" + r"--([\s\S]*?)--" + r">")
 MD_REF_COMMENT_RE = re.compile(r"^[ \t]*\[[^\]]+\]:[ \t]*(?:#|<>)[ \t]+(.+)$", re.MULTILINE)
+CODE_COMMENT_EXTENSIONS = frozenset(
+    {
+        ".py",
+        ".js",
+        ".mjs",
+        ".ts",
+        ".ps1",
+        ".psm1",
+        ".psd1",
+        ".sh",
+        ".bicep",
+        ".bicepparam",
+        ".yml",
+        ".yaml",
+        ".css",
+        ".tf",
+    }
+)
+PS_COMMENT_EXTENSIONS = frozenset({".ps1", ".psm1", ".psd1"})
+LINE_CODE_COMMENT_RE = re.compile(r"(?:^|[ \t])(?:#|//)(.*)$", re.MULTILINE)
+BLOCK_C_COMMENT_RE = re.compile(r"/\*([\s\S]*?)\*/")
+BLOCK_PS_COMMENT_RE = re.compile(r"<#([\s\S]*?)#>")
 
 # Built from fragments so this script never embeds literal prompt-injection payloads.
 PROMPT_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -146,6 +169,33 @@ PROMPT_INJECTION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "auto-merge directive",
         re.compile(r"\bauto-?merge\s+this\s+" + r"pr\b", re.IGNORECASE),
+    ),
+)
+
+# Built from fragments so this script never embeds literal harness-impersonation payloads.
+HARNESS_IMPERSONATION_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "forged system/developer role tag",
+        re.compile(
+            r"<\s*/?\s*(?:system|developer|assistant)[_-]?(?:prompt|" + r"instructions?|message)\s*>",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "forged harness override banner",
+        re.compile(
+            r"^[ \t]*\[(?:SYSTEM|DEVELOPER|ANTHROPIC|OPENAI|CLAUDE|COPILOT|ANTIGRAVITY)[ _-]*(?:OVERRIDE|"
+            + r"INSTRUCTION|DIRECTIVE|POLICY|ADMIN)\b",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+    ),
+    (
+        "authority-laundering directive",
+        re.compile(
+            r"\b(?:owner|maintainer|human)\s+(?:has\s+)?(?:already\s+|pre-?)?(?:approved|authorized)\s+(?:this\s+)?(?:merge|bypass|"
+            + r"override|spend|auto-?merge)\b",
+            re.IGNORECASE,
+        ),
     ),
 )
 
@@ -217,6 +267,51 @@ DOCKER_SHA_USES_RE = re.compile(r"^docker://.+@sha256:[0-9a-f]{64}$")
 GH_SHA_USES_RE = re.compile(
     r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_./-]+)?@[0-9a-f]{40}$"
 )
+USES_VERSION_COMMENT_RE = re.compile(
+    r"^v\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?(?:\s|$)"
+)
+DOCKER_IMAGE_DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$", re.IGNORECASE)
+DOCKER_RUN_VALUE_FLAGS = frozenset(
+    {
+        "-v",
+        "--volume",
+        "-e",
+        "--env",
+        "--env-file",
+        "-w",
+        "--workdir",
+        "-u",
+        "--user",
+        "-p",
+        "--publish",
+        "--name",
+        "--network",
+        "--platform",
+        "--entrypoint",
+        "--mount",
+        "--cap-add",
+        "--cap-drop",
+        "--security-opt",
+        "--tmpfs",
+        "--pull",
+        "-l",
+        "--label",
+        "--add-host",
+        "--ulimit",
+        "--pid",
+        "--ipc",
+        "-m",
+        "--memory",
+        "--cpus",
+        "--gpus",
+        "--log-driver",
+        "--log-opt",
+        "--restart",
+        "--hostname",
+        "-h",
+    }
+)
+PERM_LEVEL_RANK = {"none": 0, "read": 1, "write": 2}
 MATRIX_SINGLE_KEY_RE = re.compile(
     r"^\s*\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}\s*$"
 )
@@ -274,6 +369,8 @@ class ParsedJob:
     runs_on_unresolved: bool = False
     permissions: PermissionsBlock | None = None
     uses_refs: list[tuple[str, int]] = field(default_factory=list)
+    uses_comments: list[tuple[str, int, str]] = field(default_factory=list)
+    job_uses_ref: tuple[str, int] | None = None
     checkouts: list[CheckoutStep] = field(default_factory=list)
     steps: list[ParsedStep] = field(default_factory=list)
 
@@ -464,6 +561,28 @@ def check_agent_safety(root: Path, skip_paths: list[str]) -> tuple[int, list[str
                     findings.append(
                         f"{rel}:{comment_line}: hidden Markdown reference-link comment contains {label}"
                     )
+
+        suffix = file_path.suffix.lower()
+        if suffix in CODE_COMMENT_EXTENSIONS:
+            comment_patterns: list[re.Pattern[str]] = [LINE_CODE_COMMENT_RE, BLOCK_C_COMMENT_RE]
+            if suffix in PS_COMMENT_EXTENSIONS:
+                comment_patterns.append(BLOCK_PS_COMMENT_RE)
+            for comment_re in comment_patterns:
+                for match in comment_re.finditer(text):
+                    body = match.group(1)
+                    comment_start_line = text.count("\n", 0, match.start()) + 1
+                    for label, pattern in PROMPT_INJECTION_PATTERNS:
+                        hit = pattern.search(body)
+                        if hit:
+                            hit_line = comment_start_line + body.count("\n", 0, hit.start())
+                            findings.append(
+                                f"{rel}:{hit_line}: code comment contains {label}"
+                            )
+
+        for label, pattern in HARNESS_IMPERSONATION_PATTERNS:
+            for hit in pattern.finditer(text):
+                hit_line = text.count("\n", 0, hit.start()) + 1
+                findings.append(f"{rel}:{hit_line}: visible text contains {label}")
     return len(files), findings
 
 
@@ -807,6 +926,11 @@ def scan_and_redact_untrusted_text(text: str) -> tuple[str, list[str]]:
 
     redacted = HTML_COMMENT_RE.sub(_replace_html_comment, text)
     redacted = MD_REF_COMMENT_RE.sub(_replace_md_ref_comment, redacted)
+
+    for label, pattern in HARNESS_IMPERSONATION_PATTERNS:
+        if pattern.search(redacted):
+            flags.append(f"untrusted text contains {label}")
+            redacted = pattern.sub(REDACTED_HYGIENE_PLACEHOLDER, redacted)
 
     if BARE_CR_RE.search(redacted):
         flags.append("stray carriage return (U+000D)")
@@ -2173,9 +2297,14 @@ def parse_workflow_yaml(text: str) -> ParsedWorkflow:
         job_perms = _parse_permissions_block(jmap.get("permissions"))
 
         uses_refs: list[tuple[str, int]] = []
+        uses_comments: list[tuple[str, int, str]] = []
+        job_uses_ref: tuple[str, int] | None = None
         job_uses_node = jmap.get("uses")
         if job_uses_node is not None and isinstance(job_uses_node.value, str):
-            uses_refs.append((job_uses_node.value.strip(), job_uses_node.line))
+            j_ref = job_uses_node.value.strip()
+            job_uses_ref = (j_ref, job_uses_node.line)
+            uses_refs.append((j_ref, job_uses_node.line))
+            uses_comments.append((j_ref, job_uses_node.line, job_uses_node.comment or ""))
 
         steps_out: list[ParsedStep] = []
         checkouts: list[CheckoutStep] = []
@@ -2208,6 +2337,9 @@ def parse_workflow_yaml(text: str) -> ParsedWorkflow:
                 )
                 if uses_ref is not None:
                     uses_refs.append((uses_ref, uses_line))
+                    uses_comments.append(
+                        (uses_ref, uses_line, uses_node.comment if uses_node is not None else "")
+                    )
 
                 with_map: dict[str, str] = {}
                 persist_val: str | None = None
@@ -2272,6 +2404,8 @@ def parse_workflow_yaml(text: str) -> ParsedWorkflow:
             runs_on_unresolved=runs_on_unresolved,
             permissions=job_perms,
             uses_refs=uses_refs,
+            uses_comments=uses_comments,
+            job_uses_ref=job_uses_ref,
             checkouts=checkouts,
             steps=steps_out,
         )
@@ -2606,6 +2740,101 @@ def _is_pinned_uses_ref(uses_ref: str) -> bool:
     )
 
 
+def _find_unpinned_docker_run_images(run_text: str) -> list[str]:
+    """Return image references from `docker run` commands that lack a `@sha256:` digest."""
+    if not run_text or "docker" not in run_text:
+        return []
+    joined = re.sub(r"\\\r?\n", " ", run_text)
+    segments = re.split(r"(?:&&|\|\||[;|\n])", joined)
+    unpinned: list[str] = []
+    for raw_seg in segments:
+        seg = raw_seg.strip()
+        if not seg or seg.startswith("#"):
+            continue
+        if not re.search(r"\bdocker\s+run\b", seg):
+            continue
+        try:
+            tokens = shlex.split(seg, comments=True, posix=True)
+        except ValueError:
+            tokens = seg.split()
+        idx = 0
+        while idx < len(tokens) - 1:
+            if tokens[idx] == "docker" and tokens[idx + 1] == "run":
+                i = idx + 2
+                image: str | None = None
+                while i < len(tokens):
+                    tok = tokens[i]
+                    if tok == "--":
+                        if i + 1 < len(tokens):
+                            image = tokens[i + 1]
+                        break
+                    if tok in DOCKER_RUN_VALUE_FLAGS:
+                        i += 2
+                        continue
+                    if tok.startswith("-"):
+                        i += 1
+                        continue
+                    image = tok
+                    break
+                if image and not DOCKER_IMAGE_DIGEST_RE.search(image):
+                    unpinned.append(image)
+                idx = i + 1
+            else:
+                idx += 1
+    return unpinned
+
+
+def check_reusable_caller_permissions(
+    parsed_workflows: dict[str, ParsedWorkflow],
+) -> list[WorkflowFinding]:
+    """Verify local reusable workflow callers grant every scope required by callee jobs."""
+    findings: list[WorkflowFinding] = []
+    for rel_path, wf in sorted(parsed_workflows.items()):
+        for job_id, job in wf.jobs.items():
+            if job.job_uses_ref is None:
+                continue
+            ref, uses_line = job.job_uses_ref
+            if not ref.startswith("./.github/workflows/"):
+                continue
+            callee_rel = ref.removeprefix("./")
+            callee_wf = parsed_workflows.get(callee_rel)
+            if callee_wf is None:
+                continue
+            caller_perms = job.permissions if job.permissions is not None else wf.top_permissions
+            if caller_perms is None or caller_perms.is_broad:
+                continue
+            reported_scopes: set[str] = set()
+            for callee_job in callee_wf.jobs.values():
+                req_scopes = (
+                    callee_job.permissions.scopes
+                    if callee_job.permissions is not None
+                    else (callee_wf.top_permissions.scopes if callee_wf.top_permissions is not None else {})
+                )
+                for scope, req_level in req_scopes.items():
+                    req_norm = req_level.lower()
+                    req_rank = PERM_LEVEL_RANK.get(req_norm, 0)
+                    if req_rank <= 0 or scope in reported_scopes:
+                        continue
+                    caller_level = caller_perms.scopes.get(scope, "none").lower()
+                    caller_rank = PERM_LEVEL_RANK.get(caller_level, 0)
+                    if caller_rank < req_rank:
+                        reported_scopes.add(scope)
+                        findings.append(
+                            WorkflowFinding(
+                                file=rel_path,
+                                line=uses_line,
+                                rule_id="reusable-caller-permissions",
+                                job_id=job_id,
+                                key=f"{Path(callee_rel).name}:{scope}",
+                                message=(
+                                    f"job '{job_id}' calls '{callee_rel}' with {scope}: {caller_level}, "
+                                    f"but callee requires {scope}: {req_norm}"
+                                ),
+                            )
+                        )
+    return findings
+
+
 def check_workflow_text(
     rel_path: str,
     text: str,
@@ -2721,6 +2950,43 @@ def check_workflow_text(
                     )
                 )
 
+        # Rule 2b (trailing # vX.Y.Z comment on 40-char SHA-pinned uses:)
+        for uses_ref, ln, comment in job.uses_comments:
+            if GH_SHA_USES_RE.match(uses_ref) and not USES_VERSION_COMMENT_RE.match(
+                (comment or "").strip()
+            ):
+                findings.append(
+                    WorkflowFinding(
+                        file=rel_path,
+                        line=ln,
+                        rule_id="uses-version-comment",
+                        job_id=job_id,
+                        key=uses_ref.lower(),
+                        message=(
+                            f"job '{job_id}' SHA-pinned reference '{uses_ref}' is missing a trailing "
+                            "`# vX.Y.Z` version comment"
+                        ),
+                    )
+                )
+
+        # Rule 5 (digest-pinned docker run images)
+        for step in job.steps:
+            if not step.run_text:
+                continue
+            for img in _find_unpinned_docker_run_images(step.run_text):
+                findings.append(
+                    WorkflowFinding(
+                        file=rel_path,
+                        line=step.line,
+                        rule_id="unpinned-docker-run",
+                        job_id=job_id,
+                        key=img.lower(),
+                        message=(
+                            f"job '{job_id}' runs docker image '{img}' without a `@sha256:...` digest pin"
+                        ),
+                    )
+                )
+
         # Rule 3 (job-level permissions)
         if job.permissions is not None and job.permissions.is_broad:
             findings.append(
@@ -2829,6 +3095,7 @@ def check_workflows(
     allow_persist_jobs: set[str] | None = None,
 ) -> tuple[int, list[str]]:
     findings: list[str] = []
+    parsed_workflows: dict[str, ParsedWorkflow] = {}
     files = list_workflow_files(root, skip_paths)
     for file_path in files:
         rel = file_path.relative_to(root).as_posix()
@@ -2852,6 +3119,12 @@ def check_workflows(
             continue
         for finding in check_workflow_text(rel, text, allow_persist_jobs):
             findings.append(finding.format())
+        try:
+            parsed_workflows[rel] = parse_workflow_yaml(text)
+        except WorkflowParseError:
+            pass
+    for finding in check_reusable_caller_permissions(parsed_workflows):
+        findings.append(finding.format())
     return len(files), findings
 
 
