@@ -273,12 +273,12 @@ USES_VERSION_COMMENT_RE = re.compile(
 SAME_ORG_REUSABLE_WORKFLOW_USES_RE = re.compile(
     r"^avd-ops/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml@[0-9a-f]{40}$"
 )
-REUSABLE_BRANCH_COMMENT_RE = re.compile(r"^main(?:\s|$)")
+REUSABLE_BRANCH_COMMENT_RE = re.compile(r"^main$")
 DOCKER_IMAGE_DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$", re.IGNORECASE)
 SHELL_VAR_IMAGE_RE = re.compile(
     r"^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$"
 )
-_DOCKER_BUILD_RUN_RE = re.compile(r"\bdocker\s+(?:buildx\s+)?build\b")
+_SHELL_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 DOCKER_RUN_VALUE_FLAGS = frozenset(
     {
         "-v",
@@ -2748,11 +2748,40 @@ def _is_pinned_uses_ref(uses_ref: str) -> bool:
     )
 
 
+def _run_builds_local_docker_image(run_text: str) -> bool:
+    """Return True if run_text executes a `docker build` or `docker buildx build` command."""
+    if not run_text or "docker" not in run_text:
+        return False
+    joined = re.sub(r"\\\r?\n", " ", run_text)
+    for raw_seg in re.split(r"(?:&&|\|\||[;|\n])", joined):
+        seg = raw_seg.strip()
+        if not seg or seg.startswith("#"):
+            continue
+        try:
+            tokens = shlex.split(seg, comments=True, posix=True)
+        except ValueError:
+            # Fail closed: unparseable shell text never grants the local-build exemption.
+            continue
+        idx = 0
+        while idx < len(tokens) and _SHELL_ENV_ASSIGN_RE.match(tokens[idx]):
+            idx += 1
+        if idx < len(tokens) and tokens[idx] == "docker":
+            if idx + 1 < len(tokens) and tokens[idx + 1] == "build":
+                return True
+            if (
+                idx + 2 < len(tokens)
+                and tokens[idx + 1] == "buildx"
+                and tokens[idx + 2] == "build"
+            ):
+                return True
+    return False
+
+
 def _job_builds_local_docker_image(job: ParsedJob) -> bool:
     for step in job.steps:
         if step.uses_ref and step.uses_ref.startswith("docker/build-push-action@"):
             return True
-        if step.run_text and _DOCKER_BUILD_RUN_RE.search(step.run_text):
+        if step.run_text and _run_builds_local_docker_image(step.run_text):
             return True
     return False
 

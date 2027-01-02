@@ -874,11 +874,16 @@ class TestWorkflowHygiene(unittest.TestCase):
             check_hygiene.check_workflow_text(".github/workflows/reusable-ok.yml", wf_reusable_ok),
             [],
         )
-        wf_reusable_no_comment = wf_reusable_ok.replace(" # main", "")
-        findings = check_hygiene.check_workflow_text(
-            ".github/workflows/reusable-bad.yml", wf_reusable_no_comment
-        )
-        self.assertEqual([f.rule_id for f in findings], ["uses-version-comment"])
+        for bad_reusable_comment in ("", " # main extra"):
+            wf_reusable_bad = wf_reusable_ok.replace(" # main", bad_reusable_comment)
+            findings = check_hygiene.check_workflow_text(
+                ".github/workflows/reusable-bad.yml", wf_reusable_bad
+            )
+            self.assertEqual(
+                [f.rule_id for f in findings],
+                ["uses-version-comment"],
+                bad_reusable_comment,
+            )
 
         # External org reusable workflow with `# main` still fails.
         wf_ext_reusable = wf_reusable_ok.replace("avd-ops/avd-ops/", "other-org/repo/")
@@ -916,6 +921,7 @@ class TestWorkflowHygiene(unittest.TestCase):
         sha = "e" * 40
         for build_step in (
             "      - name: build\n        run: docker build -t \"$IMAGE_REF\" .\n",
+            "      - name: build\n        run: DOCKER_BUILDKIT=1 docker buildx build -t \"$IMAGE_REF\" .\n",
             f"      - name: build\n        uses: docker/build-push-action@{sha} # v6.0.0\n",
         ):
             wf_build_ok = (
@@ -950,21 +956,35 @@ class TestWorkflowHygiene(unittest.TestCase):
             )
             self.assertEqual([f.rule_id for f in findings], ["unpinned-docker-run"])
 
-        # Shell-variable image ref in a job without a build step still fails.
-        wf_nobuild = (
-            "on: workflow_dispatch\n"
-            "permissions: {}\n"
-            "jobs:\n"
-            "  run:\n"
-            "    runs-on: ubuntu-latest\n"
-            "    permissions:\n"
-            "      contents: read\n"
-            "    steps:\n"
-            "      - name: run\n"
-            "        run: docker run --rm \"$IMAGE_REF\" --version\n"
-        )
-        findings = check_hygiene.check_workflow_text(".github/workflows/nobuild.yml", wf_nobuild)
-        self.assertEqual([f.rule_id for f in findings], ["unpinned-docker-run"])
+        # Shell-variable image ref in a job without a build step (or with only
+        # comments/echo mentioning `docker build`) still fails.
+        for non_build_step in (
+            "",
+            "      - name: comment\n        run: '# docker build -t \"$IMAGE_REF\" .'\n",
+            "      - name: echo\n        run: echo docker build -t \"$IMAGE_REF\" .\n",
+            "      - name: echo-quoted\n        run: echo \"docker build -t foo .\"\n",
+        ):
+            wf_nobuild = (
+                "on: workflow_dispatch\n"
+                "permissions: {}\n"
+                "jobs:\n"
+                "  run:\n"
+                "    runs-on: ubuntu-latest\n"
+                "    permissions:\n"
+                "      contents: read\n"
+                "    steps:\n"
+                f"{non_build_step}"
+                "      - name: run\n"
+                "        run: docker run --rm \"$IMAGE_REF\" --version\n"
+            )
+            findings = check_hygiene.check_workflow_text(
+                ".github/workflows/nobuild.yml", wf_nobuild
+            )
+            self.assertEqual(
+                [f.rule_id for f in findings],
+                ["unpinned-docker-run"],
+                non_build_step,
+            )
 
     def test_rule6_reusable_caller_permissions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

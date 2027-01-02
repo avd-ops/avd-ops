@@ -48,7 +48,6 @@ LOCAL_USER_PATH = re.compile(r"(?:C:\\Users\\|/Users/|/home/)([A-Za-z0-9._-]+)")
 THREAT_MODEL_PROSE_DATE = re.compile(r"\*\*Last reviewed \(prose\):\*\*\s*`?(\d{4}-\d{2}-\d{2})`?")
 # Documented placeholder addresses are allowed.
 ALLOWED_EMAIL_DOMAINS = ("example.com", "contoso.com", "users.noreply.github.com")
-ALLOWED_EMAIL_EXACT = frozenset({"hello@avd-ops.dev"})
 # Documented public Microsoft 1st-party app/SP IDs and synthetic placeholders.
 ALLOWED_GUIDS = frozenset(
     {
@@ -301,7 +300,7 @@ def check_leaks(path: Path, banned_terms: list[str] | None = None) -> None:
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         for m in EMAIL.finditer(line):
             addr = m.group(0).lower()
-            if addr not in ALLOWED_EMAIL_EXACT and not addr.endswith(ALLOWED_EMAIL_DOMAINS):
+            if not addr.endswith(ALLOWED_EMAIL_DOMAINS):
                 error(path, "email address; use a placeholder such as user@contoso.com", n)
         for m in IPV4.finditer(line):
             raw_ip = m.group(0)

@@ -907,7 +907,8 @@ class ValidateGuardsTests(unittest.TestCase):
                         "Allowed 1st-party: 9cdead84-a844-4324-93f2-b2e6bb768d07",
                         "Allowed placeholder: 00000000-0000-0000-0000-000000000000",
                         "Allowed infra IP: 168.63.129.16 and 169.254.169.254",
-                        "Allowed email: hello@avd-ops.dev",
+                        "Allowed email: user@example.com",
+                        "Leaked email: contact@not-allowed.invalid",
                         "Leaked guid: 12345678-1234-4324-8324-123456789abc",
                         "Leaked path: C:\\Users\\realperson\\repo",
                         "Leaked term: forbidden-word-xyz",
@@ -918,7 +919,8 @@ class ValidateGuardsTests(unittest.TestCase):
             with mock.patch.object(self.validate, "ROOT", root):
                 self.validate.check_leaks(md, banned_terms=["forbidden-word-xyz"])
             joined = "\n".join(self.validate.errors)
-            self.assertEqual(len(self.validate.errors), 3, joined)
+            self.assertEqual(len(self.validate.errors), 4, joined)
+            self.assertIn("email address", joined)
             self.assertIn("GUID/UUID literal", joined)
             self.assertIn("local user directory path", joined)
             self.assertIn("disallowed private repo/banned term", joined)
