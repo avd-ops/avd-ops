@@ -1743,6 +1743,10 @@
   },
   {
    "source": "decisions/0031-digital-twin-architecture.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0031-digital-twin-architecture.md",
    "target": "concepts/sandbox-batches.md"
   },
   {

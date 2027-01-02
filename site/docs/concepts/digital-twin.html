@@ -45,7 +45,7 @@
 <p>[!WARNING]
 <strong>Deprecated reference (Decision 0053 §4).</strong> <a href="../decisions/0031-digital-twin-architecture.html">Decision 0031</a> remains <strong>deprecated</strong> under accepted <a href="../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a>. Active twin loops are not scheduled; offline CLI schema checks remain available for reference only.</p>
 </blockquote>
-<p>The Digital Twin spans the <code>avd-ops</code> toolkit without changing <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md">never leave the meter running</a>, or <code>avd-toolkit/workbench/</code> boundaries. See deprecated <a href="../decisions/0031-digital-twin-architecture.html">decision 0031</a> and the full <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/digital-twin-spec.md">Digital Twin specification</a>.</p>
+<p>The Digital Twin spans the <code>avd-ops</code> toolkit without changing <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/family-roles.md">family roles</a>, <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/never-leave-the-meter-running.md">never leave the meter running</a>, or <code>avd-toolkit/workbench/</code> boundaries. See deprecated <a href="../decisions/0031-digital-twin-architecture.html">decision 0031</a>, the full <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/digital-twin-spec.md">Digital Twin specification</a>, and companion formal math note <a href="https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md"><code>M04</code></a>.</p>
 </details>
 </section>
 <section class="screen" id="three-tier-architecture">
@@ -99,7 +99,7 @@ Repository / Subdir"><a href="../decisions/0063-open-source-near-zero-avd-migrat
 
 Repository / Subdir"><a href="../repos/avd-toolkit.html">avd-toolkit (<code>workbench/remediate/</code>)</a></td>
 <td data-label="Contract / Input"><code>C24</code> remediation plan</td>
-<td data-label="Role in the Twin">Counterfactual triage against calibration envelopes (<code>logon p95 &lt;= 30s</code>, <code>RTT p95 &lt;= 100ms</code>)</td>
+<td data-label="Role in the Twin">Counterfactual triage against calibration envelopes (operator-parameterized logon <code>p95</code>, <code>RTT p95 &lt;= 100 ms</code> ideal / <code>&lt;= 150 ms</code> pass limit)</td>
 </tr>
 <tr>
 <td data-label="
@@ -131,9 +131,9 @@ Repository / Subdir"><a href="../repos/avd-toolkit.html">avd-toolkit (<code>work
 
 <details class="more"><summary>More</summary>
 <ul>
-<li><strong>Freshness TTLs:</strong> <code>C11</code> expires at 7 days (forensic <code>C12</code> at 90 days); stale inputs mark simulations <code>low-confidence</code> and require live target re-reads before any write.</li>
+<li><strong>Freshness TTLs:</strong> <code>C11</code> expires at 7 days, <code>C27</code> at 30 days, <code>C25</code> at 180 days, and forensic <code>C12</code> at 90 days; stale inputs mark simulations <code>low-confidence</code> (advisory) and require live target re-reads before any write.</li>
 <li><strong>Explicit proof boundary:</strong> Every check is tagged <code>provable-in-state-twin</code> (capacity, host-drain headroom, logon-storm IOPS envelope) or <code>requires-ephemeral-twin</code> (OS, WDOT, Defender, or FSLogix driver behavior).</li>
-<li><strong>Fail-closed redaction:</strong> Public twin math rejects GUIDs, IPv4 addresses, emails, and secrets; unredacted topology and Admin Twin data stay strictly inside the adopter&#39;s private <code>vault/</code>.</li>
+<li><strong>Fail-closed redaction:</strong> <code>redaction.py</code> enforces 4 regex classes (<code>GUID</code>, <code>IPv4</code>, <code>EMAIL</code>, 5-prefix <code>SECRET_RE</code>) plus strict <code>est-</code>/<code>sub-</code>/<code>hp-</code>/<code>grp-</code> pseudonyms (omitting SAS <code>sig=</code>, JWTs, ARM/UNC paths, IPv6, and bare hostnames, complementing broader leak scanners); unredacted topology and Admin Twin (<code>C18</code>) data stay strictly inside the adopter&#39;s private <code>vault/</code>.</li>
 <li><strong>Git-reviewed Admin Twin anchoring:</strong> Operator preferences anchor strictly to Git-reviewed <code>C18</code> decisions and checksummed <code>C10</code> logs, preventing gradual &quot;boiling-the-frog&quot; drift.</li>
 <li><strong>Advisory only:</strong> Twin outputs are before/after impact diffs, never auto-approval.</li>
 </ul>
