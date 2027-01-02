@@ -69,7 +69,7 @@ Even sharper: for 1D continuous-GiB Provisioned v1, whenever $\min(a, b) \ge u_S
 
 $$u_S^* = \left\lceil \frac{100}{37.5} \right\rceil = 3 \text{ users}$$
 
-That explains Sweep 4B (`N = 200`, `Standard_D8ads_v5` **`ahbHourly`** at `$0.466/hr` $\times$ `220` hr/mo = `$102.52`/host-mo; runtime default `windowsPaygHourly` is `$0.834/hr` = `$183.48`/host-mo, `1.79x` higher): for `u_sub` in `{5, 10, 15, 25}`, `100%` of the `+$205.04/mo` AHUB penalty (`+$366.96/mo` PAYG) is the 2-host compute floor (`Storage Δ = $0.00`); for `{40, 64}`, `100%` of the `+$102.52/mo` AHUB penalty (`+$183.48/mo` PAYG) is a single ceiling-rounded host (`Storage Δ = $0.00`). Only at `u_sub = 2` does v1 storage trigger—an exact rational $25 \times \$0.181 = \$4.525$/mo (`$4.52` under IEEE-754 binary64 rounding). Provisioned v2 3-dimension billing (SSD/HDD IOPS and throughput floors), discrete quota rounding, and standing/isolation meters (Private Endpoint, DNS, NAT/Firewall, Log Analytics, Sentinel, `P10_LRS` OS disks, 730h compute) are scoped separately in [`paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md).
+That explains Sweep 4B (`N = 200`, `Standard_D8ads_v5` **`ahbHourly`** at `$0.466/hr` $\times$ `220` hr/mo = `$102.52`/host-mo; runtime default `windowsPaygHourly` is `$0.834/hr` = `$183.48`/host-mo, `1.79x` higher, per the pinned snapshot [`data/pricing/retail-catalog.snapshot.json`](https://github.com/avd-ops/avd-ops/blob/main/data/pricing/retail-catalog.snapshot.json) and [`docs/thesis/T6-calibration-sweep.md`](https://github.com/avd-ops/avd-ops/blob/main/docs/thesis/T6-calibration-sweep.md)): for `u_sub` in `{5, 10, 15, 25}`, `100%` of the `+$205.04/mo` AHUB penalty (`+$366.96/mo` PAYG) is the 2-host compute floor (`Storage Δ = $0.00`); for `{40, 64}`, `100%` of the `+$102.52/mo` AHUB penalty (`+$183.48/mo` PAYG) is a single ceiling-rounded host (`Storage Δ = $0.00`). Only at `u_sub = 2` does v1 storage trigger—an exact rational $25 \times \$0.181 = \$4.525$/mo (`$4.52` under IEEE-754 binary64 rounding). Provisioned v2 3-dimension billing (SSD/HDD IOPS and throughput floors), discrete quota rounding, and standing/isolation meters (Private Endpoint, DNS, NAT/Firewall, Log Analytics, Sentinel, `P10_LRS` OS disks, 730h compute) are scoped separately in [`paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md).
 
 ## Fail-closed governance contracts
 
@@ -93,9 +93,9 @@ Adding two hard rules between the frozen `T6` calibration simulator and `scripts
 
 Live `run_h64_sweep` (`ahbHourly`) reproduces Sweep 4B (`7` cells) identically and matches Sweep 4A (`42` cells, `30.8%–42.6%` savings at $f = 0.50$ and `66.9%–83.7%` at $f \le 0.10$ strictly against the all-personal fallback) on splits, all-personal totals, and savings percentages—with three exact `.xx5` cells differing by `$0.01/mo` in `splitMo` from binary64 rounding (`(100, 0.02)`, `(500, 0.02)`, `(1000, 0.15)`). Full implementation-vs-spec deltas—including single-variable vs. joint tuple replacement, `max_arity = 4` vs. ADR `0061`/`0062`'s `<= 3`, `aggregateRules` ceilings, `<10` cohort retention, waiver expiry/freshness gaps, and Provisioned v1 vs. v2 storage billing—are itemized in [`paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md).
 
-## Reproduce it offline
+## Reproduce the checks
 
-`verify.py` uses pure Python 3.10+ standard library modules with zero network calls; `build_math.py` uses `pyyaml` and `jsonschema` from `scripts/kb/requirements.txt`. Paste into Azure Cloud Shell (PowerShell) to clone and run both offline:
+`verify.py` runs fully offline using pure Python 3.10+ stdlib; cloning the repo and installing `pyyaml`/`jsonschema` for `build_math.py --check` require network access:
 
 ```powershell
 if (-not (Test-Path ~/avd-ops)) { git clone https://github.com/avd-ops/avd-ops.git ~/avd-ops }

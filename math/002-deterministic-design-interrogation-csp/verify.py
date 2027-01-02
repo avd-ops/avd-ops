@@ -793,22 +793,53 @@ def utf16_sort_key(s: str) -> bytes:
     return s.encode("utf-16-be")
 
 
+def _jcs_number(obj: float) -> str:
+    """RFC 8785 / ES6 Number.toString() subset with avd-ops safe-integer bound (|n| <= 2^53 - 1)."""
+    if isinstance(obj, bool):
+        raise TypeError("bool is not a JSON number")
+    if isinstance(obj, int):
+        if abs(obj) > (1 << 53) - 1:
+            raise ValueError("Integer outside IEEE-754 safe range")
+        return "0" if obj == 0 else str(obj)
+    if not math.isfinite(obj):
+        raise ValueError("Non-finite float rejected")
+    if obj == 0.0:
+        return "0"
+    if obj.is_integer():
+        if abs(obj) > (1 << 53) - 1:
+            raise ValueError("Integral float outside IEEE-754 safe range")
+        return str(int(obj))
+    s = repr(obj)
+    if "e" in s or "E" in s:
+        mantissa, exp_str = s.lower().split("e")
+        exp = int(exp_str)
+        if "." in mantissa:
+            mantissa = mantissa.rstrip("0").rstrip(".")
+        if -6 <= exp < 21:
+            sign = "-" if mantissa.startswith("-") else ""
+            unsigned = mantissa.lstrip("-")
+            digits = unsigned.replace(".", "")
+            dot_idx = unsigned.find(".")
+            if dot_idx < 0:
+                dot_idx = len(unsigned)
+            new_dot = dot_idx + exp
+            if new_dot <= 0:
+                return f"{sign}0.{'0' * (-new_dot)}{digits}"
+            if new_dot >= len(digits):
+                return f"{sign}{digits}{'0' * (new_dot - len(digits))}"
+            return f"{sign}{digits[:new_dot]}.{digits[new_dot:]}"
+        return f"{mantissa}e{'+' if exp >= 0 else ''}{exp}"
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
+    return s
+
+
 def jcs_dumps(obj: Any) -> str:
     """RFC 8785 JCS subset + avd-ops safe-integer guard (|n| <= 2^53 - 1, no lone surrogates)."""
     if obj is None or isinstance(obj, bool):
         return json.dumps(obj)
-    if isinstance(obj, int):
-        if abs(obj) > (1 << 53) - 1:
-            raise ValueError("Integer outside IEEE-754 safe range")
-        return str(obj)
-    if isinstance(obj, float):
-        if not math.isfinite(obj):
-            raise ValueError("Non-finite float rejected")
-        if obj == 0.0:
-            return "0"
-        if obj.is_integer() and abs(obj) > (1 << 53) - 1:
-            raise ValueError("Integral float outside IEEE-754 safe range")
-        return json.dumps(obj)
+    if isinstance(obj, (int, float)):
+        return _jcs_number(obj)
     if isinstance(obj, str):
         for ch in obj:
             if 0xD800 <= ord(ch) <= 0xDFFF:
@@ -873,6 +904,10 @@ def verify_governance_contracts() -> str:
     assert jcs_dumps({k_bmp_pua: 1, k_non_bmp: 2}) == f'{{"{k_non_bmp}":2,"{k_bmp_pua}":1}}'
     assert jcs_dumps("\u00e9") != jcs_dumps("e\u0301")  # NFC != NFD (no Unicode normalization)
     assert jcs_dumps(-0.0) == "0"
+    assert jcs_dumps(1.0) == "1"
+    assert jcs_dumps(1e-6) == "0.000001"
+    assert jcs_dumps(1e-7) == "1e-7"
+    assert jcs_dumps(1.25e-5) == "0.0000125"
     for bad_val in (1 << 53, float("nan"), float("inf"), float("-inf"), "\ud800"):
         try:
             jcs_dumps(bad_val)
