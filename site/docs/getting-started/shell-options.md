@@ -90,6 +90,8 @@ terminal.
 - **Scheduled and unattended work runs in GitHub Actions or an Azure Automation runbook,** never in
   an interactive shell. Public repos get standard Actions minutes free; private repos on GitHub
   Free share 2,000 minutes a month
-  ([decision 0026](../decisions/0026-github-free-limits-and-near-zero-azure-hosting.md)).
+  ([decision 0026](../decisions/0026-github-free-limits-and-near-zero-azure-hosting.md)). For
+  comparing GitHub-hosted and self-hosted runners on a private repo, see
+  [private runner options](runner-options.md).
 - **Paid test runs follow [sandbox batches](../concepts/sandbox-batches.md):** a price first, then
   teardown with evidence, whatever shell starts them.

@@ -38,6 +38,9 @@ out up front:
   your tenant operations, runbooks, approvals, and private page deployments default to
   **zero-Actions** paths (Azure Cloud Shell, local `pwsh`, Azure Automation / Container Apps Jobs,
   and ITSM/interactive gates per [decision 0032](knowledge/decisions/0032-decouple-adopter-operations-from-github-actions.md)).
+  If you opt in to Actions and outgrow included minutes, see
+  [private runner options](knowledge/getting-started/runner-options.md) and the
+  [private runner template](https://github.com/avd-ops/avd-ops/blob/main/templates/github-private-runner/README.md).
 - **No Environment required reviewers on Free private repos:** Deployment protection rules
   (required reviewers, wait timers) on private repos require **GitHub Pro, Team, or Enterprise**.
   On GitHub Free, `environment:` jobs in `approve.yml` or `deploy.yml` will not pause for human

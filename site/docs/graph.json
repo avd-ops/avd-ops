@@ -842,6 +842,13 @@
    "status": "unverified"
   },
   {
+   "id": "getting-started/runner-options.md",
+   "title": "Private GitHub Actions runner options",
+   "url": "getting-started/runner-options.html",
+   "topic": "getting-started",
+   "status": "verified"
+  },
+  {
    "id": "getting-started/shell-cloud-shell-storage.md",
    "title": "Keep your files in Cloud Shell",
    "url": "getting-started/shell-cloud-shell-storage.html",
@@ -4383,6 +4390,14 @@
    "target": "getting-started/ai-ready-toolkit.md"
   },
   {
+   "source": "getting-started/runner-options.md",
+   "target": "decisions/0032-decouple-adopter-operations-from-github-actions.md"
+  },
+  {
+   "source": "getting-started/runner-options.md",
+   "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
    "source": "getting-started/shell-cloud-shell-storage.md",
    "target": "getting-started/shell-options.md"
   },
@@ -4421,6 +4436,10 @@
   {
    "source": "getting-started/shell-options.md",
    "target": "decisions/0026-github-free-limits-and-near-zero-azure-hosting.md"
+  },
+  {
+   "source": "getting-started/shell-options.md",
+   "target": "getting-started/runner-options.md"
   },
   {
    "source": "getting-started/shell-options.md",
