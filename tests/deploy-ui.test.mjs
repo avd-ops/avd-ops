@@ -85,8 +85,12 @@ test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI br
   // CLI export bridge, hardened Cloud Shell snippet, defaultRouting (nat/nva/default), and azureFiles
   assert.match(html, /id="dl-cli-config"/);
   assert.match(html, /id="cmd-cli-local"/);
-  assert.match(html, /Invoke-FederalAvdDeploy\.ps1 -ConfigFile \.\/deploy-config\.json/);
+  assert.match(html, /deploy\/scripts\/deploy\/Invoke-FederalAvdDeploy\.ps1 -ConfigFile \.\/deploy-config\.json/);
   assert.match(html, /id="cmd-cli-cloudshell"/);
+  assert.match(html, /https:\/\/github\.com\/avd-ops\/avd-toolkit\.git/);
+  assert.match(html, /<code>avd-toolkit<\/code> release notes \/ SLSA attestation/);
+  assert.doesNotMatch(html, /signed <code>avd-ops<\/code>|from-signed-release/i);
+  assert.doesNotMatch(html, /https:\/\/github\.com\/avd-ops\/avd-ops\.git/);
   assert.match(html, /GIT_CONFIG_NOSYSTEM/);
   assert.match(html, /core\.hooksPath=/);
   assert.doesNotMatch(html, /include\.path=/);

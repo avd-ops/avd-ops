@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -31,9 +32,6 @@ from scripts.interrogation.compile_deploy_config import (
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 INTERROGATION_DIR = REPO_ROOT / "scripts" / "interrogation"
-PS_CONVERTER = REPO_ROOT / "scripts" / "deploy" / "ConvertFrom-AvdIntakeToDeployConfig.ps1"
-PS_DEPLOY = REPO_ROOT / "scripts" / "deploy" / "Invoke-FederalAvdDeploy.ps1"
-PS_MODULE = REPO_ROOT / "scripts" / "deploy" / "FederalAvdDeploy.psm1"
 DEPLOY_CONTRACT_PATH = REPO_ROOT / "site" / "deploy" / "deploy-contract.json"
 
 SYNTHETIC_TENANT = "11111111-1111-1111-1111-111111111111"
@@ -49,6 +47,23 @@ VALID_WAIVER_HASH = "sha256:" + ("a" * 64)
 
 def _has_pwsh() -> bool:
     return shutil.which("pwsh") is not None
+
+
+def _resolve_toolkit_deploy_root() -> Path | None:
+    env_override = os.environ.get("AVD_TOOLKIT_DEPLOY_ROOT", "").strip()
+    candidate = Path(env_override) if env_override else (REPO_ROOT.parent / "avd-toolkit" / "deploy")
+    required = (
+        candidate / "scripts" / "deploy" / "FederalAvdDeploy.psm1",
+        candidate / "scripts" / "deploy" / "Invoke-FederalAvdDeploy.ps1",
+        candidate / "scripts" / "deploy" / "ConvertFrom-AvdIntakeToDeployConfig.ps1",
+    )
+    if all(p.is_file() for p in required):
+        return candidate
+    return None
+
+
+def _can_run_ps_parity() -> bool:
+    return _has_pwsh() and _resolve_toolkit_deploy_root() is not None
 
 
 def _make_intake_v2(**overrides: Any) -> dict[str, Any]:
@@ -172,22 +187,31 @@ def _invoke_ps_converter(
     *,
     expect_fail: bool = False,
 ) -> dict[str, Any]:
+    toolkit_deploy_root = _resolve_toolkit_deploy_root()
+    if toolkit_deploy_root is None:
+        raise RuntimeError("avd-toolkit/deploy checkout (or AVD_TOOLKIT_DEPLOY_ROOT) is required.")
+    ps_module = toolkit_deploy_root / "scripts" / "deploy" / "FederalAvdDeploy.psm1"
+    ps_converter = toolkit_deploy_root / "scripts" / "deploy" / "ConvertFrom-AvdIntakeToDeployConfig.ps1"
+
+    def _ps_sq(path: Path) -> str:
+        return path.as_posix().replace("'", "''")
+
     params_path = work_dir / "ps-params.json"
     out_path = work_dir / "ps-result.json"
     params_path.write_text(json.dumps(params, indent=2), encoding="utf-8")
 
     ps_code = f"""
 $ErrorActionPreference = 'Stop'
-Import-Module -Name '{PS_MODULE.as_posix()}' -Force
-$raw = [System.IO.File]::ReadAllText('{params_path.as_posix()}', [System.Text.UTF8Encoding]::new($false))
+Import-Module -Name '{_ps_sq(ps_module)}' -Force
+$raw = [System.IO.File]::ReadAllText('{_ps_sq(params_path)}', [System.Text.UTF8Encoding]::new($false))
 $pObj = ConvertFrom-Json -InputObject $raw -AsHashtable -DateKind String
 $splat = @{{}}
 foreach ($k in $pObj.Keys) {{
     $splat[$k] = $pObj[$k]
 }}
-$splat['Path'] = '{intake_path.as_posix()}'
-$splat['RepoRoot'] = '{REPO_ROOT.as_posix()}'
-$cfg = & '{PS_CONVERTER.as_posix()}' @splat
+$splat['Path'] = '{_ps_sq(intake_path)}'
+$splat['RepoRoot'] = '{_ps_sq(toolkit_deploy_root)}'
+$cfg = & '{_ps_sq(ps_converter)}' @splat
 $res = [ordered]@{{
     config = $cfg
     jcs = (ConvertTo-AvdJcsJson -InputObject $cfg)
@@ -198,7 +222,7 @@ $json = [System.Text.Json.JsonSerializer]::Serialize($res, [object])
 """
     proc = subprocess.run(
         ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_code],
-        cwd=REPO_ROOT,
+        cwd=toolkit_deploy_root,
         capture_output=True,
         text=True,
         check=False,
@@ -212,7 +236,6 @@ $json = [System.Text.Json.JsonSerializer]::Serialize($res, [object])
     return json.loads(out_path.read_text(encoding="utf-8"))
 
 
-@unittest.skipUnless(_has_pwsh(), "pwsh is required for Python <-> PowerShell parity tests")
 class CompilerParityAndCapstoneTests(unittest.TestCase):
     def setUp(self) -> None:
         self.contract = json.loads(DEPLOY_CONTRACT_PATH.read_text(encoding="utf-8"))
@@ -248,6 +271,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             self.assertEqual(py_sha, ps_res["sha256"], f"{label}: RFC 8785 SHA-256 mismatch")
             return py_cfg, tmp_dir
 
+    @unittest.skipUnless(_can_run_ps_parity(), "pwsh and avd-toolkit/deploy are required for PowerShell parity tests")
     def test_parity_automated_lab_customermanaged_overrides_and_vm_apps(self) -> None:
         auto_lab_intake = _make_intake_v2(
             preferredRegions=["eastus2"],
@@ -559,6 +583,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                 expect_fail=True,
             )
 
+    @unittest.skipUnless(_can_run_ps_parity(), "pwsh and avd-toolkit/deploy are required for PowerShell parity tests")
     def test_parity_poc_standard_itar_c37_and_automated_enterprise(self) -> None:
         # 1. PoC near-zero
         poc_intake = _make_intake_v2()
@@ -713,6 +738,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             },
         )
 
+    @unittest.skipUnless(_can_run_ps_parity(), "pwsh and avd-toolkit/deploy are required for PowerShell parity tests")
     def test_parity_fail_closed_expired_waiver_and_unacknowledged_cost_guard(self) -> None:
         with tempfile.TemporaryDirectory(prefix="avdops-fail-") as tmp:
             tmp_dir = Path(tmp)
@@ -887,47 +913,53 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             py_cfg = json.loads(py_cfg_path.read_text(encoding="utf-8"))
             validate_deploy_config(py_cfg)
 
-            # T2 (PowerShell) + JCS SHA-256 parity
-            ps_res = _invoke_ps_converter(
-                tmp_dir,
-                intake_path,
-                {
-                    "TenantId": SYNTHETIC_TENANT,
-                    "TargetSubscriptionId": SYNTHETIC_SUB_A,
-                    "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
-                    "Location": "centralus",
-                    "Identifier": "avdcap",
-                    "VirtualMachineNamePrefix": "avdcap",
-                    "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
-                    "FederalAvdRef": self.contract["pinnedSha40"],
-                    "LabRunId": "lab-20261227-cap",
-                    "NowUtc": SYNTHETIC_NOW_UTC,
-                    "IdentitySolution": "EntraKerberos-CloudOnly",
-                    "IsLab": True,
-                },
-            )
-            self.assertEqual(f"sha256:{sha256_jcs(py_cfg)}", ps_res["sha256"])
+            if _can_run_ps_parity():
+                toolkit_deploy_root = _resolve_toolkit_deploy_root()
+                assert toolkit_deploy_root is not None
+                ps_module = toolkit_deploy_root / "scripts" / "deploy" / "FederalAvdDeploy.psm1"
+                ps_deploy = toolkit_deploy_root / "scripts" / "deploy" / "Invoke-FederalAvdDeploy.ps1"
 
-            # T1: Invoke-FederalAvdDeploy.ps1 -EstimateOnly using Python-compiled deploy-config.json
-            ps_est_cmd = (
-                f"$ErrorActionPreference = 'Stop'; "
-                f"Import-Module -Name '{PS_MODULE.as_posix()}' -Force; "
-                f"$hardDir = New-HardenedDirectory -Path '{est_out_dir.as_posix()}'; "
-                f"& '{PS_DEPLOY.as_posix()}' -ConfigFile '{py_cfg_path.as_posix()}' -EstimateOnly "
-                f"-NowUtc '{SYNTHETIC_NOW_UTC}' -OutputPath $hardDir"
-            )
-            est_proc = subprocess.run(
-                ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_est_cmd],
-                cwd=REPO_ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(est_proc.returncode, 0, f"-EstimateOnly failed:\n{est_proc.stderr}\n{est_proc.stdout}")
-            written_est = json.loads((est_out_dir / "written-cost-estimate.json").read_text(encoding="utf-8"))
-            self.assertEqual(written_est["schema"], "written-cost-estimate/v2")
-            self.assertGreater(written_est["totalCeilingUsd"], 0)
-            self.assertRegex(written_est["estimateDigest"], r"^[0-9a-f]{64}$")
+                # T2 (PowerShell) + JCS SHA-256 parity
+                ps_res = _invoke_ps_converter(
+                    tmp_dir,
+                    intake_path,
+                    {
+                        "TenantId": SYNTHETIC_TENANT,
+                        "TargetSubscriptionId": SYNTHETIC_SUB_A,
+                        "ApprovedSubscriptions": [SYNTHETIC_SUB_A],
+                        "Location": "centralus",
+                        "Identifier": "avdcap",
+                        "VirtualMachineNamePrefix": "avdcap",
+                        "TeardownDeadlineUtc": SYNTHETIC_DEADLINE_UTC,
+                        "FederalAvdRef": self.contract["pinnedSha40"],
+                        "LabRunId": "lab-20261227-cap",
+                        "NowUtc": SYNTHETIC_NOW_UTC,
+                        "IdentitySolution": "EntraKerberos-CloudOnly",
+                        "IsLab": True,
+                    },
+                )
+                self.assertEqual(f"sha256:{sha256_jcs(py_cfg)}", ps_res["sha256"])
+
+                # T1: Invoke-FederalAvdDeploy.ps1 -EstimateOnly using Python-compiled deploy-config.json
+                ps_est_cmd = (
+                    f"$ErrorActionPreference = 'Stop'; "
+                    f"Import-Module -Name '{ps_module.as_posix()}' -Force; "
+                    f"$hardDir = New-HardenedDirectory -Path '{est_out_dir.as_posix()}'; "
+                    f"& '{ps_deploy.as_posix()}' -ConfigFile '{py_cfg_path.as_posix()}' -EstimateOnly "
+                    f"-NowUtc '{SYNTHETIC_NOW_UTC}' -OutputPath $hardDir"
+                )
+                est_proc = subprocess.run(
+                    ["pwsh", "-NoProfile", "-NonInteractive", "-Command", ps_est_cmd],
+                    cwd=toolkit_deploy_root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(est_proc.returncode, 0, f"-EstimateOnly failed:\n{est_proc.stderr}\n{est_proc.stdout}")
+                written_est = json.loads((est_out_dir / "written-cost-estimate.json").read_text(encoding="utf-8"))
+                self.assertEqual(written_est["schema"], "written-cost-estimate/v2")
+                self.assertGreater(written_est["totalCeilingUsd"], 0)
+                self.assertRegex(written_est["estimateDigest"], r"^[0-9a-f]{64}$")
 
     def test_usgov_entra_only_fslogix_fails_closed_without_implicit_cloud_only_fallback(self) -> None:
         intake = _make_intake_v2(
@@ -1024,12 +1056,13 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                     )
                 self.assertIn(token, str(py_ctx.exception))
 
-                case_dir = tmp_dir / f"case-{idx}"
-                case_dir.mkdir()
-                intake_path = case_dir / "intake.json"
-                intake_path.write_text(json.dumps(intake), encoding="utf-8")
-                ps_res = _invoke_ps_converter(case_dir, intake_path, base_ps_params, expect_fail=True)
-                self.assertIn(token, ps_res["stderr"])
+                if _can_run_ps_parity():
+                    case_dir = tmp_dir / f"case-{idx}"
+                    case_dir.mkdir()
+                    intake_path = case_dir / "intake.json"
+                    intake_path.write_text(json.dumps(intake), encoding="utf-8")
+                    ps_res = _invoke_ps_converter(case_dir, intake_path, base_ps_params, expect_fail=True)
+                    self.assertIn(token, ps_res["stderr"])
 
             for valid_hp, valid_pst in [(None, "azure-files"), ("azure", "azure-files"), ("azure", "azureFiles"), ("azure", "anf")]:
                 intake = _make_intake_v2(profileStorageType=valid_pst)
@@ -1056,6 +1089,12 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
 
     def test_byo_deployer_handoff_cli_parity_exit_codes_and_streams(self) -> None:
         py_script = INTERROGATION_DIR / "compile_deploy_config.py"
+        toolkit_deploy_root = _resolve_toolkit_deploy_root() if _can_run_ps_parity() else None
+        ps_converter = (
+            toolkit_deploy_root / "scripts" / "deploy" / "ConvertFrom-AvdIntakeToDeployConfig.ps1"
+            if toolkit_deploy_root is not None
+            else None
+        )
         with tempfile.TemporaryDirectory(prefix="avdops-byo-parity-") as tmp:
             tmp_dir = Path(tmp)
             cases = [
@@ -1078,13 +1117,10 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
 
                 # Pre-create sentinel --out files to prove exit 3 leaves pre-existing --out untouched.
                 py_stale_out = case_dir / "py-stale-deploy.json"
-                ps_stale_out = case_dir / "ps-stale-deploy.json"
                 stale_sentinel = '{"stale":"must-not-be-overwritten"}\n'
                 py_stale_out.write_text(stale_sentinel, encoding="utf-8")
-                ps_stale_out.write_text(stale_sentinel, encoding="utf-8")
 
                 py_handoff_out = case_dir / "py-handoff.json"
-                ps_handoff_out = case_dir / "ps-handoff.json"
 
                 py_proc = subprocess.run(
                     [
@@ -1110,36 +1146,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                 self.assertIn("byo-deployer-handoff/v1", py_proc.stderr)
                 self.assertEqual(py_stale_out.read_text(encoding="utf-8"), stale_sentinel)
 
-                ps_proc = subprocess.run(
-                    [
-                        "pwsh",
-                        "-NoProfile",
-                        "-NonInteractive",
-                        "-File",
-                        str(PS_CONVERTER),
-                        "-Path",
-                        str(intake_path),
-                        "-NowUtc",
-                        SYNTHETIC_NOW_UTC,
-                        "-OutputPath",
-                        str(ps_stale_out),
-                        "-HandoffOutputPath",
-                        str(ps_handoff_out),
-                        "-RepoRoot",
-                        str(REPO_ROOT),
-                    ],
-                    cwd=REPO_ROOT,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertEqual(ps_proc.returncode, 3, f"{hp}: PS exit {ps_proc.returncode}\n{ps_proc.stderr}")
-                self.assertEqual(ps_proc.stdout.strip(), "", "PS stdout must be empty when -HandoffOutputPath is set")
-                self.assertIn("byo-deployer-handoff/v1", ps_proc.stderr)
-                self.assertEqual(ps_stale_out.read_text(encoding="utf-8"), stale_sentinel)
-
                 py_doc = json.loads(py_handoff_out.read_text(encoding="utf-8"))
-                ps_doc = json.loads(ps_handoff_out.read_text(encoding="utf-8"))
                 validate_byo_deployer_handoff(py_doc)
                 self.assertEqual(py_doc["deployerContract"], "none")
                 self.assertEqual(py_doc["hostPlacement"], hp)
@@ -1147,9 +1154,42 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
                 self.assertEqual(py_doc["connectivity"], conn)
                 self.assertEqual(len(py_doc["billingDisclosures"]), 5)
                 self.assertEqual(len(py_doc["teardownDisclosures"]), 10)
-                self.assertEqual(py_doc, ps_doc, f"{hp}: Python/PS handoff dict mismatch")
-                self.assertEqual(jcs_dumps(py_doc), jcs_dumps(ps_doc), f"{hp}: JCS mismatch")
-                self.assertEqual(sha256_jcs(py_doc), sha256_jcs(ps_doc), f"{hp}: SHA-256 mismatch")
+
+                if ps_converter is not None and toolkit_deploy_root is not None:
+                    ps_stale_out = case_dir / "ps-stale-deploy.json"
+                    ps_stale_out.write_text(stale_sentinel, encoding="utf-8")
+                    ps_handoff_out = case_dir / "ps-handoff.json"
+                    ps_proc = subprocess.run(
+                        [
+                            "pwsh",
+                            "-NoProfile",
+                            "-NonInteractive",
+                            "-File",
+                            str(ps_converter),
+                            "-Path",
+                            str(intake_path),
+                            "-NowUtc",
+                            SYNTHETIC_NOW_UTC,
+                            "-OutputPath",
+                            str(ps_stale_out),
+                            "-HandoffOutputPath",
+                            str(ps_handoff_out),
+                            "-RepoRoot",
+                            str(toolkit_deploy_root),
+                        ],
+                        cwd=toolkit_deploy_root,
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(ps_proc.returncode, 3, f"{hp}: PS exit {ps_proc.returncode}\n{ps_proc.stderr}")
+                    self.assertEqual(ps_proc.stdout.strip(), "", "PS stdout must be empty when -HandoffOutputPath is set")
+                    self.assertIn("byo-deployer-handoff/v1", ps_proc.stderr)
+                    self.assertEqual(ps_stale_out.read_text(encoding="utf-8"), stale_sentinel)
+                    ps_doc = json.loads(ps_handoff_out.read_text(encoding="utf-8"))
+                    self.assertEqual(py_doc, ps_doc, f"{hp}: Python/PS handoff dict mismatch")
+                    self.assertEqual(jcs_dumps(py_doc), jcs_dumps(ps_doc), f"{hp}: JCS mismatch")
+                    self.assertEqual(sha256_jcs(py_doc), sha256_jcs(ps_doc), f"{hp}: SHA-256 mismatch")
 
                 # Verify JS buildByoDeployerHandoff produces identical JCS/SHA-256
                 js_json = subprocess.check_output(
@@ -1193,31 +1233,7 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             self.assertEqual(json.loads(py_stdout_proc.stdout)["schema"], "byo-deployer-handoff/v1")
             self.assertIn("byo-deployer-handoff/v1", py_stdout_proc.stderr)
 
-            ps_stdout_proc = subprocess.run(
-                [
-                    "pwsh",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-File",
-                    str(PS_CONVERTER),
-                    "-Path",
-                    str(sample_intake),
-                    "-NowUtc",
-                    SYNTHETIC_NOW_UTC,
-                    "-AllowByoHandoff",
-                    "-RepoRoot",
-                    str(REPO_ROOT),
-                ],
-                cwd=REPO_ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(ps_stdout_proc.returncode, 0)
-            self.assertEqual(json.loads(ps_stdout_proc.stdout)["schema"], "byo-deployer-handoff/v1")
-            self.assertIn("byo-deployer-handoff/v1", ps_stdout_proc.stderr)
-
-            # Verify --out == --handoff-out collision fails closed with exit 1 in both CLIs
+            # Verify --out == --handoff-out collision fails closed with exit 1
             collide_path = tmp_dir / "collide.json"
             py_collide = subprocess.run(
                 [
@@ -1241,31 +1257,57 @@ class CompilerParityAndCapstoneTests(unittest.TestCase):
             self.assertEqual(py_collide.returncode, 1)
             self.assertFalse(collide_path.exists())
 
-            ps_collide = subprocess.run(
-                [
-                    "pwsh",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-File",
-                    str(PS_CONVERTER),
-                    "-Path",
-                    str(sample_intake),
-                    "-NowUtc",
-                    SYNTHETIC_NOW_UTC,
-                    "-OutputPath",
-                    str(collide_path),
-                    "-HandoffOutputPath",
-                    str(collide_path),
-                    "-RepoRoot",
-                    str(REPO_ROOT),
-                ],
-                cwd=REPO_ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(ps_collide.returncode, 1)
-            self.assertFalse(collide_path.exists())
+            if ps_converter is not None and toolkit_deploy_root is not None:
+                ps_stdout_proc = subprocess.run(
+                    [
+                        "pwsh",
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-File",
+                        str(ps_converter),
+                        "-Path",
+                        str(sample_intake),
+                        "-NowUtc",
+                        SYNTHETIC_NOW_UTC,
+                        "-AllowByoHandoff",
+                        "-RepoRoot",
+                        str(toolkit_deploy_root),
+                    ],
+                    cwd=toolkit_deploy_root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(ps_stdout_proc.returncode, 0)
+                self.assertEqual(json.loads(ps_stdout_proc.stdout)["schema"], "byo-deployer-handoff/v1")
+                self.assertIn("byo-deployer-handoff/v1", ps_stdout_proc.stderr)
+
+                ps_collide = subprocess.run(
+                    [
+                        "pwsh",
+                        "-NoProfile",
+                        "-NonInteractive",
+                        "-File",
+                        str(ps_converter),
+                        "-Path",
+                        str(sample_intake),
+                        "-NowUtc",
+                        SYNTHETIC_NOW_UTC,
+                        "-OutputPath",
+                        str(collide_path),
+                        "-HandoffOutputPath",
+                        str(collide_path),
+                        "-RepoRoot",
+                        str(toolkit_deploy_root),
+                    ],
+                    cwd=toolkit_deploy_root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(ps_collide.returncode, 1)
+                self.assertIn("same path", ps_collide.stderr.lower())
+                self.assertFalse(collide_path.exists())
 
             # Verify pre-branch waiver validation still fails closed BEFORE BYO handoff branch
             expired_waiver_intake = _make_intake_v2(

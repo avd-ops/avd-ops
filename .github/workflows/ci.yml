@@ -142,8 +142,7 @@ jobs:
       - name: engine manifest
         run: node scripts/site/engine-manifest.mjs --check
 
-  # macos-latest is omitted from hosted CI to avoid 10x Actions minute burn (matching engine-macos);
-  # POSIX/macOS test paths remain intact in Invoke-FederalAvdDeploy.Chaos.Tests.ps1 and Combinatorial.Tests.ps1 for local contributor runs.
+  # macos-latest is omitted from hosted CI to avoid 10x Actions minute burn (matching engine-macos).
   deploy-pester:
     name: deploy-pester (${{ matrix.os }})
     strategy:
@@ -165,7 +164,7 @@ jobs:
       - name: Check PowerShell help parity
         shell: pwsh
         run: |
-          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1,scripts/deploy/Invoke-MissionLzDeploy.ps1'
+          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/ops/Check-PsHelpParity.ps1,scripts/ops/Install-PinnedPsModule.ps1'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   deploy-pester-macos:
@@ -182,9 +181,9 @@ jobs:
           $ErrorActionPreference = 'Stop'
           ./scripts/ops/Install-PinnedPsModule.ps1 -Name Pester -RequiredVersion '5.7.1' -ExpectedSha256 '4a27904c6814a5fbe4758f8e49861f6a1994aee77b71165a5c43c0371ba6c580'
           Import-Module Pester -RequiredVersion '5.7.1' -Force
-          Invoke-Pester -Path ./tests/deploy/Invoke-FederalAvdDeploy.Tests.ps1 -CI -Output Detailed
+          Invoke-Pester -Path ./tests/deploy -CI -Output Detailed
       - name: Check PowerShell help parity
         shell: pwsh
         run: |
-          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/deploy/Invoke-FederalAvdDeploy.ps1,scripts/deploy/Invoke-MissionLzDeploy.ps1'
+          pwsh -NoProfile -File scripts/ops/Check-PsHelpParity.ps1 -Root . -EntryPoints 'scripts/ops/Check-PsHelpParity.ps1,scripts/ops/Install-PinnedPsModule.ps1'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
