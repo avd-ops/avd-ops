@@ -277,7 +277,10 @@ export function evaluateUpstreamDrift(opts = {}) {
       pinnedSha40 = slimSnap.ref.toLowerCase();
     }
     fullSnap = readJsonBounded(fullSnapshotPath, { maxJsonBytes, maxDepth, label: 'fullSnapshot' });
-  } catch {
+  } catch (err) {
+    if (typeof opts.onExtractorError === 'function') {
+      opts.onExtractorError(classifyExtractorError(err));
+    }
     if (!SHA40_LOWER_RE.test(pinnedSha40)) {
       pinnedSha40 = '0'.repeat(40);
     }

@@ -437,6 +437,23 @@ test('classifyExtractorError maps known errors to closed static codes without le
   try {
     const env = setupFixtureEnv(td);
     const seen = [];
+    const vOversizedSnap = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+      maxJsonBytes: 64,
+      onExtractorError: (code) => seen.push(code),
+    });
+    assert.equal(vOversizedSnap.classification, 'extractor-error');
+    const vTooDeepSnap = evaluateUpstreamDrift({
+      upstreamDir: env.repoDir,
+      slimSnapshotPath: env.slimPath,
+      fullSnapshotPath: env.fullPath,
+      maxDepth: 2,
+      onExtractorError: (code) => seen.push(code),
+    });
+    assert.equal(vTooDeepSnap.classification, 'extractor-error');
+
     const netPath = join(env.repoDir, 'deployments/networking/networking.json');
     writeFileSync(netPath, '{"__proto__":{"polluted":true}}', 'utf8');
     const vProto = evaluateUpstreamDrift({
@@ -455,7 +472,7 @@ test('classifyExtractorError maps known errors to closed static codes without le
       onExtractorError: (code) => seen.push(code),
     });
     assert.equal(vMissing.classification, 'extractor-error');
-    assert.deepEqual(seen, ['disallowed-json-key', 'missing-template']);
+    assert.deepEqual(seen, ['max-file-bytes', 'max-json-depth', 'disallowed-json-key', 'missing-template']);
   } finally {
     rmSync(td, { recursive: true, force: true });
   }

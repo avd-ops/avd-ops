@@ -230,6 +230,49 @@ test('extractFullParamSnapshot deduplicates shared Bicep modules and terminates 
     assert.equal(cycleBudget.files, 9);
     assert.equal(fullCycle.templates.networking.resourceTypes.includes('Microsoft.Storage/storageAccounts'), true);
     assert.equal(fullCycle.templates.networking.resourceTypes.includes('Microsoft.KeyVault/vaults'), true);
+
+    // Shared linked ARM template referenced via templateLink.relativePath is read and counted once.
+    const linkedPath = join(copyDir, 'deployments/shared/modules/common/linked.json');
+    writeFileSync(
+      linkedPath,
+      JSON.stringify({
+        $schema: 'https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#',
+        contentVersion: '1.0.0.0',
+        resources: [
+          { type: 'Microsoft.Compute/availabilitySets', apiVersion: '2023-09-01', name: 'avset-shared' },
+        ],
+      }, null, 2),
+      'utf8'
+    );
+    for (const tplRel of ['deployments/networking/networking.json', 'deployments/sharedServices/sharedServices.json']) {
+      const tplAbs = join(copyDir, tplRel);
+      const tplJson = JSON.parse(readFileSync(tplAbs, 'utf8'));
+      const linkedDeploy = {
+        type: 'Microsoft.Resources/deployments',
+        apiVersion: '2022-09-01',
+        name: 'sharedLinked',
+        properties: {
+          mode: 'Incremental',
+          templateLink: { relativePath: '../shared/modules/common/linked.json' },
+        },
+      };
+      if (Array.isArray(tplJson.resources)) {
+        tplJson.resources.push(linkedDeploy);
+      } else {
+        tplJson.resources = { ...(tplJson.resources || {}), sharedLinked: linkedDeploy };
+      }
+      writeFileSync(tplAbs, `${JSON.stringify(tplJson, null, 2)}\n`, 'utf8');
+    }
+    // 9 Bicep files + 1 shared linked ARM JSON = 10 unique walked files.
+    const linkedBudget = { files: 0, bytes: 0, maxFiles: 10, maxBytes: 16777216 };
+    const fullLinked = extractFullParamSnapshot(copyDir, sha40, { walkBudget: linkedBudget });
+    assert.equal(linkedBudget.files, 10);
+    assert.equal(fullLinked.templates.networking.resourceTypes.includes('Microsoft.Compute/availabilitySets'), true);
+    assert.equal(fullLinked.templates.sharedServices.resourceTypes.includes('Microsoft.Compute/availabilitySets'), true);
+    assert.throws(
+      () => extractFullParamSnapshot(copyDir, sha40, { walkBudget: { files: 0, bytes: 0, maxFiles: 9, maxBytes: 16777216 } }),
+      /Exceeded maxWalkedFiles/
+    );
   } finally {
     rmSync(td, { recursive: true, force: true });
   }
