@@ -193,12 +193,16 @@ class PrPreflightTests(unittest.TestCase):
             missing_root = Path(tmp)
             missing = PR_PREFLIGHT.evaluate_review_gate(missing_root, base="origin/main")
             self.assertFalse(missing["available"])
+            self.assertEqual(missing["review_mode"], "opt-in")
+            self.assertFalse(missing["review_recommended"])
             self.assertFalse(missing["request_copilot_review"])
             self.assertIn("not present", missing["detail"])
 
-        # Valid output against real script via mocked subprocess.run
+        # Valid opt-in output against real script via mocked subprocess.run
         ok_payload = {
-            "request_copilot_review": True,
+            "review_mode": "opt-in",
+            "review_recommended": True,
+            "request_copilot_review": False,
             "reasons": ["sensitive_path:scripts/ops/pr_review_gate.py"],
             "recommended_effort": "lite",
         }
@@ -211,8 +215,40 @@ class PrPreflightTests(unittest.TestCase):
         ):
             res_ok = PR_PREFLIGHT.evaluate_review_gate(ROOT, base="origin/main")
         self.assertTrue(res_ok["available"])
-        self.assertTrue(res_ok["request_copilot_review"])
+        self.assertEqual(res_ok["review_mode"], "opt-in")
+        self.assertTrue(res_ok["review_recommended"])
+        self.assertFalse(res_ok["request_copilot_review"])
         self.assertEqual(res_ok["recommended_effort"], "lite")
+
+        # Verify text output logs OPT-IN RECOMMENDED when review_recommended=True and request_copilot_review=False
+        import io
+        from contextlib import redirect_stdout
+
+        buf = io.StringIO()
+        with (
+            mock.patch.object(PR_PREFLIGHT, "detect_changed_files", return_value=["scripts/ops/pr_review_gate.py"]),
+            mock.patch.object(
+                PR_PREFLIGHT,
+                "_run_step",
+                side_effect=lambda name, cmd, _root, env=None: {
+                    "name": name,
+                    "cmd": " ".join(cmd),
+                    "returncode": 0,
+                    "ok": True,
+                    "output": "",
+                },
+            ),
+            mock.patch.object(PR_PREFLIGHT, "check_kb_capture_local", return_value=(True, "ok")),
+            mock.patch.object(
+                PR_PREFLIGHT,
+                "evaluate_review_gate",
+                return_value={"available": True, **ok_payload},
+            ),
+            redirect_stdout(buf),
+        ):
+            rc_opt = PR_PREFLIGHT.main(["--root", str(ROOT), "--skip-tests"])
+        self.assertEqual(rc_opt, 0)
+        self.assertIn("OPT-IN RECOMMENDED", buf.getvalue())
 
         # Graceful fallback when base ref is missing / non-zero exit
         with mock.patch.object(
@@ -224,6 +260,8 @@ class PrPreflightTests(unittest.TestCase):
         ):
             res_fail = PR_PREFLIGHT.evaluate_review_gate(ROOT, base="missing-base")
         self.assertFalse(res_fail["available"])
+        self.assertEqual(res_fail["review_mode"], "opt-in")
+        self.assertFalse(res_fail["review_recommended"])
         self.assertFalse(res_fail["request_copilot_review"])
         self.assertIn("missing base", res_fail["detail"])
 
@@ -237,6 +275,8 @@ class PrPreflightTests(unittest.TestCase):
         ):
             res_bad_json = PR_PREFLIGHT.evaluate_review_gate(ROOT, base="origin/main")
         self.assertFalse(res_bad_json["available"])
+        self.assertEqual(res_bad_json["review_mode"], "opt-in")
+        self.assertFalse(res_bad_json["review_recommended"])
         self.assertIn("invalid JSON", res_bad_json["detail"])
 
 

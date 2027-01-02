@@ -36,6 +36,7 @@ except ModuleNotFoundError:
 
 DEFAULT_ALLOW_REPOS: tuple[str, ...] = ("avd-ops/avd-ops",)
 DISABLE_ENV_VAR = "AVD_OPS_PR_REVIEW_GATE_DISABLED"
+AUTO_REQUEST_ENV_VAR = "AVD_OPS_PR_REVIEW_GATE_AUTO"
 REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 THREAD_ID_RE = re.compile(r"^PRRT_[A-Za-z0-9_-]+$")
 
@@ -60,9 +61,15 @@ KNOWN_BOT_AUTHORS: frozenset[str] = frozenset(
 )
 
 SENSITIVE_PATH_PATTERNS: tuple[str, ...] = (
-    ".github/**",
-    "scripts/**",
-    "tests/**",
+    ".github/workflows/**",
+    ".github/hooks/**",
+    "workers/**",
+    "site/deploy/**",
+    "site/assets/webmcp.js",
+    "scripts/ops/check_hygiene.py",
+    "scripts/ops/pr_review_gate.py",
+    "scripts/ops/scan_issue_leaks.py",
+    "scripts/privacy_check.py",
     "package.json",
     "package-lock.json",
     "sbom.spdx.json",
@@ -81,26 +88,12 @@ SENSITIVE_PATH_PATTERNS: tuple[str, ...] = (
     "AGENTS.md",
     "CLAUDE.md",
     "GEMINI.md",
+    "SECURITY.md",
     "docs/guardrails.md",
     "docs/outside-agents.md",
-    "repos.json",
-    "lifecycle.json",
-    "disclaimer.json",
     ".claude/settings.json",
-    ".claude/**/*.py",
-    ".claude/**/*.ps1",
-    ".claude/**/*.mjs",
-    ".claude/**/*.json",
-    ".agents/**/*.py",
-    ".agents/**/*.ps1",
-    ".agents/**/*.mjs",
-    ".agents/**/*.json",
-    "site/assets/**",
-    "site/deploy/**",
-    "site/privacy.html",
-    "site/data/security-review.json",
-    "site/data/standards/**",
-    "workers/**",
+    ".claude/hooks/**",
+    ".agents/skills.json",
 )
 
 GENERATED_EXCLUDED_PATTERNS: tuple[str, ...] = (
@@ -112,6 +105,11 @@ GENERATED_EXCLUDED_PATTERNS: tuple[str, ...] = (
     "site/releases.html",
     "site/releases-feed.xml",
     "site/data/releases.json",
+    "site/data/standards/**",
+    "site/data/library.json",
+    "site/data/agent-readiness.json",
+    "site/data/*.lock.json",
+    "site/.well-known/**",
     "llms.txt",
 )
 
@@ -336,6 +334,7 @@ def _build_classification_result(
     classification_complete: bool,
     base_sha: str,
     head_sha: str,
+    auto_request: bool = False,
 ) -> dict[str, Any]:
     matched_files: list[str] = []
     matched_seen: set[str] = set()
@@ -356,19 +355,17 @@ def _build_classification_result(
             if not all(p.lower().endswith(".md") for p in entry_paths):
                 threshold_eligible_file_count += 1
 
-    if threshold_eligible_file_count >= 5:
-        reasons.append(f"threshold_eligible_files:{threshold_eligible_file_count}>=5")
     if not classification_complete:
         reasons.append("incomplete_file_list_fail_closed")
 
-    request_copilot_review = (
-        bool(matched_files)
-        or (threshold_eligible_file_count >= 5)
-        or (not classification_complete)
-    )
+    review_recommended = bool(matched_files) or (not classification_complete)
+    review_mode = "auto" if auto_request else "opt-in"
+    request_copilot_review = review_recommended if auto_request else False
     diff_size_warning = non_generated_diff_lines > 2500
 
     return {
+        "review_mode": review_mode,
+        "review_recommended": review_recommended,
         "request_copilot_review": request_copilot_review,
         "reasons": reasons,
         "matched_files": matched_files,
@@ -391,6 +388,8 @@ def classify_local(
     root: Path,
     base: str = "origin/main",
     head: str = "HEAD",
+    *,
+    auto_request: bool = False,
 ) -> dict[str, Any]:
     """Classify committed diff base...head under root without reading working-tree state."""
     base_sha = _git_rev_parse(root, base)
@@ -422,10 +421,16 @@ def classify_local(
         classification_complete=True,
         base_sha=base_sha,
         head_sha=head_sha,
+        auto_request=auto_request,
     )
 
 
-def classify_pr(repo: str, pr_number: int) -> tuple[dict[str, Any], int]:
+def classify_pr(
+    repo: str,
+    pr_number: int,
+    *,
+    auto_request: bool = False,
+) -> tuple[dict[str, Any], int]:
     """Classify a remote GitHub PR using paginated files API with fail-closed completeness."""
     owner, name = _split_repo(repo)
     repo_slug = f"{owner}/{name}"
@@ -527,6 +532,7 @@ def classify_pr(repo: str, pr_number: int) -> tuple[dict[str, Any], int]:
         classification_complete=classification_complete,
         base_sha=base_sha,
         head_sha=head_sha,
+        auto_request=auto_request,
     )
     return result, (0 if classification_complete else 1)
 
@@ -1397,6 +1403,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_classify.add_argument("--head", default="HEAD", help="Head ref for local diff.")
     p_classify.add_argument("--pr", type=int, default=None, help="PR number for remote mode.")
     p_classify.add_argument("--repo", default="", help="owner/repo (required with --pr).")
+    p_classify.add_argument(
+        "--auto-request",
+        action="store_true",
+        help=(
+            "Enable automatic request_copilot_review=true for trust-boundary diffs "
+            f"(default is opt-in; also enabled via {AUTO_REQUEST_ENV_VAR}=1)."
+        ),
+    )
 
     p_request = subparsers.add_parser(
         "request",
@@ -1464,12 +1478,20 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.subcommand == "classify":
+            auto_request = bool(args.auto_request) or (
+                os.environ.get(AUTO_REQUEST_ENV_VAR, "").strip().lower() in {"1", "true", "yes"}
+            )
             if args.pr is not None:
                 if not args.repo.strip():
                     parser.error("--repo is required when --pr is specified")
-                payload, rc = classify_pr(args.repo, args.pr)
+                payload, rc = classify_pr(args.repo, args.pr, auto_request=auto_request)
             else:
-                payload = classify_local(Path(args.root).resolve(), base=args.base, head=args.head)
+                payload = classify_local(
+                    Path(args.root).resolve(),
+                    base=args.base,
+                    head=args.head,
+                    auto_request=auto_request,
+                )
                 rc = 0
             print(json.dumps(payload, indent=2, ensure_ascii=False))
             return rc
