@@ -41,7 +41,7 @@
 <main id="main" class="roadmap">
 <p class="eyebrow">Release notes</p>
 <h1>Published releases across avd-ops.</h1>
-<p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the 3 active repositories in the avd-ops platform (5 archived stubs per ADR 0084). 2 of 3 active repositories currently have published GitHub Releases.</p>
+<p class="lede">Versioned releases, provenance-attested bundles, and changelogs across the 3 active repositories in the avd-ops platform (5 archived stubs per ADR 0084). 3 of 3 active repositories currently have published GitHub Releases.</p>
 <p class="actions"><a class="chip" href="releases-feed.xml">Atom feed (releases-feed.xml)</a> <a class="chip" href="docs/decisions/0029-platform-release-standard.html">Platform release standard (ADR 0029)</a></p>
 <section aria-labelledby="platform-release-heading">
 <h2 id="platform-release-heading">Current platform release: <code>platform-v2026.12.1</code></h2>
@@ -52,16 +52,16 @@
 </section>
 <section aria-labelledby="release-coverage-heading">
 <h2 id="release-coverage-heading">Platform release coverage</h2>
-<p class="rm-meta">Latest published release per active repository from <code>repos.json</code> (snapshot as of 2027-01-01).</p>
+<p class="rm-meta">Latest published release per active repository from <code>repos.json</code> (snapshot as of 2027-01-02).</p>
 <div class="rm-repo-grid">
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-inspect.html"><strong>avd-inspect</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">assess</span></div>
-<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1">v1.8.1</a> &middot; 2027-01-01</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.9.0">v1.9.0</a> &middot; 2027-01-02</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-inspect/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-inspect/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
 <div class="rm-top"><a class="mono" href="family/avd-toolkit.html"><strong>avd-toolkit</strong></a> <span class="mark-badge m-proven">Proven</span> <span class="chip">intelligence</span></div>
-<p><span class="rm-stage">No published release yet</span></p>
+<p><span class="rm-stage"><a href="https://github.com/avd-ops/avd-toolkit/releases/tag/workbench/v0.4.0">workbench/v0.4.0</a> &middot; 2027-01-02</span></p>
 <p class="rm-links"><a href="https://github.com/avd-ops/avd-toolkit/releases">GitHub Releases</a> &middot; <a href="https://github.com/avd-ops/avd-toolkit/blob/main/CHANGELOG.md">Changelog</a></p>
 </article>
 <article class="card rm-repo-card">
@@ -102,19 +102,21 @@
 </details>
 </section>
 <section aria-labelledby="release-notes-heading">
-<h2 id="release-notes-heading">All releases (5)</h2>
+<h2 id="release-notes-heading">All releases (7)</h2>
 <div class="rm-filters" data-release-filters>
 <div class="rm-filter-row" role="group" aria-label="Filter by layer">
 <span class="rm-filter-label">Layer</span>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="all" aria-pressed="true">All layers</button>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="assess" aria-pressed="false">Assess and benchmark</button>
 <button class="chip rm-chip-btn" type="button" data-filter-layer="front-door" aria-pressed="false">Front door</button>
+<button class="chip rm-chip-btn" type="button" data-filter-layer="intelligence" aria-pressed="false">Governed automation</button>
 </div>
 <div class="rm-filter-row" role="group" aria-label="Filter by repo">
 <span class="rm-filter-label">Repo</span>
 <button class="chip rm-chip-btn" type="button" data-filter-repo="all" aria-pressed="true">All repos</button>
 <button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-inspect" aria-pressed="false">avd-inspect</button>
 <button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-ops" aria-pressed="false">avd-ops</button>
+<button class="chip rm-chip-btn mono" type="button" data-filter-repo="avd-toolkit" aria-pressed="false">avd-toolkit</button>
 </div>
 <div class="rm-filter-row" role="group" aria-label="Filter by channel">
 <span class="rm-filter-label">Channel</span>
@@ -128,6 +130,83 @@
 </div>
 </div>
 <div class="rm-list">
+<article class="card rm-card" id="release-avd-inspect-v1.9.0" data-release-card data-layer="assess" data-repo="avd-inspect" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2027-01-02</span> <span class="chip mono">avd-inspect</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.9.0">avd-inspect v1.9.0</a></h3>
+<div class="blog-post">
+<p>Release artifacts are <strong>unsigned, SLSA/provenance-attested (<code>$0/mo</code>)</strong> with SHA-256 checksums and an embedded <code>profiles.readonly</code> notice (<code>NOTICE.md</code> / <code>DISCLAIMER.txt</code>).</p>
+<p>Verify provenance before extracting:</p>
+<pre><code class="language-bash">gh attestation verify &quot;avd-inspect-v1.9.0.zip&quot; --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref &quot;refs/tags/v1.9.0&quot; --deny-self-hosted-runners
+sha256sum -c &quot;avd-inspect-v1.9.0.zip.sha256&quot;
+</code></pre>
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>chore(deps): add 3-day Dependabot cooldown by @nickprignano in <a href="https://github.com/avd-ops/avd-inspect/pull/11">https://github.com/avd-ops/avd-inspect/pull/11</a></li>
+<li>chore(ci): bump reusable-hygiene SHA to avd-ops#617 by @nickprignano in <a href="https://github.com/avd-ops/avd-inspect/pull/12">https://github.com/avd-ops/avd-inspect/pull/12</a></li>
+<li>feat(interrogate): ADR 0087 Phase 2 Track B pack sync, pricing parity, and C11-&gt;C19 v2-&gt;C21 tests by @nickprignano in <a href="https://github.com/avd-ops/avd-inspect/pull/13">https://github.com/avd-ops/avd-inspect/pull/13</a></li>
+<li>chore(release): bump VERSION and CHANGELOG for v1.9.0 by @nickprignano in <a href="https://github.com/avd-ops/avd-inspect/pull/14">https://github.com/avd-ops/avd-inspect/pull/14</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-inspect/compare/v1.8.1...v1.9.0">https://github.com/avd-ops/avd-inspect/compare/v1.8.1...v1.9.0</a></p>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd-inspect-v1.9.0.zip">avd-inspect-v1.9.0.zip</a> (2.4 MB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd-inspect-v1.9.0.zip.sha256">avd-inspect-v1.9.0.zip.sha256</a> (89 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd_current_state_local.ps1">avd_current_state_local.ps1</a> (75.6 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd_current_state_local.ps1.sha256">avd_current_state_local.ps1.sha256</a> (94 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.9.0">View release on GitHub</a> &middot; <a href="family/avd-inspect.html">Repo guide</a></p>
+</article>
+<article class="card rm-card" id="release-avd-toolkit-workbench-v0.4.0" data-release-card data-layer="intelligence" data-repo="avd-toolkit" data-channel="stable">
+<div class="rm-top"><span class="chip mono">2027-01-02</span> <span class="chip mono">avd-toolkit</span> <span class="chip">intelligence</span> <span class="rm-stage">Stable</span></div>
+<h3><a href="https://github.com/avd-ops/avd-toolkit/releases/tag/workbench/v0.4.0">avd-toolkit workbench/v0.4.0 — workbench v0.4.0</a></h3>
+<div class="blog-post">
+<p><code>avd-ops/avd-toolkit</code> <code>workbench/v0.4.0</code> (workbench <code>0.4.0</code>, commit <code>f10bd3ab74587f157e3316fb4ecd019a8a628494</code>).</p>
+<p>Artifacts are <strong>unsigned, <code>.sha256</code>-verified (<code>$0/mo</code>; SLSA/provenance-attested components ship under <code>standards/</code>, <code>deploy/</code>, and <code>benchmark/</code>, while <code>release-workbench.yml</code> omits <code>id-token: write</code> per W1)</strong> with a CycloneDX SBOM.</p>
+<p>Community research project. Use at your own risk. No warranty. Provided &quot;as is&quot; under MIT; not affiliated with employer or Microsoft.</p>
+<h2>What&#39;s Changed</h2>
+<ul>
+<li>ci: run Benchmark Pester on Windows and isolate mcp==2.3.0 step by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/14">https://github.com/avd-ops/avd-toolkit/pull/14</a></li>
+<li>ci(pages): publish portals/ upstream for avd-ops.app and workbench.avd-ops.app by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/15">https://github.com/avd-ops/avd-toolkit/pull/15</a></li>
+<li>chore: add root AGENTS.md, README interlinks, and reusable hygiene workflow by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/16">https://github.com/avd-ops/avd-toolkit/pull/16</a></li>
+<li>ci(workbench): migrate GHCR image-build workflows from avd-swarm by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/17">https://github.com/avd-ops/avd-toolkit/pull/17</a></li>
+<li>feat(intake): update Interrogate portal links and labels to Design Intake (/intake/) by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/18">https://github.com/avd-ops/avd-toolkit/pull/18</a></li>
+<li>chore(deps): bump azure/login from 3.1.0 to 3.1.1 in the github-actions group across 1 directory by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/10">https://github.com/avd-ops/avd-toolkit/pull/10</a></li>
+<li>chore(deps): bump the workbench-tools-pip group in /workbench/spikes/s1a/tools with 3 updates by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/11">https://github.com/avd-ops/avd-toolkit/pull/11</a></li>
+<li>chore(deps): bump the workbench-agent-api-pip group in /workbench/spikes/s1a/agent_api with 3 updates by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/12">https://github.com/avd-ops/avd-toolkit/pull/12</a></li>
+<li>fix(portals): sync workbench SRI hashes and guard against drift by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/19">https://github.com/avd-ops/avd-toolkit/pull/19</a></li>
+<li>docs(adr0084): overhaul avd-toolkit docs, portals, mirrors, and governance by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/20">https://github.com/avd-ops/avd-toolkit/pull/20</a></li>
+<li>feat(portals): expand SRI checks, enable hygiene sri-files, and guard static-demo artifact fetches by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/21">https://github.com/avd-ops/avd-toolkit/pull/21</a></li>
+<li>fix(benchmark): only require redactedArtifactSha256 on passing keep groups by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/22">https://github.com/avd-ops/avd-toolkit/pull/22</a></li>
+<li>fix(benchmark): isolate child pwsh stdout and handle unprovisioned KQL tables by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/23">https://github.com/avd-ops/avd-toolkit/pull/23</a></li>
+<li>fix(benchmark): align KQL graphics table to WVDConnectionGraphicsDataPreview by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/28">https://github.com/avd-ops/avd-toolkit/pull/28</a></li>
+<li>feat(standards): restore weekly pins.yml, add intake scorecard, harden scripts, refresh drifted Learn pins by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/29">https://github.com/avd-ops/avd-toolkit/pull/29</a></li>
+<li>fix(security): harden release, image, and live-benchmark workflows by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/30">https://github.com/avd-ops/avd-toolkit/pull/30</a></li>
+<li>chore(deps): consolidate Dependabot docker group and use pyproject.toml SOT by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/31">https://github.com/avd-ops/avd-toolkit/pull/31</a></li>
+<li>chore(deps): update azure-keyvault-secrets requirement from &gt;=4.9.0 to &gt;=4.12.0 in /workbench by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/37">https://github.com/avd-ops/avd-toolkit/pull/37</a></li>
+<li>chore(deps): update azure-functions requirement from &gt;=1.21.0 to &gt;=1.26.0 in /workbench by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/38">https://github.com/avd-ops/avd-toolkit/pull/38</a></li>
+<li>chore(deps): update azure-storage-blob requirement from &gt;=12.24.0 to &gt;=12.31.1 in /workbench by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/40">https://github.com/avd-ops/avd-toolkit/pull/40</a></li>
+<li>chore(ci): bump reusable-hygiene SHA to avd-ops#617 and trigger CodeQL on deploy/** by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/41">https://github.com/avd-ops/avd-toolkit/pull/41</a></li>
+<li>feat(deploy): add -OfflineOnly, -ApprovedMirrorUrl, and PKI checks by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/35">https://github.com/avd-ops/avd-toolkit/pull/35</a></li>
+<li>chore(deps): update azure-identity requirement from &gt;=1.21.0 to &gt;=1.27.1 in /workbench by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/39">https://github.com/avd-ops/avd-toolkit/pull/39</a></li>
+<li>chore(deps): bump the workbench-pip group across 1 directory with 2 updates by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/36">https://github.com/avd-ops/avd-toolkit/pull/36</a></li>
+<li>feat(workbench): implement Phase 1 five-portal admin workbench (ADR 0086) by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/42">https://github.com/avd-ops/avd-toolkit/pull/42</a></li>
+<li>fix(ci): remove paths filter from codeql.yml so ruleset CodeQL runs on all PRs by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/43">https://github.com/avd-ops/avd-toolkit/pull/43</a></li>
+<li>chore(deps): bump the release-pip group across 1 directory with 2 updates by @dependabot[bot] in <a href="https://github.com/avd-ops/avd-toolkit/pull/32">https://github.com/avd-ops/avd-toolkit/pull/32</a></li>
+<li>feat(standards): ADR 0087 Phase 2 Track A (H2.2 manifest, CAF/FederalAVD/checks/archive, Rule 1 guard) by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/44">https://github.com/avd-ops/avd-toolkit/pull/44</a></li>
+<li>feat(standards,deploy): ADR 0087 Phase 2 Track B intake closure and C11-&gt;C19 v2-&gt;C21 scenarios by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/47">https://github.com/avd-ops/avd-toolkit/pull/47</a></li>
+<li>docs(workbench): record Phase 1 CodeQL, Dependabot, CLI, and release rules by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/46">https://github.com/avd-ops/avd-toolkit/pull/46</a></li>
+<li>feat(workbench): implement Phase 2 witness gate, MCP federation, and UTCM drift (ADR 0086) by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/48">https://github.com/avd-ops/avd-toolkit/pull/48</a></li>
+<li>feat(deploy): add connected-side offline bundle builder, verifier, and shared Az modules manifest by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/50">https://github.com/avd-ops/avd-toolkit/pull/50</a></li>
+<li>feat(deploy): move Azure Double spike tests and workflow to avd-toolkit by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/49">https://github.com/avd-ops/avd-toolkit/pull/49</a></li>
+<li>feat(workbench): implement Phase 3 ClickOps runbooks and Hosted 5-plane posture parity (ADR 0086) by @nickprignano in <a href="https://github.com/avd-ops/avd-toolkit/pull/52">https://github.com/avd-ops/avd-toolkit/pull/52</a></li>
+</ul>
+<h2>New Contributors</h2>
+<ul>
+<li>@nickprignano made their first contribution in <a href="https://github.com/avd-ops/avd-toolkit/pull/14">https://github.com/avd-ops/avd-toolkit/pull/14</a></li>
+<li>@dependabot[bot] made their first contribution in <a href="https://github.com/avd-ops/avd-toolkit/pull/10">https://github.com/avd-ops/avd-toolkit/pull/10</a></li>
+</ul>
+<p><strong>Full Changelog</strong>: <a href="https://github.com/avd-ops/avd-toolkit/commits/workbench/v0.4.0">https://github.com/avd-ops/avd-toolkit/commits/workbench/v0.4.0</a></p>
+
+</div>
+<div class="rel-assets"><p class="rm-meta"><strong>Assets:</strong> <a class="mono" href="https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd-toolkit-workbench-0.4.0.cdx.json">avd-toolkit-workbench-0.4.0.cdx.json</a> (861 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd-toolkit-workbench-0.4.0.cdx.json.sha256">avd-toolkit-workbench-0.4.0.cdx.json.sha256</a> (103 B) &middot; <a class="mono" href="https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd_swarm_mcp-0.4.0-py3-none-any.whl">avd_swarm_mcp-0.4.0-py3-none-any.whl</a> (621.3 KB) &middot; <a class="mono" href="https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.0/avd_swarm_mcp-0.4.0-py3-none-any.whl.sha256">avd_swarm_mcp-0.4.0-py3-none-any.whl.sha256</a> (103 B)</p></div>
+<p class="rm-meta"><a href="https://github.com/avd-ops/avd-toolkit/releases/tag/workbench/v0.4.0">View release on GitHub</a> &middot; <a href="family/avd-toolkit.html">Repo guide</a></p>
+</article>
 <article class="card rm-card" id="release-avd-inspect-v1.8.1" data-release-card data-layer="assess" data-repo="avd-inspect" data-channel="stable">
 <div class="rm-top"><span class="chip mono">2027-01-01</span> <span class="chip mono">avd-inspect</span> <span class="chip">assess</span> <span class="rm-stage">Stable</span></div>
 <h3><a href="https://github.com/avd-ops/avd-inspect/releases/tag/v1.8.1">avd-inspect v1.8.1</a></h3>
