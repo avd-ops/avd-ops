@@ -376,6 +376,38 @@ class TestCanonicalAndBounds(unittest.TestCase):
         self.assertEqual(len(vis3), 2)
         self.assertIs(has_sup3, False)
 
+        # L3: non-finite (NaN, +Inf, -Inf), negative, and out-of-range ints (e.g. 10**400)
+        # fail closed without OverflowError in both k-anonymity and compute_plan_fingerprint.
+        for bad_count in (float("nan"), float("inf"), float("-inf"), -1, -5.5, 2**53, 10**400):
+            vis_bad, sup_bad = apply_k_anonymity_and_complementary_suppression(
+                [{"userCount": bad_count}, {"userCount": 25}, {"userCount": 40}], k=10
+            )
+            self.assertEqual(len(vis_bad), 2, bad_count)
+            self.assertIs(sup_bad, True, bad_count)
+
+            vis_bad_comp, sup_bad_comp = apply_k_anonymity_and_complementary_suppression(
+                [{"userCount": bad_count}, {"userCount": 25}], k=10
+            )
+            self.assertEqual(vis_bad_comp, [], bad_count)
+            self.assertIs(sup_bad_comp, True, bad_count)
+
+            plan_base = {
+                "schema": "avd-workload-plan/v1",
+                "cohorts": [{"userCount": 25, "cohortId": "a1b2c3d4"}],
+            }
+            plan_with_bad = {
+                "schema": "avd-workload-plan/v1",
+                "cohorts": [
+                    {"userCount": 25, "cohortId": "a1b2c3d4"},
+                    {"userCount": bad_count, "cohortId": "bad00001"},
+                ],
+            }
+            self.assertEqual(
+                compute_plan_fingerprint(plan_base),
+                compute_plan_fingerprint(plan_with_bad),
+                bad_count,
+            )
+
     def test_salted_cohort_id(self) -> None:
         cid1 = generate_salted_cohort_id("pool-alpha", salt_bytes=b"0123456789abcdef")
         cid2 = generate_salted_cohort_id("pool-alpha", salt_bytes=b"fedcba9876543210")
@@ -842,11 +874,61 @@ class TestSizingAndUxGate(unittest.TestCase):
         self.assertEqual(ssd_uncached_tier["sharesRequired"], 2)
         self.assertEqual(ssd_uncached_tier["billableGiB"], 64)
 
-        # HDD guardrail raises billableGiB to 7286 for 12288 IOPS and 51 for 306 MiB/s.
-        sel_hdd_iops = select_storage_tier(4096, 12288, 1000.0, ps, throughput_mibps=410, hours_per_month=730)
+        # HDD guardrail raises billableGiB to 6996 at the 12000 metadata IOPS ceiling and 51 for 306 MiB/s.
+        sel_hdd_iops = select_storage_tier(4096, 12000, 1000.0, ps, throughput_mibps=410, hours_per_month=730)
         hdd_iops_tier = next(t for t in sel_hdd_iops["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
-        self.assertEqual(hdd_iops_tier["billableGiB"], 7286)
+        self.assertEqual(hdd_iops_tier["sharesRequired"], 1)
+        self.assertEqual(hdd_iops_tier["billableGiB"], 6996)
+        self.assertEqual(hdd_iops_tier["maxIops"], 12000)
         self.assertGreater(hdd_iops_tier["floorDeltaUsd"], 0.0)
+
+        # M2: HDD 12,000 metadata IOPS ceiling shards 12288 IOPS into 2 shares and rejects when allow_sharding=False.
+        sel_hdd_sharded = select_storage_tier(
+            4096, 12288, 1000.0, ps, throughput_mibps=409.6, hours_per_month=730, allow_sharding=True
+        )
+        hdd_sharded = next(t for t in sel_hdd_sharded["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        self.assertTrue(hdd_sharded["feasible"])
+        self.assertEqual(hdd_sharded["sharesRequired"], 2)
+        self.assertEqual(hdd_sharded["maxIops"], 24000)
+        self.assertEqual(hdd_sharded["billableGiB"], 4096)
+
+        sel_hdd_noshard = select_storage_tier(
+            4096, 12288, 1000.0, ps, throughput_mibps=409.6, hours_per_month=730, allow_sharding=False
+        )
+        hdd_noshard = next(t for t in sel_hdd_noshard["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
+        self.assertFalse(hdd_noshard["feasible"])
+        self.assertEqual(hdd_noshard["status"], "iops-ceiling-exceeded")
+        self.assertEqual(hdd_noshard["maxIops"], 12000)
+
+        # M2: provisioned_tp aligns with ceiled tp_per_share (409.6 -> 410 MiB/s => $704.03 on centralus rates).
+        from scripts.sizing_cost_engine.sizing import (
+            FILES_V2_HDD_MAX_IOPS,
+            _eval_files_v2,
+        )
+
+        ps_centralus_hdd = {
+            "gibHourUsd": _m(0.000012),
+            "iopsHourUsd": _m(0.000068),
+            "throughputMibpsHourUsd": _m(0.000101),
+            "minGiB": 32,
+            "freeIopsBase": 0,
+            "freeIopsPerGiB": 0,
+            "freeThroughputBaseMibps": 0,
+            "freeThroughputPerGiBMibps": 0,
+        }
+        ev_4096 = _eval_files_v2(
+            "filesProvisionedV2Hdd",
+            4096,
+            12288,
+            1000.0,
+            ps_centralus_hdd,
+            max_share_iops=FILES_V2_HDD_MAX_IOPS,
+            max_throughput_mibps=5120,
+            throughput_mibps=409.6,
+            hours_per_month=730,
+        )
+        self.assertEqual(ev_4096["billableGiB"], 7286)
+        self.assertEqual(ev_4096["monthlyCostUsd"], 704.03)
 
         sel_hdd_tp = select_storage_tier(32, 500, 100.0, ps, throughput_mibps=306, hours_per_month=730)
         hdd_tp_tier = next(t for t in sel_hdd_tp["evaluatedTiers"] if t["tier"] == "filesProvisionedV2Hdd")
@@ -951,6 +1033,49 @@ class TestAutoscaleAndTco(unittest.TestCase):
         self.assertEqual(gov_res["models"]["sp1y"]["status"], "unavailable")
         self.assertIsNone(gov_res["models"]["sp1y"]["monthlyUsd"])
 
+    def test_h4_exact_decimal_ri_trap_boundaries_and_invalid_term(self) -> None:
+        from scripts.sizing_cost_engine.pricing import ri_hourly_from_total
+        from scripts.sizing_cost_engine.tco import _ri_hourly_dec_from_total
+
+        # Standard_D8as_v6 ri3y: exact 33.661878...% -> rounded 33.66%.
+        # At duty = 33.660939%, exact Decimal must detect RI trap (True), avoiding false negative.
+        d8as_v6 = {
+            "ahbHourly": _m(0.41),
+            "windowsPaygHourly": _m(0.778),
+            "sp1yHourly": _m(0.24928),
+            "sp3yHourly": _m(0.16605),
+            "ri1yTotal": _m(1877.0, "perTermUpfront", "upfront-total"),
+            "ri3yTotal": _m(3627.0, "perTermUpfront", "upfront-total"),
+        }
+        res_d8 = compute_five_models(
+            d8as_v6, total_hosts=10, active_host_hours=7300 * 0.33660939, ahub_eligible_attested=True
+        )
+        self.assertEqual(res_d8["models"]["ri3y"]["breakEvenUtilizationPct"], 33.66)
+        self.assertIs(res_d8["models"]["ri3y"]["riTrapDetected"], True)
+
+        # Standard_D2as_v6 ri1y: exact 51.979430...% -> rounded 51.98%.
+        # At duty = 51.979715%, exact Decimal must NOT trigger RI trap (False), avoiding false positive.
+        d2as_v6 = {
+            "ahbHourly": _m(0.103),
+            "windowsPaygHourly": _m(0.195),
+            "sp1yHourly": _m(0.062624),
+            "sp3yHourly": _m(0.041715),
+            "ri1yTotal": _m(469.0, "perTermUpfront", "upfront-total"),
+            "ri3yTotal": _m(907.0, "perTermUpfront", "upfront-total"),
+        }
+        res_d2 = compute_five_models(
+            d2as_v6, total_hosts=10, active_host_hours=7300 * 0.51979715, ahub_eligible_attested=True
+        )
+        self.assertEqual(res_d2["models"]["ri1y"]["breakEvenUtilizationPct"], 51.98)
+        self.assertIs(res_d2["models"]["ri1y"]["riTrapDetected"], False)
+
+        # Invalid ri_years (including bool True/False since bool subclasses int) raises PricingError.
+        for bad_term in (0, 2, 5, True, False):
+            with self.assertRaises(PricingError):
+                _ri_hourly_dec_from_total(1000.0, bad_term)
+            with self.assertRaises(PricingError):
+                ri_hourly_from_total(1000.0, bad_term)
+
     def test_all_7_for_presets_and_reused_workspace_grant(self) -> None:
         comm = _make_synthetic_catalog()["regions"]["commercial:eastus2"]
         for preset in FOR_PRESETS:
@@ -1008,7 +1133,88 @@ class TestPlacementAndHandoffs(unittest.TestCase):
         self.assertEqual(len(VALID_TARGETS), 10)
         self.assertNotIn("dev-box", VALID_TARGETS)
         self.assertNotIn("avd-classic", VALID_TARGETS)
-        self.assertEqual(len(CANONICAL_RULE_IDS), 15)
+        self.assertEqual(len(CANONICAL_RULE_IDS), 17)
+        self.assertIn("avd-remoteapp-full-desktop", CANONICAL_RULE_IDS)
+        self.assertIn("win365-reserve-contingency-only", CANONICAL_RULE_IDS)
+
+        # Every ruleId emitted by stage1_eliminate_targets must be in CANONICAL_RULE_IDS.
+        emitted_ids: set[str] = set()
+        for cohort, env in (
+            (
+                {
+                    "requestedTargets": ["dev-box", "avd-classic"],
+                    "needsLocalAdmin": True,
+                    "strict1to1Isolation": True,
+                    "fullDesktopRequired": True,
+                    "gpuRequired": True,
+                    "connectivity": "disconnected",
+                },
+                "gcch",
+            ),
+            ({"multiSessionRequired": True, "osFamily": "client"}, "commercial"),
+            ({"identityLane": "entra-ds"}, "commercial"),
+            ({"gatewayPrivateLinkRequired": True}, "commercial"),
+            ({}, "commercial"),  # win365-reserve-contingency-only
+            ({"osFamily": "server", "identityLane": "entra-id", "azureLocalBuild": "23H2"}, "commercial"),
+        ):
+            _, elim = stage1_eliminate_targets(cohort, cloud_env=env)
+            emitted_ids.update(e["ruleId"] for e in elim)
+        self.assertEqual(len(emitted_ids), 15)
+        self.assertTrue(emitted_ids.issubset(set(CANONICAL_RULE_IDS)))
+
+    def test_stage3_tie_key_respects_ux_isolation_and_sovereign_ranks(self) -> None:
+        # Synthetic equal-(TCO, opsOverheadTier) candidates where alphabetical target order
+        # ("avd-a-pooled" < "avd-personal") previously picked a Pareto-dominated candidate.
+        c_dom = {
+            "candidateId": "avd-a-pooled:d8",
+            "target": "avd-a-pooled",
+            "status": "priced",
+            "opsOverheadTier": "azure-iaas-managed",
+            "uxIsolationFitRank": 0,
+            "sovereignFitRank": 1,
+            "recurringMonthlyTco": 100.0,
+            "sizing": {"sku": "d8", "densityBasis": "prior"},
+        }
+        c_iso = {
+            "candidateId": "avd-personal:d8",
+            "target": "avd-personal",
+            "status": "priced",
+            "opsOverheadTier": "azure-iaas-managed",
+            "uxIsolationFitRank": 1,
+            "sovereignFitRank": 1,
+            "recurringMonthlyTco": 100.0,
+            "sizing": {"sku": "d8", "densityBasis": "prior"},
+        }
+        rec_iso = select_stage3_pareto_and_recommendation([c_dom, c_iso], user_count=10)
+        self.assertEqual(rec_iso["primaryCandidateId"], "avd-personal:d8")
+        self.assertTrue(c_iso["isParetoOptimal"])
+        self.assertFalse(c_dom["isParetoOptimal"])
+
+        # Sovereign tie-break when TCO, opsOverheadTier, and uxIsolationFitRank are equal.
+        c_sov_low = {
+            "candidateId": "avd-a-local:d8",
+            "target": "avd-a-local",
+            "status": "priced",
+            "opsOverheadTier": "azure-iaas-managed",
+            "uxIsolationFitRank": 1,
+            "sovereignFitRank": 1,
+            "recurringMonthlyTco": 100.0,
+            "sizing": {"sku": "d8", "densityBasis": "prior"},
+        }
+        c_sov_high = {
+            "candidateId": "avd-z-gov:d8",
+            "target": "avd-z-gov",
+            "status": "priced",
+            "opsOverheadTier": "azure-iaas-managed",
+            "uxIsolationFitRank": 1,
+            "sovereignFitRank": 2,
+            "recurringMonthlyTco": 100.0,
+            "sizing": {"sku": "d8", "densityBasis": "prior"},
+        }
+        rec_sov = select_stage3_pareto_and_recommendation([c_sov_low, c_sov_high], user_count=10)
+        self.assertEqual(rec_sov["primaryCandidateId"], "avd-z-gov:d8")
+        self.assertTrue(c_sov_high["isParetoOptimal"])
+        self.assertFalse(c_sov_low["isParetoOptimal"])
 
     def test_g5_azure_local_and_hybrid_and_sovereign(self) -> None:
         # Azure Local 23H2 + out-of-N-6 eliminated; avd-hybrid blocks client multi-session.

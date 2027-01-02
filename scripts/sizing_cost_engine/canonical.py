@@ -301,6 +301,14 @@ def jcs_dumps(obj: Any) -> bytes:
     return _jcs_encode(normalized).encode("utf-8")
 
 
+def _is_valid_cohort_count(val: Any) -> bool:
+    if val is None or isinstance(val, bool) or not isinstance(val, (int, float)):
+        return False
+    if isinstance(val, float) and not math.isfinite(val):
+        return False
+    return 0 <= val <= MAX_SAFE_INT
+
+
 def compute_plan_fingerprint(plan_dict: dict[str, Any]) -> str:
     """Compute sha256:<64-hex> over visible surviving exported projection of plan_dict."""
     projection = copy.deepcopy(plan_dict)
@@ -317,7 +325,7 @@ def compute_plan_fingerprint(plan_dict: dict[str, Any]) -> str:
             if (
                 isinstance(user_count, (int, float))
                 and not isinstance(user_count, bool)
-                and user_count < 10
+                and (not _is_valid_cohort_count(user_count) or user_count < 10)
             ):
                 continue
             visible.append(cohort)
@@ -343,11 +351,8 @@ def apply_k_anonymity_and_complementary_suppression(
 
     for cohort in cohorts:
         raw_count = cohort.get("userCount", cohort.get("user_count"))
-        if raw_count is None or isinstance(raw_count, bool) or not isinstance(raw_count, (int, float)):
-            # Fail closed: cohort without valid count is suppressed.
-            any_suppressed = True
-            continue
-        if raw_count < k:
+        if not _is_valid_cohort_count(raw_count) or raw_count < k:
+            # Fail closed: invalid, non-finite, out-of-range, negative, or < k cohort is suppressed.
             any_suppressed = True
             continue
         visible.append(cohort)
