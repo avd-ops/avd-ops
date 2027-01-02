@@ -715,6 +715,9 @@
     <loc>https://avd-ops.dev/standards/sources/agent-365-local-agents.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/amazon-dcv-protocol.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/amba-avd.html</loc>
   </url>
   <url>
@@ -728,6 +731,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/anf-replication.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/apache-guacamole-protocol.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/app-attach-msix-image.html</loc>
@@ -869,6 +875,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-host-pool-types.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/avd-hostpools-logs.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/avd-hybrid-deploy.html</loc>
@@ -1060,6 +1069,12 @@
     <loc>https://avd-ops.dev/standards/sources/azure-mcp.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-nvv3-retirement.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/azure-nvv4-retirement.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/azure-pen-testing.html</loc>
   </url>
   <url>
@@ -1124,6 +1139,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/capacity-reservation.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/citrix-hdx-edt.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/commitment-choice.html</loc>
@@ -1333,6 +1351,9 @@
     <loc>https://avd-ops.dev/standards/sources/hostpool-api-changelog.html</loc>
   </url>
   <url>
+    <loc>https://avd-ops.dev/standards/sources/hp-anyware-pcoip-ultra.html</loc>
+  </url>
+  <url>
     <loc>https://avd-ops.dev/standards/sources/</loc>
   </url>
   <url>
@@ -1367,6 +1388,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/intune-usgov-endpoints.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/kasmvnc-protocol.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/kerberos-clock-skew.html</loc>
@@ -1412,6 +1436,9 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/nvidia-noca.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/standards/sources/omnissa-blast-extreme.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/standards/sources/onedrive-vdi.html</loc>

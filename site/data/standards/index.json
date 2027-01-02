@@ -310,6 +310,34 @@
       ]
     },
     {
+      "id": "amazon-dcv-protocol",
+      "title": "Amazon DCV Administrator Guide (Transport and Parameters)",
+      "url": "https://docs.aws.amazon.com/dcv/latest/adminguide/config-param-ref.html",
+      "pin": "https://web.archive.org/web/20261220073217/https://docs.aws.amazon.com/dcv/latest/adminguide/config-param-ref.html",
+      "archive": "https://web.archive.org/web/20261220073217/https://docs.aws.amazon.com/dcv/latest/adminguide/config-param-ref.html",
+      "read": "2027-01-02",
+      "license": "AWS documentation (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "protocol"
+      ],
+      "notes": "Pinned via Wayback snapshot of Amazon DCV configuration parameter reference (formerly NICE DCV). Overview documentation is archived at docs.aws.amazon.com/dcv/latest/adminguide/what-is-dcv.html (snapshot 20261205191833). Neutral interoperability reference per Decision 0036.",
+      "claims": [
+        {
+          "id": "quic-and-websocket-ports",
+          "says": "Amazon DCV uses QUIC over UDP 8443 for native clients when enabled and reachable, falling back to HTTPS/WebSocket over TCP 8443; web browser clients use WebSocket over TCP 8443 and do not support QUIC.",
+          "kind": "published"
+        },
+        {
+          "id": "codecs-and-lossless-refinement",
+          "says": "Amazon DCV supports adaptive H.264 encoding (with an LZ4 option), automatic lossless RGB static-region refinement, and optional YUV 4:4:4 High Color Accuracy mode.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
       "id": "amba-avd",
       "title": "Azure Monitor Baseline Alerts, Azure Virtual Desktop pattern",
       "url": "https://azure.github.io/azure-monitor-baseline-alerts/patterns/specialized/avd/",
@@ -457,6 +485,29 @@
         {
           "id": "zone-and-region-together",
           "says": "One source volume can carry both a cross-zone and a cross-region replication relationship (cross-zone-region replication), with at most two destination volumes.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
+      "id": "apache-guacamole-protocol",
+      "title": "Apache Guacamole Architecture and Protocol",
+      "url": "https://guacamole.apache.org/doc/gug/guacamole-architecture.html",
+      "pin": "https://web.archive.org/web/20261128115023/https://guacamole.apache.org/doc/gug/guacamole-architecture.html",
+      "archive": "https://web.archive.org/web/20261128115023/https://guacamole.apache.org/doc/gug/guacamole-architecture.html",
+      "read": "2027-01-02",
+      "license": "Apache-2.0 documentation (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "protocol"
+      ],
+      "notes": "Pinned via Wayback snapshot of Apache Guacamole architecture manual. Neutral interoperability reference per Decision 0036.",
+      "claims": [
+        {
+          "id": "guacd-html5-gateway",
+          "says": "Apache Guacamole provides an agentless HTML5 gateway where guacd translates RDP, VNC, and SSH into HTTP/WebSocket drawing instructions using WebP, PNG, and JPEG over TCP.",
           "kind": "published"
         }
       ]
@@ -1620,7 +1671,7 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/connection-latency",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20261207013026/https://learn.microsoft.com/en-us/azure/virtual-desktop/connection-latency",
-      "read": "2026-12-16",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "benchmarks",
@@ -1635,6 +1686,16 @@
         {
           "id": "graphics-baseline-caveat",
           "says": "ConnectionGraphicsDataPreview emits at most once every two minutes only when quality is Okay or Bad, never for Good intervals, so it is not a reliable environment baseline.",
+          "kind": "published"
+        },
+        {
+          "id": "classification-edge-gaps",
+          "says": "Published bands leave exact 15 fps unspecified between below 15 and above 15 fps, define Okay as all frames in a single second taking 150 to 300 ms (leaving mixed seconds unspecified), and label the worst tier Poor in prose versus Bad in the table.",
+          "kind": "published"
+        },
+        {
+          "id": "worst-frame-delay-amplification",
+          "says": "EndToEndDelayInMs logs the highest (worst) frame delay in each 2-minute interval, amplifying selection bias beyond the omitted Good intervals.",
           "kind": "published"
         }
       ]
@@ -2185,7 +2246,7 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/graphics-enable-gpu-acceleration",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20261207013027/https://learn.microsoft.com/en-us/azure/virtual-desktop/graphics-enable-gpu-acceleration",
-      "read": "2026-12-22",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "assessment",
@@ -2230,12 +2291,17 @@
         },
         {
           "id": "hevc-prerequisites",
-          "says": "HEVC hardware encoding needs a GPU host on Windows 10 or 11, a desktop (not RemoteApp), multimedia redirection removed, and a client GPU that decodes HEVC; it falls back to 4:2:0 chroma and, when unavailable, to AVC.",
+          "says": "HEVC hardware encoding needs a GPU host on Windows 10 or 11 (on NVIDIA GPU hosts, NVIDIA GRID driver 16.2 (537.13)+), a desktop (not RemoteApp), multimedia redirection removed, and a client with 4K 4:2:0 HEVC hardware decode (Windows App 2.0 build 503+ or RD app 1.2 build 6081+); it falls back to 4:2:0 chroma and, when unavailable, to AVC.",
           "kind": "published"
         },
         {
           "id": "verify-by-event",
           "says": "Host events 162 and 170 show whether AVC 444, HEVC and hardware encoding are in use.",
+          "kind": "published"
+        },
+        {
+          "id": "retired-gpu-table-lag",
+          "says": "The supported GPU VM sizes table still lists NVv3 and NVv4 series after their September 30, 2026 Azure VM retirement and omits NVads_V710_v5.",
           "kind": "published"
         }
       ]
@@ -2260,6 +2326,36 @@
         {
           "id": "limit-can-be-exceeded",
           "says": "Under high concurrent connection load, sessions on a host can exceed the maximum session limit.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
+      "id": "avd-hostpools-logs",
+      "title": "Supported logs for Microsoft.DesktopVirtualization/hostPools",
+      "url": "https://learn.microsoft.com/azure/azure-monitor/reference/supported-logs/microsoft-desktopvirtualization-hostpools-logs",
+      "pin": "Learn git_commit_id 5a27272360316be63f1f0f5c927e0a65046e8532, updated_at 2026-08-21",
+      "archive": "https://web.archive.org/web/20241214022058/https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-logs/microsoft-desktopvirtualization-hostpools-logs",
+      "read": "2027-01-02",
+      "license": "Microsoft Learn content (link only)",
+      "areas": [
+        "collection",
+        "assessment"
+      ],
+      "pillars": [
+        "protocol",
+        "monitoring",
+        "finops"
+      ],
+      "claims": [
+        {
+          "id": "analytics-tier-only-and-export-cost",
+          "says": "WVDConnectionNetworkData, WVDConnectionGraphicsDataPreview, and WVDMultiLinkAdd support Analytics plan only (Supports basic log plan = No on this page; Auxiliary/Lake = No on the individual table pages) and carry Costs to export = Yes.",
+          "kind": "published"
+        },
+        {
+          "id": "dcr-transform-support",
+          "says": "WVDConnectionNetworkData supports ingestion-time transformation, whereas WVDConnectionGraphicsDataPreview and WVDMultiLinkAdd do not.",
           "kind": "published"
         }
       ]
@@ -3381,7 +3477,7 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/required-fqdn-endpoint",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20261124184108/https://learn.microsoft.com/en-us/azure/virtual-desktop/required-fqdn-endpoint",
-      "read": "2026-12-21",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "assessment",
@@ -3427,6 +3523,14 @@
           "id": "url-check-tool",
           "says": "The AVD Agent URL Tool checks the list from a session host.",
           "kind": "published"
+        },
+        {
+          "id": "usgov-turn-tab-asymmetry",
+          "says": "The Azure Government section lists the TURN UDP 3478 endpoint range on the Session host virtual machines tab while omitting it from the End user devices tab, and uses *.service.windows.usgovcloud.microsoft and *.wvd.azure.us for Reverse Connect.",
+          "kind": "published",
+          "clouds": [
+            "usgov"
+          ]
         }
       ]
     },
@@ -4650,6 +4754,52 @@
       ]
     },
     {
+      "id": "azure-nvv3-retirement",
+      "title": "NVv3-series Azure VM retirement",
+      "url": "https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/retirement/nvv3-series-retirement",
+      "pin": "Learn git_commit_id 17bcf518e4fa4621fc961caad472853265057a04, updated_at 2026-11-30",
+      "archive": "https://web.archive.org/web/20260805002852/https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/lifecycle/retirement/nvv3-series-retirement",
+      "read": "2027-01-02",
+      "license": "Microsoft Learn content (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "capacity",
+        "protocol"
+      ],
+      "claims": [
+        {
+          "id": "retired-2026-09-30",
+          "says": "NVv3-series Azure VMs retired on September 30, 2026, with a documented regional extension for UAE North.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
+      "id": "azure-nvv4-retirement",
+      "title": "NVv4-series Azure VM retirement",
+      "url": "https://learn.microsoft.com/azure/virtual-machines/sizes/lifecycle/retirement/nvv4-retirement",
+      "pin": "Learn git_commit_id 17bcf518e4fa4621fc961caad472853265057a04, updated_at 2026-11-30",
+      "archive": "https://web.archive.org/web/20260805002852/https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/lifecycle/retirement/nvv4-retirement",
+      "read": "2027-01-02",
+      "license": "Microsoft Learn content (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "capacity",
+        "protocol"
+      ],
+      "claims": [
+        {
+          "id": "retired-2026-09-30",
+          "says": "NVv4-series Azure VMs retired on September 30, 2026.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
       "id": "azure-pen-testing",
       "title": "Penetration testing in Azure",
       "url": "https://learn.microsoft.com/azure/security/fundamentals/pen-testing",
@@ -5477,6 +5627,39 @@
       ]
     },
     {
+      "id": "citrix-hdx-edt",
+      "title": "Citrix HDX Adaptive Transport (EDT) and Thinwire Graphics",
+      "url": "https://docs.citrix.com/en-us/citrix-virtual-apps-desktops/technical-overview/hdx/adaptive-transport.html",
+      "pin": "https://web.archive.org/web/20221108151324/https://docs.citrix.com/en-us/citrix-virtual-apps-desktops/technical-overview/hdx/adaptive-transport.html",
+      "archive": "https://web.archive.org/web/20221108151324/https://docs.citrix.com/en-us/citrix-virtual-apps-desktops/technical-overview/hdx/adaptive-transport.html",
+      "read": "2027-01-02",
+      "license": "Citrix documentation (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "protocol"
+      ],
+      "notes": "Pinned via Wayback snapshot of Citrix Adaptive Transport docs; Thinwire codec guidance is also archived at docs.citrix.com/en-us/citrix-virtual-apps-desktops/graphics/thinwire.html (snapshot 20241205122613). Neutral interoperability reference per Decision 0036.",
+      "claims": [
+        {
+          "id": "edt-ports-and-fallback",
+          "says": "Citrix HDX Enlightened Data Transport (EDT) runs over UDP using DTLS on UDP 443 externally from client to NetScaler Gateway, EDT/CGP on UDP 2598 internally from Gateway to VDA with Session Reliability, or UDP 1494 without Session Reliability, falling back to TCP on the matching port.",
+          "kind": "published"
+        },
+        {
+          "id": "edt-loss-tolerant-mode",
+          "says": "EDT Loss Tolerant Mode activates under high latency or packet loss (default 300 ms RTT or 5% packet loss thresholds) to keep interactive sessions responsive.",
+          "kind": "published"
+        },
+        {
+          "id": "thinwire-codecs",
+          "says": "Thinwire supports selective H.264, H.265, and AV1 video encoding, Build-to-Lossless refinement for sharp static regions, and YUV 4:4:4 or 4:2:0 chroma modes.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
       "id": "commitment-choice",
       "title": "Decide between a savings plan and a reservation (Microsoft Cost Management)",
       "url": "https://learn.microsoft.com/azure/cost-management-billing/savings-plan/decide-between-savings-plan-reservation",
@@ -5565,7 +5748,7 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/configure-rdp-shortpath",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20260528063844/https://learn.microsoft.com/en-us/azure/virtual-desktop/configure-rdp-shortpath",
-      "read": "2026-12-21",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "collection",
@@ -5575,7 +5758,7 @@
         "commercial",
         "usgov"
       ],
-      "notes": "The page's Log Analytics example reads WVDConnections.UdpUse; the table reference lists TransportType and no UdpUse (obs:transport-column-names-disagree).",
+      "notes": "Rebranded to Direct Stream (DS) while Intune, GPO, and portal names retain RDP during transition. The Log Analytics example reads WVDConnections.UdpUse, while the table reference lists TransportType (obs:transport-column-names-disagree). The TURN public-cloud-only statement conflicts with rdp-shortpath and rdp-multipath.",
       "claims": [
         {
           "id": "four-options",
@@ -7529,15 +7712,21 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/graphics-chroma-value-increase-4-4-4",
       "pin": "Learn git_commit_id 1775de02212032150bdac28deed32d92c928e8b8, updated_at 2025-06-21",
       "archive": "https://web.archive.org/web/20251216010340/https://learn.microsoft.com/en-us/azure/virtual-desktop/graphics-chroma-value-increase-4-4-4",
-      "read": "2026-10-21",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "assessment"
       ],
+      "notes": "Directly contradicts ref:avd-gpu-acceleration#verify-by-event (host Event IDs 162 and 170) on whether 4:4:4 can be verified without Microsoft Support.",
       "claims": [
         {
           "id": "only-support-verifies",
           "says": "Whether a session runs at 4:4:4 can only be confirmed by Microsoft Support from telemetry.",
+          "kind": "published"
+        },
+        {
+          "id": "no-gpu-required",
+          "says": "GPU hardware acceleration is not required to configure AVC/H.264 4:4:4 graphics mode via policy.",
           "kind": "published"
         }
       ]
@@ -7548,7 +7737,7 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/graphics-encoding",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20261030141950/https://learn.microsoft.com/en-us/azure/virtual-desktop/graphics-encoding",
-      "read": "2026-12-22",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "assessment"
@@ -7563,6 +7752,11 @@
         {
           "id": "codecs",
           "says": "RDP can encode with AVC (H.264) and, on a suitable GPU host, HEVC (H.265), decoded in hardware on the client.",
+          "kind": "published"
+        },
+        {
+          "id": "avc444-no-gpu-required",
+          "says": "GPU hardware acceleration is not required to configure AVC/H.264 4:4:4 chroma mode (Prioritize H.264/AVC 444 Graphics mode plus Image quality set to High); AV1 is not documented on this page.",
           "kind": "published"
         }
       ]
@@ -7626,6 +7820,34 @@
         {
           "id": "private-link-udp-preview-only",
           "says": "The Private Link UDP flag (allowRDPShortPathWithPrivateLink) was added in 2025-09-01-preview, absent from GA 2025-10-10, re-added in 2025-11-01-preview, and is present in GA 2026-04-16.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
+      "id": "hp-anyware-pcoip-ultra",
+      "title": "HP Anyware End of Life Announcement (PCoIP Ultra)",
+      "url": "https://anyware.hp.com/hp-anyware-end-of-life",
+      "pin": "https://web.archive.org/web/20260413133915/https://anyware.hp.com/hp-anyware-end-of-life",
+      "archive": "https://web.archive.org/web/20260413133915/https://anyware.hp.com/hp-anyware-end-of-life",
+      "read": "2027-01-02",
+      "license": "HP documentation (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "protocol"
+      ],
+      "notes": "Pinned via Wayback snapshot of HP Anyware EOL notice. PCoIP Ultra protocol port requirements are included as a boundary row for migration assessments. Neutral interoperability reference per Decision 0036.",
+      "claims": [
+        {
+          "id": "pcoip-ports",
+          "says": "PCoIP and PCoIP Ultra use UDP 4172 for real-time pixel, audio, and USB media traffic and TCP 4172 for session setup and fallback.",
+          "kind": "published"
+        },
+        {
+          "id": "anyware-eol-dates",
+          "says": "HP Anyware new-customer sales ended May 7, 2026; renewals run through October 31, 2027 (1-year cap), support ends October 31, 2028 for 1-year renewals, and October 31, 2029 for existing multi-year contracts.",
           "kind": "published"
         }
       ]
@@ -8034,6 +8256,29 @@
         {
           "id": "graph-usgov-endpoint",
           "says": "Microsoft Intune in GCC High and DoD is administered through intune.microsoft.us and queried through the sovereign Microsoft Graph endpoint at graph.microsoft.us.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
+      "id": "kasmvnc-protocol",
+      "title": "KasmVNC Browser-Native Remote Display Server",
+      "url": "https://kasmweb.com/kasmvnc",
+      "pin": "https://web.archive.org/web/20250929102637/https://kasmweb.com/kasmvnc",
+      "archive": "https://web.archive.org/web/20250929102637/https://kasmweb.com/kasmvnc",
+      "read": "2027-01-02",
+      "license": "GPL-2.0 documentation (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "protocol"
+      ],
+      "notes": "Pinned via Wayback snapshot of KasmVNC overview. Neutral interoperability reference per Decision 0036.",
+      "claims": [
+        {
+          "id": "browser-websocket-webrtc",
+          "says": "KasmVNC delivers a browser-native display server over WebSocket or WebRTC using multi-threaded WebP and JPEG encoding, orchestrated for multi-session containers by Kasm Workspaces.",
           "kind": "published"
         }
       ]
@@ -8624,6 +8869,34 @@
       ]
     },
     {
+      "id": "omnissa-blast-extreme",
+      "title": "Omnissa Horizon Blast Extreme Display Protocol",
+      "url": "https://techzone.omnissa.com/resource/omnissa-horizon-blast-extreme-display-protocol",
+      "pin": "https://web.archive.org/web/20260927023054/https://techzone.omnissa.com/resource/omnissa-horizon-blast-extreme-display-protocol",
+      "archive": "https://web.archive.org/web/20260927023054/https://techzone.omnissa.com/resource/omnissa-horizon-blast-extreme-display-protocol",
+      "read": "2027-01-02",
+      "license": "Omnissa documentation (link only)",
+      "areas": [
+        "assessment"
+      ],
+      "pillars": [
+        "protocol"
+      ],
+      "notes": "Pinned via Wayback snapshot of Omnissa Tech Zone Blast Extreme display protocol reference. Neutral interoperability reference per Decision 0036.",
+      "claims": [
+        {
+          "id": "blast-ports-and-fallback",
+          "says": "Blast Extreme uses UDP/BEAT on TCP/UDP 8443 (or port 443 sharing) externally from client to Unified Access Gateway and TCP/UDP 22443 internally from UAG or Connection Server to Horizon Agent, with TCP fallback and no UDP transport on Linux desktops.",
+          "kind": "published"
+        },
+        {
+          "id": "blast-codecs",
+          "says": "Blast Extreme combines software BlastCodec with hardware-accelerated H.264, HEVC (including 4:4:4 chroma), and AV1 encoding depending on host and client GPU support.",
+          "kind": "published"
+        }
+      ]
+    },
+    {
       "id": "onedrive-vdi",
       "title": "Use the sync app on virtual desktops (OneDrive VDI support)",
       "url": "https://learn.microsoft.com/sharepoint/sync-vdi-support",
@@ -9180,11 +9453,15 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/rdp-multipath",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20260417005811/https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-multipath",
-      "read": "2026-12-21",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "assessment",
         "collection"
+      ],
+      "clouds": [
+        "commercial",
+        "usgov"
       ],
       "claims": [
         {
@@ -9194,7 +9471,7 @@
         },
         {
           "id": "client-floors",
-          "says": "Windows App for Windows 2.0 from build 559 gives multiple UDP paths, from build 1069 adds redundant TCP paths; other platforms are in beta or unsupported.",
+          "says": "Windows App for Windows 2.0 from build 559 and macOS Beta 11.3.8 (3048) provide multiple UDP paths; Windows App for Windows 2.0 from build 1069 adds redundant TCP paths.",
           "kind": "published"
         },
         {
@@ -9211,6 +9488,14 @@
           "id": "verify-in-insights",
           "says": "Multipath use shows in the client's connection bar and in Insights' connection reliability view.",
           "kind": "published"
+        },
+        {
+          "id": "usgov-ga-preview-conflict",
+          "says": "The page contradicts itself on Azure Government: the availability table marks Multiple UDP and Redundant TCP as GA, while the Azure for US Government endpoint tab directly below marks them public preview limited to designated validation rings.",
+          "kind": "published",
+          "clouds": [
+            "usgov"
+          ]
         }
       ]
     },
@@ -9332,7 +9617,7 @@
       "url": "https://learn.microsoft.com/azure/virtual-desktop/rdp-shortpath",
       "pin": "Learn git_commit_id 87ceba2db60d405d1c325de2b4b41ca0ac857904, updated_at 2026-11-17",
       "archive": "https://web.archive.org/web/20261207013027/https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-shortpath",
-      "read": "2026-12-21",
+      "read": "2027-01-02",
       "license": "Microsoft Learn content (link only)",
       "areas": [
         "assessment"
@@ -9341,6 +9626,7 @@
         "commercial",
         "usgov"
       ],
+      "notes": "Microsoft Ignite 2026 rebranded the AVD and Windows 365 streaming stack from RDP to Direct Stream (DS), including DS Shortpath and DS Multipath, while portal, GPO, and Intune names retain RDP during transition.",
       "claims": [
         {
           "id": "udp-transport",
@@ -9386,6 +9672,14 @@
           "id": "turn-maintenance-drops",
           "says": "TURN connections can drop during relay updates; the client reconnects within seconds.",
           "kind": "published"
+        },
+        {
+          "id": "usgov-stun-turn-ga",
+          "says": "The overview page states DS Shortpath via STUN and TURN is generally available in Azure Government, contradicting configure-rdp-shortpath (TURN public cloud only) and the preview note on rdp-multipath.",
+          "kind": "published",
+          "clouds": [
+            "usgov"
+          ]
         }
       ]
     },
