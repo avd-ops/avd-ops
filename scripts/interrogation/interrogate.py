@@ -28,7 +28,7 @@ import math
 import re
 import sys
 from collections.abc import Mapping, Sequence
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from itertools import product
 from pathlib import Path
 from typing import Any
@@ -106,6 +106,26 @@ _INTERNAL_FQDN_RE = re.compile(
 )
 _IP_TOKEN_SPLIT_RE = re.compile(r'[\s"\'<>\(\)\{\},;/]+')
 _FORBIDDEN_EXPORT_KEYS = frozenset({"exactUserCount", "evidenceSaltHex", "approverRole", "approvedOn"})
+_VALID_WAIVER_APPROVER_ROLES = frozenset(
+    {"security-architect", "cloud-platform-lead", "compliance-officer", "risk-owner"}
+)
+_VALID_WAIVER_EXPIRY_DAYS = frozenset({30, 90, 180, 365})
+_VALID_WAIVER_REASON_CODES = frozenset(
+    {"regulatory-boundary", "third-party-equivalent", "product-unsupported", "accepted-risk", "transitional"}
+)
+_WAIVER_CHECK_ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,60}\Z")
+_SAMPLE_BAND_ORDER = {"10-25": 0, "26-100": 1, "100+": 2}
+_COHORT_METRIC_KEYS = (
+    "storageAccountDataIops",
+    "storageAccountMetadataIops",
+    "storageAccountThroughputMiBps",
+    "metadataCachingEnabled",
+    "hosts",
+    "poolCount",
+    "sessions",
+    "stampId",
+    "storageAccountId",
+)
 
 _T4_STANCE_VALUES: dict[str, set[str]] = {
     "infraPosture": {"consumption-first", "perimeter-enterprise", "sovereign-isolated"},
@@ -123,6 +143,10 @@ class RedactionError(ValueError):
 
 class ConstraintSchemaError(ValueError):
     """Raised when constraints.yaml or a T4 philosophy profile fails validation."""
+
+
+class SatBudgetExceededError(RuntimeError):
+    """Raised when the existential Sat() oracle hits its node budget (UNKNOWN)."""
 
 
 # ---------------------------------------------------------------------------
@@ -278,6 +302,17 @@ def load_constraints(path: str | Path | None = None) -> dict[str, Any]:
 
     for r in rules:
         r_id = r.get("id", "<unknown>")
+        if "arity" in r:
+            declared_arity = r["arity"]
+            actual_arity = len(ast_variables(r.get("when")))
+            if (
+                isinstance(declared_arity, bool)
+                or not isinstance(declared_arity, int)
+                or declared_arity != actual_arity
+            ):
+                raise ConstraintSchemaError(
+                    f"Rule {r_id!r} declares arity {declared_arity!r} but AST references {actual_arity} variables."
+                )
         r_class = r.get("class")
         if r_class in ("infeasible", "ineligible"):
             if r.get("waivable") is not False:
@@ -570,13 +605,18 @@ def _is_consistent_subset(
     b_bg: dict[str, Any],
     items: list[tuple[str, Any]],
     retired: set[tuple[str, Any]] | None = None,
+    node_budget: int = 10000,
 ) -> bool:
     merged, no_dup_conflict = _assertions_to_dict(b_bg, items)
     if not no_dup_conflict:
         return False
-    status, _ = exists_completion(hard_rules, domains, merged, retired)
+    status, _ = exists_completion(
+        hard_rules, domains, merged, retired, node_budget=node_budget
+    )
     if status == "UNKNOWN":
-        raise RuntimeError("Existential Sat() oracle hit node budget (UNKNOWN) during diagnosis.")
+        raise SatBudgetExceededError(
+            "Existential Sat() oracle hit node budget (UNKNOWN) during diagnosis."
+        )
     return status == "SAT"
 
 
@@ -586,15 +626,22 @@ def quick_xplain(
     b_bg: dict[str, Any],
     c_ordered: list[tuple[str, Any]],
     retired: set[tuple[str, Any]] | None = None,
+    node_budget: int = 10000,
 ) -> list[tuple[str, Any]]:
     """Junker (2004) QuickXPlain returning a Minimal Unsatisfiable Subset (MUS)."""
-    if not c_ordered or _is_consistent_subset(hard_rules, domains, b_bg, c_ordered, retired):
+    if not c_ordered or _is_consistent_subset(
+        hard_rules, domains, b_bg, c_ordered, retired, node_budget=node_budget
+    ):
         return []
-    if not _is_consistent_subset(hard_rules, domains, b_bg, [], retired):
+    if not _is_consistent_subset(
+        hard_rules, domains, b_bg, [], retired, node_budget=node_budget
+    ):
         return []
 
     def _qx(bg_items: list[tuple[str, Any]], c_sub: list[tuple[str, Any]], bg_changed: bool) -> list[tuple[str, Any]]:
-        if bg_changed and not _is_consistent_subset(hard_rules, domains, b_bg, bg_items, retired):
+        if bg_changed and not _is_consistent_subset(
+            hard_rules, domains, b_bg, bg_items, retired, node_budget=node_budget
+        ):
             return []
         if len(c_sub) == 1:
             return list(c_sub)
@@ -613,15 +660,20 @@ def fast_diag(
     b_bg: dict[str, Any],
     c_ordered: list[tuple[str, Any]],
     retired: set[tuple[str, Any]] | None = None,
+    node_budget: int = 10000,
 ) -> list[tuple[str, Any]]:
     """Priority-ordered Felfernig et al. (2012) FastDiag returning preferred MCS.
 
     `c_ordered` MUST be ordered least-preferred first, most-preferred last
     (`C_prior + C_confirmed`), with `observed-c11` isolated in `b_bg`.
     """
-    if not _is_consistent_subset(hard_rules, domains, b_bg, [], retired):
+    if not _is_consistent_subset(
+        hard_rules, domains, b_bg, [], retired, node_budget=node_budget
+    ):
         raise ValueError("Immutable background constraints (b_bg) are already unsatisfiable.")
-    if not c_ordered or _is_consistent_subset(hard_rules, domains, b_bg, c_ordered, retired):
+    if not c_ordered or _is_consistent_subset(
+        hard_rules, domains, b_bg, c_ordered, retired, node_budget=node_budget
+    ):
         return []
 
     def _without(full: list[tuple[str, Any]], remove: list[tuple[str, Any]]) -> list[tuple[str, Any]]:
@@ -635,7 +687,9 @@ def fast_diag(
         return [item for idx, item in enumerate(full) if idx not in remove_indices]
 
     def _fd(c_sub: list[tuple[str, Any]], ac_items: list[tuple[str, Any]], diag_removed: bool) -> list[tuple[str, Any]]:
-        if diag_removed and _is_consistent_subset(hard_rules, domains, b_bg, ac_items, retired):
+        if diag_removed and _is_consistent_subset(
+            hard_rules, domains, b_bg, ac_items, retired, node_budget=node_budget
+        ):
             return []
         if len(c_sub) == 1:
             return list(c_sub)
@@ -656,11 +710,18 @@ def propose_replacement_repairs(
     c_ordered: list[tuple[str, Any]],
     mcs: list[tuple[str, Any]],
     retired: set[tuple[str, Any]] | None = None,
+    max_joint_tuples: int = 256,
+    node_budget: int = 10000,
 ) -> list[dict[str, Any]]:
     """Search D_std excluding retired pairs for verified consistent replacement values.
 
+    For multi-variable MCS (`len(mcs) >= 2`), verifies joint replacement tuples
+    up to `max_joint_tuples` (Spec §3.3) rather than testing each variable alone.
+    Raises `SatBudgetExceededError` if `exists_completion` returns `UNKNOWN`.
     Invariant: NEVER coerces any variable to `unknown` or `undecided`.
     """
+    if not mcs:
+        return []
     retired_next: set[tuple[str, Any]] = set(retired or set()) | set(mcs)
     # Build remaining consistent base from c_ordered \ mcs
     remaining = list(c_ordered)
@@ -671,8 +732,8 @@ def propose_replacement_repairs(
     if not ok:
         return []
 
-    repairs: list[dict[str, Any]] = []
-    for var, bad_val in mcs:
+    if len(mcs) == 1:
+        var, bad_val = mcs[0]
         verified: list[Any] = []
         for cand in domains.get(var, []):
             if cand in EPISTEMIC_STATES:
@@ -681,14 +742,66 @@ def propose_replacement_repairs(
                 continue
             trial = dict(base_dict)
             trial[var] = cand
-            status, _ = exists_completion(hard_rules, domains, trial, retired_next)
+            status, _ = exists_completion(
+                hard_rules, domains, trial, retired_next, node_budget=node_budget
+            )
+            if status == "UNKNOWN":
+                raise SatBudgetExceededError(
+                    "Existential Sat() oracle hit node budget (UNKNOWN) during repair search."
+                )
             if status == "SAT":
                 verified.append(cand)
-        repairs.append(
+        return [
             {
                 "var": var,
                 "rejectedValue": bad_val,
                 "verifiedReplacements": verified,
+            }
+        ]
+
+    vars_list = [var for var, _bad_val in mcs]
+    cand_lists: list[list[Any]] = []
+    for var, bad_val in mcs:
+        cands = [
+            cand
+            for cand in domains.get(var, [])
+            if cand not in EPISTEMIC_STATES and cand != bad_val and (var, cand) not in retired_next
+        ]
+        cand_lists.append(cands)
+
+    total_tuples = math.prod(len(c) for c in cand_lists) if cand_lists else 0
+    joint_tuples: list[dict[str, Any]] = []
+    per_var_valid: dict[str, set[Any]] = {var: set() for var in vars_list}
+    if total_tuples > 0 and max_joint_tuples > 0:
+        for idx, tup in enumerate(product(*cand_lists)):
+            if idx >= max_joint_tuples:
+                break
+            trial = dict(base_dict)
+            for var, cand in zip(vars_list, tup):
+                trial[var] = cand
+            status, _ = exists_completion(
+                hard_rules, domains, trial, retired_next, node_budget=node_budget
+            )
+            if status == "UNKNOWN":
+                raise SatBudgetExceededError(
+                    "Existential Sat() oracle hit node budget (UNKNOWN) during joint repair search."
+                )
+            if status == "SAT":
+                joint_tuples.append(dict(zip(vars_list, tup)))
+                for var, cand in zip(vars_list, tup):
+                    per_var_valid[var].add(cand)
+
+    bounded = total_tuples > max_joint_tuples
+    repairs: list[dict[str, Any]] = []
+    for var, bad_val in mcs:
+        ordered_valid = [cand for cand in domains.get(var, []) if cand in per_var_valid[var]]
+        repairs.append(
+            {
+                "var": var,
+                "rejectedValue": bad_val,
+                "verifiedReplacements": ordered_valid,
+                "jointVerifiedTuples": joint_tuples,
+                "jointSearchBounded": bounded,
             }
         )
     return repairs
@@ -713,6 +826,13 @@ def apply_sigma_bifurcation(
             f"u_sub_count ({u_sub_count}) must satisfy 1 <= u_sub_count < cohort.users ({total_users})."
         )
 
+    applied_preds = list(cohort.get("appliedPredicates", []))
+    if predicate_id in applied_preds:
+        raise ValueError(
+            f"Duplicate predicateId {predicate_id!r} already applied on cohort lineage {cohort['id']!r}."
+        )
+    next_preds = applied_preds + [predicate_id]
+
     retired_set = set(retired or set())
     scopes = variable_scopes or {}
     exc_retired = {
@@ -720,11 +840,13 @@ def apply_sigma_bifurcation(
     }
 
     if u_sub_count < 10 and not hard_break:
+        folded_cohort = dict(cohort)
+        folded_cohort["appliedPredicates"] = next_preds
         return {
             "split": False,
             "folded": True,
             "predicateId": predicate_id,
-            "cohorts": [dict(cohort)],
+            "cohorts": [folded_cohort],
         }
 
     base_users = total_users - u_sub_count
@@ -750,6 +872,7 @@ def apply_sigma_bifurcation(
         "users": base_users,
         "assignments": base_assignments,
         "retired": sorted(retired_set),
+        "appliedPredicates": next_preds,
     }
     cohort_exc = {
         "id": exc_id,
@@ -761,7 +884,20 @@ def apply_sigma_bifurcation(
         "smallCellIsolated": u_sub_count < 10,
         "assignments": exc_assignments,
         "retired": sorted(exc_retired),
+        "appliedPredicates": next_preds,
     }
+    # Preserve parent storage-account capability flag on both children, and additive
+    # storage-account totals on cohort_base only (avoiding double-counting in joint sums).
+    if "metadataCachingEnabled" in cohort:
+        cohort_base["metadataCachingEnabled"] = cohort["metadataCachingEnabled"]
+        cohort_exc["metadataCachingEnabled"] = cohort["metadataCachingEnabled"]
+    for storage_metric in (
+        "storageAccountDataIops",
+        "storageAccountMetadataIops",
+        "storageAccountThroughputMiBps",
+    ):
+        if storage_metric in cohort:
+            cohort_base[storage_metric] = cohort[storage_metric]
     return {
         "split": True,
         "folded": False,
@@ -803,6 +939,16 @@ def evaluate_aggregate_rule(
         relevant = [c for c in cohorts if c.get("mediaTier", c.get("assignments", {}).get("mediaTier")) == when_media]
     else:
         relevant = cohorts
+
+    when_caching = rule.get("whenMetadataCaching")
+    if when_caching is not None:
+        target_cache = bool(when_caching)
+        relevant = [
+            c
+            for c in relevant
+            if bool(c.get("metadataCachingEnabled", c.get("assignments", {}).get("metadataCachingEnabled", False)))
+            == target_cache
+        ]
 
     if not relevant:
         return {"ruleId": rule["id"], "metric": metric, "value": 0.0, "limit": limit, "passed": True}
@@ -889,24 +1035,51 @@ def evaluate_cost_guard(
     rate_snapshot: dict[str, Any],
     now_date: str | None = None,
     split_kind: str = "pooled-to-personal",
+    *,
+    storage_tier: str = "v1",
+    iops_per_user: float = 50.0,
+    throughput_mibps_per_user: float = 0.5,
 ) -> dict[str, Any]:
-    """Price H6.4 fixed-floor Compute Delta + Storage Delta against fallback/no-split."""
-    required_keys = (
+    """Price H6.4 fixed-floor Compute Delta + Storage Delta against fallback/no-split.
+
+    Supports Provisioned v1 (``storage_tier="v1"``) and Provisioned v2 3-dimension
+    billing (``storage_tier="v2-ssd"`` / ``"v2-hdd"``). Always enforces snapshot
+    freshness using UTC today when ``now_date`` is omitted.
+    """
+    if storage_tier not in ("v1", "v2-ssd", "v2-hdd"):
+        raise ValueError(
+            f"Unsupported storage_tier {storage_tier!r}; expected 'v1', 'v2-ssd', or 'v2-hdd'."
+        )
+
+    common_required = (
         "d8adsV5HourlyUsd",
         "d4adsV5ProxyHourlyUsd",
         "p10OsDiskMonthlyUsd",
-        "premiumFilesV1PerGibMonthlyUsd",
         "activeHoursPerMonth",
         "pooledSessionsPerHost",
         "pooledMinHosts",
         "pooledHeadroomRatio",
         "profileBaseGibPerUser",
         "profilePackingFactor",
-        "filesV1MinGib",
         "snapshotDate",
         "freshnessDays",
     )
-    for k in required_keys:
+    if storage_tier == "v1":
+        tier_required = ("premiumFilesV1PerGibMonthlyUsd", "filesV1MinGib")
+    elif storage_tier == "v2-ssd":
+        tier_required = (
+            "filesV2SsdGibHourUsd",
+            "filesV2SsdIopsHourUsd",
+            "filesV2SsdThroughputMibpsHourUsd",
+        )
+    else:
+        tier_required = (
+            "filesV2HddGibHourUsd",
+            "filesV2HddIopsHourUsd",
+            "filesV2HddThroughputMibpsHourUsd",
+        )
+
+    for k in common_required + tier_required:
         if rate_snapshot.get(k) is None:
             return {
                 "status": "unknown",
@@ -916,39 +1089,85 @@ def evaluate_cost_guard(
                 "deltaStorMo": None,
             }
 
-    if now_date is not None:
+    eff_now_date = now_date if now_date is not None else datetime.now(UTC).date().isoformat()
+    try:
         snap_dt = date.fromisoformat(str(rate_snapshot["snapshotDate"]))
-        cur_dt = date.fromisoformat(str(now_date)[:10])
-        age_days = (cur_dt - snap_dt).days
-        if age_days > int(rate_snapshot["freshnessDays"]) or age_days < 0:
-            return {
-                "status": "unknown",
-                "reason": f"stale-retail-rate-snapshot:{age_days}d",
-                "splitKind": split_kind,
-                "deltaCompMo": None,
-                "deltaStorMo": None,
-            }
+        cur_dt = date.fromisoformat(str(eff_now_date)[:10])
+    except ValueError:
+        return {
+            "status": "unknown",
+            "reason": "invalid-date",
+            "splitKind": split_kind,
+            "deltaCompMo": None,
+            "deltaStorMo": None,
+        }
+    age_days = (cur_dt - snap_dt).days
+    if age_days > int(rate_snapshot["freshnessDays"]) or age_days < 0:
+        return {
+            "status": "unknown",
+            "reason": f"stale-retail-rate-snapshot:{age_days}d",
+            "splitKind": split_kind,
+            "deltaCompMo": None,
+            "deltaStorMo": None,
+        }
 
     d8_hr = float(rate_snapshot["d8adsV5HourlyUsd"])
     d4_hr = float(rate_snapshot["d4adsV5ProxyHourlyUsd"])
     p10_mo = float(rate_snapshot["p10OsDiskMonthlyUsd"])
-    files_gib_mo = float(rate_snapshot["premiumFilesV1PerGibMonthlyUsd"])
     hours_mo = float(rate_snapshot["activeHoursPerMonth"])
     sess_per_host = float(rate_snapshot["pooledSessionsPerHost"])
     min_hosts = int(rate_snapshot["pooledMinHosts"])
     headroom = float(rate_snapshot["pooledHeadroomRatio"])
     base_gib = float(rate_snapshot["profileBaseGibPerUser"])
     pack_factor = float(rate_snapshot["profilePackingFactor"])
-    files_min_gib = float(rate_snapshot["filesV1MinGib"])
 
-    def pooled_breakdown(u: int) -> tuple[int, float, float, float]:
-        if u <= 0:
-            return 0, 0.0, 0.0, 0.0
-        hosts = max(min_hosts, math.ceil(u * (1.0 + headroom) / sess_per_host))
-        comp = hosts * d8_hr * hours_mo
-        prov_gib = max(files_min_gib, u * base_gib * pack_factor)
-        stor = prov_gib * files_gib_mo
-        return hosts, prov_gib, comp, stor
+    if storage_tier == "v1":
+        files_gib_mo = float(rate_snapshot["premiumFilesV1PerGibMonthlyUsd"])
+        files_min_gib = float(rate_snapshot["filesV1MinGib"])
+
+        def pooled_breakdown(u: int) -> tuple[int, float, float, float]:
+            if u <= 0:
+                return 0, 0.0, 0.0, 0.0
+            hosts = max(min_hosts, math.ceil(u * (1.0 + headroom) / sess_per_host))
+            comp = hosts * d8_hr * hours_mo
+            prov_gib = max(files_min_gib, u * base_gib * pack_factor)
+            stor = prov_gib * files_gib_mo
+            return hosts, prov_gib, comp, stor
+    else:
+        stor_hours = float(rate_snapshot.get("storageBillableHoursPerMonth", 730.0))
+        if storage_tier == "v2-ssd":
+            gib_hr = float(rate_snapshot["filesV2SsdGibHourUsd"])
+            iops_hr = float(rate_snapshot["filesV2SsdIopsHourUsd"])
+            mibps_hr = float(rate_snapshot["filesV2SsdThroughputMibpsHourUsd"])
+            v2_min_gib = float(rate_snapshot.get("filesV2SsdMinGib", 32.0))
+            v2_free_iops = float(rate_snapshot.get("filesV2SsdFreeIopsBase", 3000.0))
+            v2_free_mibps = float(rate_snapshot.get("filesV2SsdFreeThroughputBaseMibps", 100.0))
+            v2_min_iops = 3000.0
+            v2_min_mibps = 100.0
+        else:
+            gib_hr = float(rate_snapshot["filesV2HddGibHourUsd"])
+            iops_hr = float(rate_snapshot["filesV2HddIopsHourUsd"])
+            mibps_hr = float(rate_snapshot["filesV2HddThroughputMibpsHourUsd"])
+            v2_min_gib = float(rate_snapshot.get("filesV2HddMinGib", 32.0))
+            v2_free_iops = float(rate_snapshot.get("filesV2HddFreeIopsBase", 0.0))
+            v2_free_mibps = float(rate_snapshot.get("filesV2HddFreeThroughputBaseMibps", 0.0))
+            v2_min_iops = 500.0
+            v2_min_mibps = 60.0
+
+        def pooled_breakdown(u: int) -> tuple[int, float, float, float]:
+            if u <= 0:
+                return 0, 0.0, 0.0, 0.0
+            hosts = max(min_hosts, math.ceil(u * (1.0 + headroom) / sess_per_host))
+            comp = hosts * d8_hr * hours_mo
+            prov_gib = max(v2_min_gib, u * base_gib * pack_factor)
+            prov_iops = max(v2_min_iops, u * iops_per_user)
+            prov_mibps = max(v2_min_mibps, u * throughput_mibps_per_user)
+            stor = (
+                prov_gib * gib_hr
+                + max(0.0, prov_iops - v2_free_iops) * iops_hr
+                + max(0.0, prov_mibps - v2_free_mibps) * mibps_hr
+            ) * stor_hours
+            return hosts, prov_gib, comp, stor
 
     all_pers_comp = total_users * d4_hr * hours_mo
     all_pers_stor = total_users * p10_mo
@@ -966,7 +1185,7 @@ def evaluate_cost_guard(
         delta_stor = round(split_stor - all_pers_stor, 2)
         savings = round(all_pers_mo - split_total, 2)
         savings_pct = round((savings / all_pers_mo) * 100.0, 1) if all_pers_mo > 0 else 0.0
-        return {
+        out: dict[str, Any] = {
             "status": "priced",
             "splitKind": split_kind,
             "totalUsers": total_users,
@@ -983,6 +1202,9 @@ def evaluate_cost_guard(
             "savingsVsAllPersonalMo": savings,
             "savingsVsAllPersonalPct": savings_pct,
         }
+        if storage_tier != "v1":
+            out["storageTier"] = storage_tier
+        return out
 
     if split_kind == "pooled-to-pooled":
         base_users = total_users - exc_users
@@ -995,7 +1217,7 @@ def evaluate_cost_guard(
         delta_stor = round((b_stor + e_stor) - s_stor, 2)
         penalty_total = round(delta_comp + delta_stor, 2)
         penalty_pct = round((penalty_total / single_total) * 100.0, 1) if single_total > 0 else 0.0
-        return {
+        out = {
             "status": "priced",
             "splitKind": split_kind,
             "totalUsers": total_users,
@@ -1012,6 +1234,9 @@ def evaluate_cost_guard(
             "penaltyPct": penalty_pct,
             "fixedFloorPenaltyDisclosed": penalty_total > 0.0,
         }
+        if storage_tier != "v1":
+            out["storageTier"] = storage_tier
+        return out
 
     raise ValueError(f"Unsupported split_kind: {split_kind!r}")
 
@@ -1037,6 +1262,8 @@ def _load_json_or_yaml(source: dict[str, Any] | str | Path) -> dict[str, Any]:
 def load_philosophy_profile(
     profile_or_path: dict[str, Any] | str | Path,
     constraints_data: dict[str, Any] | None = None,
+    *,
+    node_budget: int = 10000,
 ) -> dict[str, Any]:
     """Load a T4 avd-design-philosophy/v1 profile, map all 6 stances, and run Sat() coherence."""
     profile = _load_json_or_yaml(profile_or_path)
@@ -1120,13 +1347,20 @@ def load_philosophy_profile(
     cdata = constraints_data if constraints_data is not None else load_constraints()
     hard = _hard_rules(cdata)
     domains = cdata["domains"]
-    sat_status, witness = exists_completion(hard, domains, mapped_priors)
+    sat_status, witness = exists_completion(
+        hard, domains, mapped_priors, node_budget=node_budget
+    )
     mus: list[tuple[str, Any]] = []
     mcs: list[tuple[str, Any]] = []
     if sat_status == "UNSAT":
         c_prior = sorted(mapped_priors.items())
-        mus = quick_xplain(hard, domains, {}, c_prior)
-        mcs = fast_diag(hard, domains, {}, c_prior)
+        try:
+            mus = quick_xplain(hard, domains, {}, c_prior, node_budget=node_budget)
+            mcs = fast_diag(hard, domains, {}, c_prior, node_budget=node_budget)
+        except SatBudgetExceededError:
+            sat_status = "UNKNOWN"
+            mus = []
+            mcs = []
 
     return {
         "schema": "avd-design-philosophy/v1",
@@ -1343,6 +1577,95 @@ def _load_default_rate_snapshot(
     )
 
 
+def evaluate_waiver_status(
+    waiver: Mapping[str, Any],
+    evaluation_date: str,
+) -> tuple[bool, str]:
+    """Fail-closed ADR 0065 waiver activation check without unsigned ``expired`` flags."""
+    if "expired" in waiver:
+        return False, "unsigned-expired-field-forbidden"
+    check_id = waiver.get("checkId")
+    if not isinstance(check_id, str) or not _WAIVER_CHECK_ID_RE.fullmatch(check_id):
+        return False, "missing-or-invalid-check-id"
+    reason_code = waiver.get("reasonCode")
+    if not isinstance(reason_code, str) or reason_code not in _VALID_WAIVER_REASON_CODES:
+        return False, "missing-or-invalid-reason-code"
+    if not isinstance(evaluation_date, str) or not _ISO_DATE_RE.fullmatch(evaluation_date):
+        return False, "invalid-evaluation-date"
+    try:
+        eval_dt = date.fromisoformat(evaluation_date)
+    except ValueError:
+        return False, "invalid-evaluation-date"
+
+    approver_role = waiver.get("approverRole")
+    if not isinstance(approver_role, str) or approver_role not in _VALID_WAIVER_APPROVER_ROLES:
+        return False, "missing-or-invalid-approver-role"
+
+    approved_on = waiver.get("approvedOn")
+    if not isinstance(approved_on, str) or not _ISO_DATE_RE.fullmatch(approved_on):
+        return False, "missing-or-invalid-approved-on"
+    try:
+        approved_dt = date.fromisoformat(approved_on)
+    except ValueError:
+        return False, "missing-or-invalid-approved-on"
+
+    expiry_days = waiver.get("expiryDays")
+    if (
+        isinstance(expiry_days, bool)
+        or not isinstance(expiry_days, int)
+        or expiry_days not in _VALID_WAIVER_EXPIRY_DAYS
+    ):
+        return False, "invalid-expiry-days"
+
+    evidence_hash = waiver.get("evidenceHash")
+    if not isinstance(evidence_hash, str) or not _SHA256_PREFIXED_RE.fullmatch(evidence_hash):
+        return False, "invalid-evidence-hash"
+
+    try:
+        expires_on = approved_dt + timedelta(days=expiry_days)
+    except OverflowError:
+        return False, "date-overflow"
+
+    if eval_dt < approved_dt:
+        return False, "future-approved-on"
+    if eval_dt > expires_on:
+        return False, "expired"
+    return True, "active"
+
+
+def suppress_small_cohorts(
+    cohorts: Sequence[Mapping[str, Any]],
+) -> tuple[list[dict[str, Any]], bool]:
+    """Suppress `<10`-user cohorts plus complementary cells against exact-N differencing."""
+    small: list[dict[str, Any]] = []
+    vis: list[dict[str, Any]] = []
+    for c in cohorts:
+        users = int(c.get("users", 0))
+        if (
+            users < 10
+            or bool(c.get("smallCellIsolated"))
+            or bool(c.get("suppressedBelowCellThreshold"))
+        ):
+            small.append(dict(c))
+        else:
+            vis.append(dict(c))
+
+    if not small:
+        return vis, False
+
+    if len(small) == 1 and len(vis) >= 1:
+        smallest = min(
+            vis,
+            key=lambda c: (int(c.get("users", 0)), str(c.get("id", c.get("cohortId", "")))),
+        )
+        vis.remove(smallest)
+
+    if len(vis) <= 1:
+        vis = []
+
+    return vis, True
+
+
 def run_interrogation(
     constraints_data: dict[str, Any],
     answers: dict[str, Any] | None = None,
@@ -1355,8 +1678,17 @@ def run_interrogation(
     acknowledged_tensions: list[str] | None = None,
     max_repair_iterations: int = 16,
     max_leaf_cohorts: int = 8,
+    *,
+    ahub_eligible_attested: bool = False,
+    storage_tier: str = "v1",
+    node_budget: int = 10000,
+    cohort_metrics: Mapping[str, Any] | None = None,
+    waivers: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Execute the deterministic T6 interrogation pass and return redacted bundle JSON."""
+    if max_repair_iterations < 1:
+        raise ValueError("max_repair_iterations must be >= 1.")
+
     hard = _hard_rules(constraints_data)
     soft = _soft_rules(constraints_data)
     domains = constraints_data["domains"]
@@ -1365,15 +1697,18 @@ def run_interrogation(
     rate_snapshot = (
         constraints_data["retailRateSnapshot"]
         if "retailRateSnapshot" in constraints_data
-        else _load_default_rate_snapshot()
+        else _load_default_rate_snapshot(ahub_eligible_attested=ahub_eligible_attested)
     )
     agg_rules = constraints_data.get("aggregateRules", [])
+    eff_now_date = now_date if now_date is not None else datetime.now(UTC).date().isoformat()
 
     b_bg: dict[str, Any] = dict(observed_c11 or {})
     c_prior_dict: dict[str, Any] = {}
     t4_result: dict[str, Any] | None = None
     if philosophy_profile is not None:
-        t4_result = load_philosophy_profile(philosophy_profile, constraints_data)
+        t4_result = load_philosophy_profile(
+            philosophy_profile, constraints_data, node_budget=node_budget
+        )
         c_prior_dict = dict(t4_result["mappedPriors"])
 
     # Stakeholder confirmed answers (C_confirmed)
@@ -1386,29 +1721,40 @@ def run_interrogation(
     c_ordered = c_prior_items + c_conf_items
 
     merged_known, no_dup = _assertions_to_dict(b_bg, c_ordered)
-    sat_status = "UNSAT"
-    if no_dup:
-        sat_status, _witness = exists_completion(hard, domains, merged_known, retired)
+    if t4_result is not None and t4_result["coherenceStatus"] == "UNKNOWN":
+        sat_status = "UNKNOWN"
+    else:
+        sat_status = "UNSAT"
+        if no_dup:
+            sat_status, _witness = exists_completion(
+                hard, domains, merged_known, retired, node_budget=node_budget
+            )
 
+    # Single-pass diagnosis: do not auto-mutate stakeholder answers; exit blocked with MUS/MCS/repairs.
     diagnosis_trace: list[dict[str, Any]] = []
-    repair_iters = 0
-    while sat_status == "UNSAT" and repair_iters < max_repair_iterations:
-        repair_iters += 1
-        if not _is_consistent_subset(hard, domains, b_bg, [], retired):
-            break
-        mus = quick_xplain(hard, domains, b_bg, c_ordered, retired)
-        mcs = fast_diag(hard, domains, b_bg, c_ordered, retired)
-        repairs = propose_replacement_repairs(hard, domains, b_bg, c_ordered, mcs, retired)
-        diagnosis_trace.append(
-            {
-                "iteration": repair_iters,
-                "mus": [[k, v] for k, v in mus],
-                "mcs": [[k, v] for k, v in mcs],
-                "proposedRepairs": repairs,
-            }
-        )
-        # Do not auto-mutate stakeholder answers; exit blocked with actionable MUS/MCS/repairs
-        break
+    if sat_status == "UNSAT":
+        try:
+            if _is_consistent_subset(hard, domains, b_bg, [], retired, node_budget=node_budget):
+                mus = quick_xplain(
+                    hard, domains, b_bg, c_ordered, retired, node_budget=node_budget
+                )
+                mcs = fast_diag(
+                    hard, domains, b_bg, c_ordered, retired, node_budget=node_budget
+                )
+                repairs = propose_replacement_repairs(
+                    hard, domains, b_bg, c_ordered, mcs, retired, node_budget=node_budget
+                )
+                diagnosis_trace.append(
+                    {
+                        "iteration": 1,
+                        "mus": [[k, v] for k, v in mus],
+                        "mcs": [[k, v] for k, v in mcs],
+                        "proposedRepairs": repairs,
+                    }
+                )
+        except SatBudgetExceededError:
+            sat_status = "UNKNOWN"
+            diagnosis_trace = []
 
     if sat_status == "UNKNOWN":
         status = "incomplete"
@@ -1451,13 +1797,18 @@ def run_interrogation(
                     gac_deduced_vars.append(v)
 
     # Apply sigma subset splits if provided
-    root_cohort = {
+    root_cohort: dict[str, Any] = {
         "id": "cohort-root",
         "stampId": "stamp-1",
         "storageAccountId": "sa-1",
         "users": cohort_users,
         "assignments": dict(merged_known),
     }
+    if cohort_metrics:
+        for mk in _COHORT_METRIC_KEYS:
+            if mk in cohort_metrics:
+                root_cohort[mk] = cohort_metrics[mk]
+
     leaf_cohorts: list[dict[str, Any]] = [root_cohort]
     split_records: list[dict[str, Any]] = []
     cost_guards: list[dict[str, Any]] = []
@@ -1471,6 +1822,7 @@ def run_interrogation(
         pred_id = str(split_req.get("predicateId", "app-multisession-incompat"))
         hard_break = bool(split_req.get("hardBreak", True))
         split_kind = str(split_req.get("splitKind", "pooled-to-personal"))
+        req_storage_tier = str(split_req.get("storageTier", storage_tier))
 
         idx = next((i for i, c in enumerate(leaf_cohorts) if c["id"] == target_id), None)
         if idx is None:
@@ -1484,6 +1836,11 @@ def run_interrogation(
             retired=retired,
             variable_scopes=var_scopes,
         )
+        if res["split"] and len(res["cohorts"]) == 2:
+            exc_cohort = res["cohorts"][1]
+            for mk in _COHORT_METRIC_KEYS:
+                if mk in split_req:
+                    exc_cohort[mk] = split_req[mk]
         leaf_cohorts.extend(res["cohorts"])
         split_records.append(
             {
@@ -1500,8 +1857,9 @@ def run_interrogation(
                     total_users=int(target_cohort["users"]),
                     exc_users=u_sub,
                     rate_snapshot=rate_snapshot,
-                    now_date=now_date,
+                    now_date=eff_now_date,
                     split_kind=split_kind,
+                    storage_tier=req_storage_tier,
                 )
             )
 
@@ -1520,22 +1878,82 @@ def run_interrogation(
             hosts = max(2, math.ceil(u * (1.0 + headroom) / sessions_per_host))
         sized = dict(c)
         sized["hosts"] = hosts
-        sized["poolCount"] = max(1, math.ceil(hosts / 150))
+        if "poolCount" not in sized:
+            sized["poolCount"] = max(1, math.ceil(hosts / 150))
         sized_cohorts.append(sized)
     joint_check = run_joint_estate_check(sized_cohorts, agg_rules)
 
-    # Evaluate soft tensions (C_soft) & Discovery Blockers (load-bearing unknown/undecided)
+    # Evaluate soft tensions (C_soft), joint estate violations, and conditional cost-guard tensions
     ack_set = set(acknowledged_tensions or [])
     active_tensions: list[dict[str, Any]] = []
+    seen_tension_ids: set[str] = set()
+
+    def _add_tension(
+        rule_id: str,
+        *,
+        resolutions: list[str] | None = None,
+        claims: list[str] | None = None,
+        source: str | None = None,
+    ) -> None:
+        if rule_id in seen_tension_ids:
+            return
+        seen_tension_ids.add(rule_id)
+        entry: dict[str, Any] = {
+            "ruleId": rule_id,
+            "acknowledged": rule_id in ack_set,
+            "resolutions": list(resolutions or []),
+            "claims": list(claims or []),
+        }
+        if source is not None:
+            entry["source"] = source
+        active_tensions.append(entry)
+
     for rule in soft:
         if eval_k3(rule["when"], merged_known) == "T":
-            active_tensions.append(
-                {
-                    "ruleId": rule["id"],
-                    "acknowledged": rule["id"] in ack_set,
-                    "resolutions": list(rule.get("resolutions", [])),
-                    "claims": list(rule.get("claims", [])),
-                }
+            _add_tension(
+                rule["id"],
+                resolutions=list(rule.get("resolutions", [])),
+                claims=list(rule.get("claims", [])),
+            )
+
+    for viol in joint_check.get("jointViolations", []):
+        v_class = viol.get("class")
+        if v_class in ("infeasible", "ineligible") and status != "incomplete":
+            status = "blocked"
+        elif v_class == "tension":
+            _add_tension(
+                str(viol["ruleId"]),
+                resolutions=[
+                    f"Keep {viol.get('metric')} ({viol.get('value')}) within limit {viol.get('limit')}."
+                ],
+                claims=["gap:scale-and-sharding"],
+                source="joint-estate-check",
+            )
+
+    for cg in cost_guards:
+        cg_kind = cg.get("splitKind")
+        cg_status = cg.get("status")
+        if cg_kind == "pooled-to-pooled" and (
+            cg_status == "unknown" or cg.get("fixedFloorPenaltyDisclosed") is True
+        ):
+            _add_tension(
+                "pooled-split-floor-penalty",
+                resolutions=[
+                    "Acknowledge fixed-floor penalty on pooled-to-pooled split or refresh retail rate snapshot."
+                ],
+                claims=["ref:t6#h64-cost-guard"],
+                source="cost-guard",
+            )
+        elif cg_kind == "pooled-to-personal" and (
+            cg_status == "unknown" or float(cg.get("savingsVsAllPersonalMo") or 0) <= 0
+        ):
+            _add_tension(
+                "pooled-to-personal-cost-jump",
+                resolutions=[
+                    "Review pooled-to-personal cost guard outcome or refresh retail rate snapshot."
+                ],
+                claims=["ref:t6#h64-cost-guard"],
+                source="cost-guard",
             )
 
     blockers: list[dict[str, Any]] = []
@@ -1558,19 +1976,71 @@ def run_interrogation(
     if status == "aligned" and blockers:
         status = "aligned-with-blockers"
 
-    exported_cohorts = []
-    for c in sized_cohorts:
-        u = int(c["users"])
-        entry: dict[str, Any] = {
+    visible_sized_cohorts, has_suppressed = suppress_small_cohorts(sized_cohorts)
+    exported_cost_guards = (
+        [
+            {
+                "status": cg.get("status"),
+                "splitKind": cg.get("splitKind"),
+                "redactedBelowCellThreshold": True,
+            }
+            for cg in cost_guards
+        ]
+        if has_suppressed
+        else cost_guards
+    )
+    exported_cohorts = [
+        {
+            "cohortId": c["id"],
+            "stampId": c.get("stampId", "stamp-1"),
+            "poolType": c.get("assignments", {}).get("poolType", "pooled"),
+            "sampleBand": band_user_count(int(c["users"])),
+        }
+        for c in visible_sized_cohorts
+    ]
+
+    vis_cohort_ids = {c["cohortId"] for c in exported_cohorts}
+    vis_stamp_ids = {c["stampId"] for c in exported_cohorts}
+    active_visible_waivers: list[dict[str, Any]] = []
+    if waivers and visible_sized_cohorts:
+        for w in waivers:
+            is_active, _reason = evaluate_waiver_status(w, eff_now_date)
+            if not is_active:
+                continue
+            scope_id = str(w.get("scopeId") or "")
+            in_scope = (
+                scope_id.startswith("est-")
+                or (scope_id.startswith("sub-") and scope_id in vis_stamp_ids)
+                or (scope_id.startswith("hp-") and scope_id in vis_cohort_ids)
+            )
+            if not in_scope:
+                continue
+            proj: dict[str, Any] = {
+                "checkId": w["checkId"],
+                "scopeId": scope_id,
+                "reasonCode": w["reasonCode"],
+                "expiryDays": w["expiryDays"],
+                "evidenceHash": w["evidenceHash"],
+            }
+            if "compensatingControlClass" in w:
+                proj["compensatingControlClass"] = w["compensatingControlClass"]
+            active_visible_waivers.append(proj)
+    sorted_visible_waivers = sorted(active_visible_waivers, key=jcs_dumps)
+
+    resolved_scope_vectors = [
+        {
             "cohortId": c["id"],
             "poolType": c.get("assignments", {}).get("poolType", "pooled"),
-            "smallCellIsolated": u < 10,
+            "sampleBand": band_user_count(int(c["users"])),
+            "assignments": {
+                k: v
+                for k, v in sorted((c.get("assignments") or {}).items())
+                if not _is_missing_or_epistemic(v)
+            },
         }
-        if u >= 10:
-            entry["sampleBand"] = band_user_count(u)
-        else:
-            entry["suppressedBelowCellThreshold"] = True
-        exported_cohorts.append(entry)
+        for c in visible_sized_cohorts
+    ]
+    sorted_visible_vectors = sorted(resolved_scope_vectors, key=jcs_dumps)
 
     result: dict[str, Any] = {
         "schema": "avd-interrogation-bundle/v2",
@@ -1582,10 +2052,11 @@ def run_interrogation(
         "gacDeducedVars": sorted(gac_deduced_vars),
         "diagnosis": diagnosis_trace,
         "splits": split_records,
-        "costGuards": cost_guards,
+        "costGuards": exported_cost_guards,
         "jointEstateCheck": joint_check,
         "activeTensions": active_tensions,
         "discoveryBlockers": blockers,
+        "hasSuppressedSmallCohorts": has_suppressed,
         "cohorts": exported_cohorts,
     }
     if t4_result is not None:
@@ -1599,16 +2070,10 @@ def run_interrogation(
         }
 
     fingerprint_payload = {
-        "schema": result["schema"],
-        "status": result["status"],
-        "orderingMode": result["orderingMode"],
-        "askedQuestions": result["askedQuestions"],
-        "gacDeducedVars": result["gacDeducedVars"],
-        "cohorts": result["cohorts"],
-        "activeTensions": [t["ruleId"] for t in active_tensions],
-        "discoveryBlockers": result["discoveryBlockers"],
+        "activeWaivers": sorted_visible_waivers,
+        "resolvedScopeVectors": sorted_visible_vectors,
     }
-    result["designFingerprint"] = sha256_jcs(fingerprint_payload)
+    result["designFingerprint"] = f"sha256:{sha256_jcs(fingerprint_payload)}"
     lint_redaction(result)
     return result
 
@@ -1636,7 +2101,8 @@ def _derive_cost_guard_outcome(bundle: Mapping[str, Any]) -> str:
                 return "non-positive"
             if g.get("splitKind") == "pooled-to-personal" and float(g.get("savingsVsAllPersonalMo") or 0) <= 0:
                 return "non-positive"
-        return "positive"
+        if not any(isinstance(g, Mapping) and g.get("redactedBelowCellThreshold") for g in guards):
+            return "positive"
 
     status = str(bundle.get("status") or "")
     if status in ("blocked", "incomplete", "unsupported-environment"):
@@ -1852,36 +2318,93 @@ def build_intake_from_bundle(
         intake["hostAgents"] = host_agents
     if scope_decls:
         intake["scopeDeclarations"] = list(scope_decls.values())
+    visible_cohorts: list[Mapping[str, Any]] = []
+    suppressed_stubs: list[Mapping[str, Any]] = []
+    for ch in cohorts_list:
+        if not isinstance(ch, Mapping):
+            continue
+        is_stub = bool(ch.get("smallCellIsolated")) or bool(ch.get("suppressedBelowCellThreshold"))
+        if is_stub:
+            suppressed_stubs.append(ch)
+        elif ch.get("sampleBand") in VALID_SAMPLE_BANDS:
+            visible_cohorts.append(ch)
+
+    if has_suppressed:
+        if len(suppressed_stubs) == 1 and len(visible_cohorts) >= 2:
+            smallest = min(
+                visible_cohorts,
+                key=lambda ch: (
+                    _SAMPLE_BAND_ORDER[str(ch["sampleBand"])],
+                    str(ch.get("cohortId") or ""),
+                ),
+            )
+            visible_cohorts.remove(smallest)
+        if len(visible_cohorts) <= 1:
+            visible_cohorts = []
+
     if waivers:
-        if has_suppressed:
-            vis_cohorts = {str(ch.get("cohortId") or "") for ch in cohorts_list if isinstance(ch, Mapping)}
-            vis_stamps = {str(ch.get("stampId") or "") for ch in cohorts_list if isinstance(ch, Mapping)}
-            if not vis_cohorts:
-                filtered_waivers: list[dict[str, Any]] = []
-            else:
-                filtered_waivers = [
-                    dict(w)
-                    for w in waivers
-                    if (
-                        str(w.get("scopeId") or "").startswith("est-")
-                        or (str(w.get("scopeId") or "").startswith("sub-") and str(w.get("scopeId")) in vis_stamps)
-                        or (str(w.get("scopeId") or "").startswith("hp-") and str(w.get("scopeId")) in vis_cohorts)
-                    )
-                ]
-            if filtered_waivers:
-                intake["waivers"] = filtered_waivers
-        else:
-            intake["waivers"] = [dict(w) for w in waivers]
+        vis_cohorts = {str(ch.get("cohortId") or "") for ch in visible_cohorts}
+        vis_stamps = {str(ch.get("stampId") or "") for ch in visible_cohorts}
+        validated_waivers: list[dict[str, Any]] = []
+        for w in waivers:
+            if not isinstance(w, Mapping):
+                raise TypeError("Each waiver entry must be a mapping.")
+            if "expired" in w:
+                raise ValueError("Unsigned 'expired' boolean field is forbidden on C19 waivers.")
+            check_id = w.get("checkId")
+            if not isinstance(check_id, str) or not _WAIVER_CHECK_ID_RE.fullmatch(check_id):
+                raise ValueError(f"Invalid waiver checkId {check_id!r}.")
+            reason_code = w.get("reasonCode")
+            if not isinstance(reason_code, str) or reason_code not in _VALID_WAIVER_REASON_CODES:
+                raise ValueError(f"Invalid waiver reasonCode {reason_code!r}.")
+            expiry_days = w.get("expiryDays")
+            if (
+                isinstance(expiry_days, bool)
+                or not isinstance(expiry_days, int)
+                or expiry_days not in _VALID_WAIVER_EXPIRY_DAYS
+            ):
+                raise ValueError(f"Invalid waiver expiryDays {expiry_days!r}.")
+            evidence_hash = w.get("evidenceHash")
+            if not isinstance(evidence_hash, str) or not _SHA256_PREFIXED_RE.fullmatch(evidence_hash):
+                raise ValueError(f"Invalid waiver evidenceHash {evidence_hash!r}.")
+
+            if "approvedOn" in w:
+                is_active, reason = evaluate_waiver_status(w, eff_answered_on)
+                if not is_active and reason in (
+                    "expired",
+                    "future-approved-on",
+                    "date-overflow",
+                    "missing-or-invalid-approved-on",
+                ):
+                    continue
+
+            if has_suppressed:
+                scope_id = str(w.get("scopeId") or "")
+                in_vis_scope = bool(vis_cohorts) and (
+                    scope_id.startswith("est-")
+                    or (scope_id.startswith("sub-") and scope_id in vis_stamps)
+                    or (scope_id.startswith("hp-") and scope_id in vis_cohorts)
+                )
+                if not in_vis_scope:
+                    continue
+
+            w_out = dict(w)
+            if version == "v2":
+                w_out.pop("approverRole", None)
+                w_out.pop("approvedOn", None)
+            validated_waivers.append(w_out)
+        if validated_waivers:
+            intake["waivers"] = validated_waivers
 
     if version == "v2":
         if use_cases:
             intake["useCases"] = list(dict.fromkeys(use_cases))
         exported_bands = [
             str(ch["sampleBand"])
-            for ch in cohorts_list
-            if isinstance(ch, Mapping) and ch.get("sampleBand") in VALID_SAMPLE_BANDS
+            for ch in visible_cohorts
+            if ch.get("sampleBand") in VALID_SAMPLE_BANDS
         ]
-        if exported_bands and not (has_suppressed and len(cohorts_list) <= 1):
+        if exported_bands:
             intake["sampleBand"] = exported_bands[0]
         intake["hasSuppressedSmallCohorts"] = has_suppressed
         if control_substitutes:
@@ -2066,6 +2589,8 @@ def run_h64_sweep(
     constraints_data: dict[str, Any],
     *,
     ahub_eligible_attested: bool = True,
+    now_date: str | None = None,
+    storage_tier: str = "v1",
 ) -> dict[str, Any]:
     """Run deterministic H6.4 cost-guard sweep (Sweep 4A + Sweep 4B).
 
@@ -2083,13 +2608,27 @@ def run_h64_sweep(
     for n in sizes:
         for f in fractions:
             u_exc = max(1, round(n * f))
-            res = evaluate_cost_guard(n, u_exc, snap, split_kind="pooled-to-personal")
+            res = evaluate_cost_guard(
+                n,
+                u_exc,
+                snap,
+                now_date=now_date,
+                split_kind="pooled-to-personal",
+                storage_tier=storage_tier,
+            )
             res["fraction"] = f
             sweep_4a.append(res)
 
     sweep_4b: list[dict[str, Any]] = []
     for u_sub in (2, 5, 10, 15, 25, 40, 64):
-        res = evaluate_cost_guard(200, u_sub, snap, split_kind="pooled-to-pooled")
+        res = evaluate_cost_guard(
+            200,
+            u_sub,
+            snap,
+            now_date=now_date,
+            split_kind="pooled-to-pooled",
+            storage_tier=storage_tier,
+        )
         sweep_4b.append(res)
 
     return {
@@ -2135,6 +2674,17 @@ def _build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Comma-separated preferred Azure regions for --out-intake",
     )
+    parser.add_argument(
+        "--ahub-eligible-attested",
+        action="store_true",
+        help="Attest eligible Windows client license for AHUB (ahbHourly) VM rates",
+    )
+    parser.add_argument(
+        "--storage-tier",
+        default="v1",
+        choices=("v1", "v2-ssd", "v2-hdd"),
+        help="Azure Files billing model for cost-guard evaluation (default: v1)",
+    )
     parser.add_argument("--h61-sweep", action="store_true", help="Run H6.1 4-mode pruning sweep")
     parser.add_argument("--h64-sweep", action="store_true", help="Run H6.4 cost-guard sweep")
     return parser
@@ -2149,7 +2699,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.h61_sweep:
         output = run_h61_sweep(cdata)
     elif args.h64_sweep:
-        output = run_h64_sweep(cdata)
+        output = run_h64_sweep(
+            cdata,
+            now_date=args.now,
+            storage_tier=args.storage_tier,
+        )
     else:
         if args.answers:
             answers_obj = json.loads(Path(args.answers).read_text(encoding="utf-8"))
@@ -2164,6 +2718,8 @@ def main(argv: list[str] | None = None) -> int:
             ordering=args.ordering,
             cohort_users=args.cohort_users,
             now_date=args.now,
+            ahub_eligible_attested=args.ahub_eligible_attested,
+            storage_tier=args.storage_tier,
         )
 
     if args.out_intake:

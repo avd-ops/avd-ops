@@ -204,7 +204,7 @@ RFC 8785 (JSON Canonicalization Scheme) emits **UTF-8** bytes and sorts object k
 
 ### Frozen `T6` Simulator vs. Live `scripts/interrogation/interrogate.py`
 
-The locked pre-registration sweep (`docs/thesis/T6-calibration-sweep.md`, `calibrate_interrogation.py`) ran over `21` hard rules, whereas live `scripts/interrogation/constraints.yaml` carries `32` domains (`est: 8`, `sub: 8`, `hp: 16`), `25` rules (`23` hard, `2` soft; arities `{1: 1, 2: 21, 3: 2, 4: 1}` with arity-4 rule `scp-mobile-byod-mam`), `32` questions (`25` `loadBearing`), and `8` `aggregateRules` (`4` `infeasible`, `4` `tension`).
+The locked pre-registration sweep (`docs/thesis/T6-calibration-sweep.md`, `calibrate_interrogation.py`) ran over `21` hard rules, whereas live `scripts/interrogation/constraints.yaml` carries `32` domains (`est: 8`, `sub: 8`, `hp: 16`), `25` rules (`23` hard, `2` soft; arities `{1: 1, 2: 21, 3: 2, 4: 1}` with arity-4 rule `scp-mobile-byod-mam`), `32` questions (`25` `loadBearing`), and `10` `aggregateRules` (`6` `infeasible`, `4` `tension`).
 
 | Unknown rate | Metric | Frozen `T6` (`21` hard rules) | Live `interrogate.py` (`23` hard rules) |
 |---|---|---:|---:|
@@ -216,14 +216,12 @@ The locked pre-registration sweep (`docs/thesis/T6-calibration-sweep.md`, `calib
 
 Live `run_h64_sweep` (`ahbHourly`) matches `T6-calibration-sweep.md` Sweep 4B (`7` cells) identically and Sweep 4A (`42` cells, `30.8%–42.6%` savings at $f = 0.50$ and `66.9%–83.7%` savings at $f \le 0.10$ strictly against the all-personal fallback) on user splits, all-personal totals, and savings percentages—with three exact `.xx5` cells differing by `$0.01/mo` in `splitMo` due to IEEE-754 binary64 rounding: `(100, 0.02)` (`1,217.20` vs `1,217.19`), `(500, 0.02)` (`5,778.42` vs `5,778.41`), and `(1000, 0.15)` (`19,490.48` vs `19,490.47`). Note that `T6` `H6.4` also requires evaluating feasible no-split alternatives (e.g., all-pooled with remediation/RemoteApp), not only the all-personal fallback.
 
-### Documented Implementation-vs-Spec Deltas (Follow-Up Hardening Deferred)
+### Remaining Intentional Scope Boundaries (Post-Hardening)
 
-- **Rule arity & `aggregateRules` ceilings:** `ADR 0061`/`0062` and Spec §2.1 cite `arity <= 3`, whereas `constraints.yaml` includes arity-4 rule `scp-mobile-byod-mam` (`max_arity = 4` in `prune_domains_gac`). `constraints.yaml` `aggregateRules` also differ from `retail-catalog.snapshot.json`/Spec §2.1: HDD caps `20000` IOPS / `300` MiB/s (vs. Provisioned v2 `50000` / `5120`), SSD `100000` (v1 vs. `102400` v2), and SSD metadata IOPS `35000` (cached only; omits uncached `12000` ceiling).
-- **Single-variable vs. joint repair & `UNKNOWN` handling:** `propose_replacement_repairs` tests variables in `mcs` individually rather than jointly filtering tuples up to `256` (Spec §3.3), and silently drops candidates on `status == "UNKNOWN"` instead of propagating `incomplete`.
-- **Non-interactive loop, `UNKNOWN`, & `joint_check` status:** `run_interrogation` breaks after one diagnosis pass when answers are static, `_is_consistent_subset` raises `RuntimeError` on `UNKNOWN` instead of mapping directly to `incomplete`, `run_interrogation` does not update `status` on `joint_check` failure, and duplicate `predicateId` splits are not rejected.
-- **Pricing defaults, staleness, & conditional tension:** `run_interrogation` defaults `_load_default_rate_snapshot()` to `ahub_eligible_attested=False` (`windowsPaygHourly`), while `run_h64_sweep` defaults to `True` (`ahbHourly`); CLI `--now` and `run_h64_sweep` pass `now_date=None`, bypassing `freshnessDays=30` staleness checks; and `activeTensions[]` does not yet emit conditional tensions when `costGuards[]` returns `status="unknown"` or `fixedFloorPenaltyDisclosed=true`.
-- **Fingerprint, waivers, & `<10` suppression paths:** `run_interrogation` retains `<10` cohort stubs inside exported `cohorts[]` and `designFingerprint` (whereas `ADR 0065` scopes `designFingerprint` to `{"activeWaivers", "resolvedScopeVectors"}`), passes `waivers` through without expiry validation, and `build_intake_from_bundle` checks `len(cohorts_list) <= 1` rather than counting visible `>= 10` cohorts / ensuring `>= 2` withheld cells.
-- **Storage tier billing:** `evaluate_cost_guard` implements Provisioned v1 (`100 GiB` floor, `1.25x` packing) only, not Provisioned v2 3-dimension SSD/HDD billing.
+Following the follow-up hardening pass aligning `scripts/interrogation/interrogate.py`, `scripts/interrogation/constraints.yaml`, and `scripts/sizing_cost_engine/pricing.py` with `ADR 0061`/`0062`/`0065`/`0074` (Provisioned v2 SSD/HDD `aggregateRules` and uncached/cached metadata IOPS ceilings, `load_constraints` arity metadata validation, joint `<= 256` tuple repair and `SatBudgetExceededError` propagation to `incomplete`, single-pass diagnosis, `joint_check` status/tension escalation, duplicate `predicateId` rejection, always-on UTC freshness checks, conditional cost-guard tensions, complementary `<10` suppression, `ADR 0065` `designFingerprint`, fail-closed waiver validation, and Provisioned v2 3-dimension cost-guard billing), two intentional scope boundaries remain:
+
+- **Arity-4 rule:** `ADR 0061`/`0062` and Spec §2.1 cite `arity <= 3`, whereas `constraints.yaml` retains arity-4 rule `scp-mobile-byod-mam` (`max_arity = 4` in `prune_domains_gac`) to preserve the live `H6.1` calibration rule set.
+- **AHUB vs. PAYG defaults:** `run_interrogation` defaults `_load_default_rate_snapshot()` to `ahub_eligible_attested=False` (`windowsPaygHourly`), while `run_h64_sweep` defaults to `True` (`ahbHourly`, matching the `T6` thesis sweep); CLI callers opt into AHUB explicitly via `--ahub-eligible-attested`.
 
 ### Epistemic Limits
 
