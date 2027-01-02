@@ -9,6 +9,7 @@ Personal project, not for production, as is; not affiliated with the author's em
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import importlib.util
 import json
 import os
@@ -26,6 +27,22 @@ PR_HEAD_REF_RE = re.compile(r"(?:pull_request\.head|head_ref)")
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 DOCKER_SHA_RE = re.compile(r"^docker://.+@sha256:[0-9a-f]{64}$")
 REQUIRED_LABELS = ("no-kb", "handoff")
+EXPECTED_TAG_SAMPLES: dict[str, tuple[tuple[str, str], ...]] = {
+    "avd-ops": (
+        ("platform-v*", "refs/tags/platform-v2027.01.0"),
+        ("pe-v*", "refs/tags/pe-v1.0.0"),
+        ("ds-v*", "refs/tags/ds-v1.0.0"),
+    ),
+    "avd-inspect": (
+        ("v*", "refs/tags/v1.0.0"),
+    ),
+    "avd-toolkit": (
+        ("standards/v*", "refs/tags/standards/v1.0.0"),
+        ("deploy/v*", "refs/tags/deploy/v1.0.0"),
+        ("benchmark/v*", "refs/tags/benchmark/v1.0.0"),
+        ("workbench/v*", "refs/tags/workbench/v1.0.0"),
+    ),
+}
 _HYGIENE_SCRIPT = Path(__file__).resolve().parents[4] / "scripts" / "ops" / "check_hygiene.py"
 _HYGIENE_MOD_CACHE: dict[Path, Any] = {}
 
@@ -374,8 +391,16 @@ def audit_repo_governance_online(
                             "detail": "private vulnerability reporting is disabled",
                         }
                     )
-            except urllib.error.HTTPError:
-                pass
+            except urllib.error.HTTPError as exc:
+                if exc.code != 404:
+                    findings.append(
+                        {
+                            "repo": short,
+                            "severity": "info",
+                            "check": "private-vulnerability-reporting-access",
+                            "detail": f"unable to check private vulnerability reporting (HTTP {exc.code})",
+                        }
+                    )
 
     try:
         rulesets = api_fn(f"/repos/{repo_full}/rulesets", token)
@@ -532,9 +557,14 @@ def audit_repo_governance_online(
                     }
                 )
             else:
+                tag_conditions_seen = False
+                tag_ruleset_matchers: list[tuple[list[str], list[str]]] = []
                 for trs in active_tag_rulesets:
                     trs_detail = trs
-                    if not isinstance(trs.get("rules"), list) and trs.get("id") is not None:
+                    if (
+                        (not isinstance(trs.get("rules"), list) or not isinstance(trs.get("conditions"), dict))
+                        and trs.get("id") is not None
+                    ):
                         try:
                             fetched = api_fn(f"/repos/{repo_full}/rulesets/{trs['id']}", token)
                             if isinstance(fetched, dict):
@@ -552,6 +582,42 @@ def audit_repo_governance_online(
                                 "severity": "info",
                                 "check": "tag-ruleset-creation",
                                 "detail": f"tag ruleset '{trs_name}' does not restrict tag creation",
+                            }
+                        )
+                    cond = trs_detail.get("conditions")
+                    if isinstance(cond, dict):
+                        ref_cond = cond.get("ref_name") or {}
+                        includes = [str(p) for p in (ref_cond.get("include") or []) if isinstance(p, str)]
+                        excludes = [str(p) for p in (ref_cond.get("exclude") or []) if isinstance(p, str)]
+                        if includes:
+                            tag_conditions_seen = True
+                            tag_ruleset_matchers.append((includes, excludes))
+
+                expected_samples = EXPECTED_TAG_SAMPLES.get(short)
+                if expected_samples and tag_conditions_seen:
+                    uncovered: list[str] = []
+                    for label, sample_ref in expected_samples:
+                        covered = False
+                        for includes, excludes in tag_ruleset_matchers:
+                            inc_hit = any(
+                                pat == "~ALL" or fnmatch.fnmatchcase(sample_ref, pat)
+                                for pat in includes
+                            )
+                            exc_hit = any(
+                                fnmatch.fnmatchcase(sample_ref, pat) for pat in excludes
+                            )
+                            if inc_hit and not exc_hit:
+                                covered = True
+                                break
+                        if not covered:
+                            uncovered.append(label)
+                    if uncovered:
+                        findings.append(
+                            {
+                                "repo": short,
+                                "severity": "warn",
+                                "check": "tag-ruleset-prefixes",
+                                "detail": f"active tag rulesets do not cover expected prefix(es): {', '.join(uncovered)}",
                             }
                         )
     except urllib.error.HTTPError as exc:
@@ -610,6 +676,37 @@ def audit_repo_governance_online(
                             "severity": "warn",
                             "check": "dependabot-failing",
                             "detail": f"PR #{pr.get('number')} failing: {', '.join(sorted(set(failed_names)))}{sbom_hint}",
+                        }
+                    )
+    except urllib.error.HTTPError:
+        pass
+
+    try:
+        wf_runs_doc = api_fn(f"/repos/{repo_full}/actions/runs?per_page=30", token)
+        if isinstance(wf_runs_doc, dict) and isinstance(wf_runs_doc.get("workflow_runs"), list):
+            by_wf: dict[str, list[str]] = {}
+            for run in wf_runs_doc["workflow_runs"]:
+                if not isinstance(run, dict):
+                    continue
+                wf_key = str(run.get("path") or run.get("name") or "unknown")
+                conclusion = str(run.get("conclusion") or "").lower()
+                if not conclusion:
+                    continue
+                by_wf.setdefault(wf_key, []).append(conclusion)
+            for wf_key, conclusions in by_wf.items():
+                streak = 0
+                for c in conclusions:
+                    if c == "startup_failure":
+                        streak += 1
+                    else:
+                        break
+                if streak >= 3 or (streak >= 2 and streak == len(conclusions)):
+                    findings.append(
+                        {
+                            "repo": short,
+                            "severity": "high",
+                            "check": "workflow-startup-failure-streak",
+                            "detail": f"{wf_key}: {streak} consecutive recent run(s) ended in startup_failure",
                         }
                     )
     except urllib.error.HTTPError:

@@ -7,6 +7,7 @@
 //   node scripts/site/build-security.mjs           # write site/security.html
 //   node scripts/site/build-security.mjs --check   # fail if site/security.html is out of date (CI)
 //   node scripts/site/build-security.mjs --bundle  # write single-file offline bundle to dist/avd-ops-security-review.html
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -57,6 +58,31 @@ export function validateHttpsNoUserinfoUrl(rawUrl, context = 'URL') {
     throw new Error(`${context}: URL failed strict https:// without userinfo check`);
   }
   return rawUrl;
+}
+
+export function verifyLockedJson(rawBytes, lock, label = 'locked JSON') {
+  if (!lock || typeof lock !== 'object') {
+    throw new Error(`${label}: lockfile must be an object`);
+  }
+  if (!/^[0-9a-f]{40}$/.test(lock.commit)) {
+    throw new Error(`${label}: commit must be a 40-char SHA, got ${JSON.stringify(lock.commit)}`);
+  }
+  if (!/^[0-9a-f]{64}$/.test(lock.sha256)) {
+    throw new Error(`${label}: sha256 must be a 64-char hex digest`);
+  }
+  validateHttpsNoUserinfoUrl(lock.source, `${label}.source`);
+  const actual = createHash('sha256').update(rawBytes).digest('hex');
+  if (actual !== lock.sha256) {
+    throw new Error(`${label}: SHA-256 mismatch (lock ${lock.sha256}, actual ${actual})`);
+  }
+  return actual;
+}
+
+function readLockedJson(dataRel, lockRel) {
+  const rawBytes = readFileSync(join(root, dataRel));
+  const lock = readJson(lockRel);
+  verifyLockedJson(rawBytes, lock, lockRel);
+  return { data: JSON.parse(rawBytes.toString('utf8')), lock };
 }
 
 // A value the page has no label for stops the build by name, rather than rendering "undefined".
@@ -241,17 +267,27 @@ export function buildSecurityHtml({
   threatLock = readJson('site/data/threat-register.lock.json'),
   familyRepos = new Set(readJson('repos.json').repos.map((r) => r.name).filter((n) => n !== 'avd-ops')),
 } = {}) {
+  if (!/^[0-9a-f]{40}$/.test(lock.commit)) {
+    throw new Error(`security-review.lock.json: commit must be a 40-char SHA, got ${JSON.stringify(lock.commit)}`);
+  }
+  if (!/^[0-9a-f]{64}$/.test(lock.sha256)) {
+    throw new Error(`security-review.lock.json: sha256 must be a 64-char hex digest`);
+  }
+  validateHttpsNoUserinfoUrl(lock.source, 'security-review.lock.json.source');
+  validateHttpsNoUserinfoUrl(threatLock.source, 'threat-register.lock.json.source');
+  validateHttpsNoUserinfoUrl(map.maturity.source.url, 'security-review.json maturity.source.url');
+
   const secSub = lock.path && lock.path.includes('/') ? lock.path.slice(0, lock.path.lastIndexOf('/') + 1) : '';
   const threatSub = threatLock.path && threatLock.path.includes('/') ? threatLock.path.slice(0, threatLock.path.lastIndexOf('/') + 1) : '';
-  const assess = (path) => `${lock.source}/blob/${lock.commit}/${secSub}${path}`;
+  const assess = (path) => validateHttpsNoUserinfoUrl(`${lock.source}/blob/${lock.commit}/${secSub}${path}`, `security-review assess(${path})`);
   const repoLink = (r) => (familyRepos.has(r) ? `<a href="family/${r}.html">${r}</a>` : `<a href="index.html">${r}</a>`);
-  const evUrl = (ev) => ev.url || assess(ev.path);
+  const evUrl = (ev, ctx = 'evidence.url') => (ev.url ? validateHttpsNoUserinfoUrl(ev.url, ctx) : assess(ev.path));
   const evLabel = (ev) => {
     const [path, anchor] = ev.path.split('#');
     const file = path.split('/').pop();
     return `${known(KIND, ev.kind, 'evidence kind')}: <span class="mono">${esc(file)}${anchor && /^L\d/.test(anchor) ? `:${esc(anchor.slice(1))}` : ''}</span>`;
   };
-  const evidence = (list) => `<ul class="ev">${list.map((ev) => `<li>${link(evUrl(ev), evLabel(ev))}</li>`).join('')}</ul>`;
+  const evidence = (list, cid) => `<ul class="ev">${list.map((ev, idx) => `<li>${link(evUrl(ev, `claim ${cid} evidence[${idx}]`), evLabel(ev))}</li>`).join('')}</ul>`;
   const citeUrl = (c) => {
     const [kind, rest] = c.split(':');
     const [id, claim] = rest.split('#');
@@ -297,7 +333,7 @@ ${table(['Claim', 'Repo', 'Standing', 'Evidence'], a.claims.map((c) => row(`c-${
   `${esc(c.says)}${c.note ? `<span class="note">${esc(c.note)}</span>` : ''}`,
   repoLink(c.repo),
   standing(c.standing),
-  evidence(c.evidence),
+  evidence(c.evidence, c.id),
 ])))}`).join('\n')}
 
 <h2 id="operator">What you still decide and own</h2>
@@ -307,7 +343,7 @@ ${table(['Decision', 'See'], map.operator.map((o) => row(`o-${o.id}`, [esc(o.say
 <h2 id="threats">What each repo can touch</h2>
 <p>A short summary per repo, not a formal threat model. ${formal.length ? `A formal review exists for ${formal.map(repoLink).join(', ')}; the others have none yet.` : 'No repo has a formal review yet.'} For the unified three-plane ecosystem threat model (maintainers, adopters, and tooling-to-estate seams, including agentic threats), see the ${link('docs/concepts/ecosystem-threat-model.html', 'published overview')} and the canonical spec at ${link('https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md', 'docs/ecosystem-threat-model.md')}.</p>
 <div class="credit-cards">
-${map.threats.map((t) => `<div class="card"><h3>${repoLink(t.repo)}</h3><p>${esc(t.touches)}</p><p><b>Risks:</b> ${t.risks.map(esc).join('; ')}.</p><p><b>Limited by:</b> ${refs(t.limits)}</p>${t.formal === 'none' ? '<p class="note">No formal threat model yet.</p>' : `<p>${link(t.formal.url, 'Red team review')}</p>`}</div>`).join('\n')}
+${map.threats.map((t) => `<div class="card"><h3>${repoLink(t.repo)}</h3><p>${esc(t.touches)}</p><p><b>Risks:</b> ${t.risks.map(esc).join('; ')}.</p><p><b>Limited by:</b> ${refs(t.limits)}</p>${t.formal === 'none' ? '<p class="note">No formal threat model yet.</p>' : `<p>${link(validateHttpsNoUserinfoUrl(t.formal.url, `threat ${t.repo} formal.url`), 'Red team review')}</p>`}</div>`).join('\n')}
 </div>
 
 ${threatMatrixHtml}
@@ -317,7 +353,7 @@ ${threatMatrixHtml}
 
 <h2 id="gaps">What the review found missing</h2>
 <p>Gaps the map found, each for the repos named to fix${map.gaps.some((g) => g.issue) ? '; an issue link means one is open' : ''}.</p>
-${table(['Gap', 'Repos'], map.gaps.map((g) => row(`g-${g.id}`, [`${esc(g.says)}${g.issue ? ` ${link(g.issue, 'Issue')}` : ''}`, g.repos.map(repoLink).join(', ')])))}
+${table(['Gap', 'Repos'], map.gaps.map((g) => row(`g-${g.id}`, [`${esc(g.says)}${g.issue ? ` ${link(validateHttpsNoUserinfoUrl(g.issue, `gap ${g.id} issue`), 'Issue')}` : ''}`, g.repos.map(repoLink).join(', ')])))}
 
 <h2 id="report">Reporting a vulnerability</h2>
 <p>Privately, through <strong>Report a vulnerability</strong> on the affected repo's Security tab. ${(() => { const g = map.gaps.find((x) => x.id === 'security-policy'); return g ? `Where a repo has no security policy yet (${g.repos.map(repoLink).join(', ')}) and the button isn't there, open an issue that asks for a private contact and holds no details.` : 'Each repo\'s <span class="mono">SECURITY.md</span> says how.'; })()} Never put secrets, IDs, names or estate data in a public issue.</p>
@@ -374,10 +410,9 @@ function buildBundle({ lock, threatRegister, threatLock, html }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const lock = readJson('site/data/security-review.lock.json');
-  const threatRegister = readJson('site/data/threat-register.json');
-  const threatLock = readJson('site/data/threat-register.lock.json');
-  const html = buildSecurityHtml({ lock, threatRegister, threatLock });
+  const { data: map, lock } = readLockedJson('site/data/security-review.json', 'site/data/security-review.lock.json');
+  const { data: threatRegister, lock: threatLock } = readLockedJson('site/data/threat-register.json', 'site/data/threat-register.lock.json');
+  const html = buildSecurityHtml({ map, lock, threatRegister, threatLock });
 
   if (process.argv.includes('--bundle')) {
     const outIdx = process.argv.indexOf('--out');
