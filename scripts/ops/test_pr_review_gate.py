@@ -84,6 +84,8 @@ class ClassifyTests(unittest.TestCase):
             (root / "AGENTS.md").write_text("modified unstaged\n", encoding="utf-8")
 
             res = pr_review_gate.classify_local(root, base=base_sha, head=head_sha)
+            self.assertEqual(res["review_mode"], "opt-in")
+            self.assertFalse(res["review_recommended"])
             self.assertFalse(res["request_copilot_review"])
             self.assertEqual(res["matched_files"], [])
             self.assertEqual(res["changed_file_count"], 1)
@@ -97,16 +99,16 @@ class ClassifyTests(unittest.TestCase):
             root = Path(tmp)
             _init_git_repo(root)
             body = "\n".join(f"line {i} content for rename detection" for i in range(20)) + "\n"
-            base_sha = _commit_files(root, {"scripts/x.py": body}, "base")
+            base_sha = _commit_files(root, {"scripts/ops/check_hygiene.py": body}, "base")
 
             (root / "docs").mkdir(parents=True)
             subprocess.run(
-                ["git", "-C", str(root), "mv", "scripts/x.py", "docs/x.py"],
+                ["git", "-C", str(root), "mv", "scripts/ops/check_hygiene.py", "docs/x.py"],
                 check=True,
                 capture_output=True,
             )
             subprocess.run(
-                ["git", "-C", str(root), "commit", "-m", "rename scripts/x.py to docs/x.py"],
+                ["git", "-C", str(root), "commit", "-m", "rename scripts/ops/check_hygiene.py to docs/x.py"],
                 check=True,
                 capture_output=True,
             )
@@ -117,9 +119,42 @@ class ClassifyTests(unittest.TestCase):
             ).strip()
 
             res = pr_review_gate.classify_local(root, base=base_sha, head=head_sha)
-            self.assertTrue(res["request_copilot_review"])
-            self.assertIn("scripts/x.py", res["matched_files"])
-            self.assertIn("sensitive_path:scripts/x.py", res["reasons"])
+            self.assertEqual(res["review_mode"], "opt-in")
+            self.assertTrue(res["review_recommended"])
+            self.assertFalse(res["request_copilot_review"])
+            self.assertIn("scripts/ops/check_hygiene.py", res["matched_files"])
+            self.assertIn("sensitive_path:scripts/ops/check_hygiene.py", res["reasons"])
+
+            res_auto = pr_review_gate.classify_local(
+                root, base=base_sha, head=head_sha, auto_request=True
+            )
+            self.assertEqual(res_auto["review_mode"], "auto")
+            self.assertTrue(res_auto["review_recommended"])
+            self.assertTrue(res_auto["request_copilot_review"])
+
+            # Verify CLI --auto-request and env opt-in behavior.
+            stdout_flag = io.StringIO()
+            with redirect_stdout(stdout_flag):
+                rc_flag = pr_review_gate.main(
+                    ["classify", "--root", str(root), "--base", base_sha, "--head", head_sha, "--auto-request"]
+                )
+            self.assertEqual(rc_flag, 0)
+            parsed_flag = json.loads(stdout_flag.getvalue())
+            self.assertEqual(parsed_flag["review_mode"], "auto")
+            self.assertTrue(parsed_flag["request_copilot_review"])
+
+            stdout_env = io.StringIO()
+            with (
+                mock.patch.dict(os.environ, {pr_review_gate.AUTO_REQUEST_ENV_VAR: "1"}),
+                redirect_stdout(stdout_env),
+            ):
+                rc_env = pr_review_gate.main(
+                    ["classify", "--root", str(root), "--base", base_sha, "--head", head_sha]
+                )
+            self.assertEqual(rc_env, 0)
+            parsed_env = json.loads(stdout_env.getvalue())
+            self.assertEqual(parsed_env["review_mode"], "auto")
+            self.assertTrue(parsed_env["request_copilot_review"])
 
     def test_binary_numstat_counted_cleanly(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -136,7 +171,15 @@ class ClassifyTests(unittest.TestCase):
             self.assertEqual(res["binary_file_count"], 1)
             self.assertEqual(res["changed_file_count"], 2)
             self.assertEqual(res["non_generated_diff_lines"], 1)
+            self.assertFalse(res["review_recommended"])
             self.assertFalse(res["request_copilot_review"])
+
+            res_auto = pr_review_gate.classify_local(
+                root, base=base_sha, head=head_sha, auto_request=True
+            )
+            self.assertEqual(res_auto["review_mode"], "auto")
+            self.assertFalse(res_auto["review_recommended"])
+            self.assertFalse(res_auto["request_copilot_review"])
 
     def test_sensitive_path_patterns(self) -> None:
         sensitive_cases = [
@@ -150,27 +193,23 @@ class ClassifyTests(unittest.TestCase):
             "Dockerfile",
             "docker/Dockerfile.runner",
             ".github/workflows/ci.yml",
-            "scripts/ops/tool.py",
-            "tests/site.test.mjs",
+            ".github/hooks/avd-ops.json",
             "workers/app-router/src/index.ts",
-            ".claude/settings.json",
-            ".claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py",
-            ".claude/hooks/check.ps1",
-            ".agents/helper.mjs",
-            ".agents/skills.json",
-            "site/assets/app.css",
             "site/deploy/deploy-config.schema.json",
-            "site/privacy.html",
-            "site/data/security-review.json",
-            "site/data/standards/controls.json",
+            "site/assets/webmcp.js",
+            "scripts/ops/check_hygiene.py",
+            "scripts/ops/pr_review_gate.py",
+            "scripts/ops/scan_issue_leaks.py",
+            "scripts/privacy_check.py",
+            ".claude/settings.json",
+            ".claude/hooks/check.ps1",
+            ".agents/skills.json",
             "AGENTS.md",
             "CLAUDE.md",
             "GEMINI.md",
+            "SECURITY.md",
             "docs/guardrails.md",
             "docs/outside-agents.md",
-            "repos.json",
-            "lifecycle.json",
-            "disclaimer.json",
             "package.json",
             "package-lock.json",
             "sbom.spdx.json",
@@ -190,16 +229,44 @@ class ClassifyTests(unittest.TestCase):
                     base_sha="a" * 40,
                     head_sha="b" * 40,
                 )
-                self.assertTrue(res["request_copilot_review"])
+                self.assertEqual(res["review_mode"], "opt-in")
+                self.assertTrue(res["review_recommended"])
+                self.assertFalse(res["request_copilot_review"])
                 self.assertEqual(res["matched_files"], [rel_path])
 
-        non_sensitive_markdown_cases = [
+                res_auto = pr_review_gate._build_classification_result(
+                    entries=[([rel_path], rel_path)],
+                    non_generated_diff_lines=5,
+                    binary_file_count=0,
+                    files_expected=1,
+                    files_observed=1,
+                    classification_complete=True,
+                    base_sha="a" * 40,
+                    head_sha="b" * 40,
+                    auto_request=True,
+                )
+                self.assertEqual(res_auto["review_mode"], "auto")
+                self.assertTrue(res_auto["request_copilot_review"])
+
+        non_sensitive_cases = [
+            ".github/instructions/docs-kb.instructions.md",
+            "scripts/site/build-docs.mjs",
+            "scripts/sizing_cost_engine/tco.py",
+            "tests/site.test.mjs",
+            "site/assets/app.css",
+            "site/data/standards/controls.json",
+            "site/data/security-review.json",
+            "site/privacy.html",
+            "repos.json",
+            "lifecycle.json",
+            "disclaimer.json",
+            ".claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py",
             ".claude/skills/avd-ops-pr-ship/SKILL.md",
             ".claude/skills/avd-ops-gh-governance/references/gh-cli-and-governance.md",
             ".agents/README.md",
         ]
-        for rel_path in non_sensitive_markdown_cases:
-            with self.subTest(non_sensitive_md=rel_path):
+        for rel_path in non_sensitive_cases:
+            with self.subTest(non_sensitive=rel_path):
                 res = pr_review_gate._build_classification_result(
                     entries=[([rel_path], rel_path)],
                     non_generated_diff_lines=5,
@@ -209,28 +276,33 @@ class ClassifyTests(unittest.TestCase):
                     classification_complete=True,
                     base_sha="a" * 40,
                     head_sha="b" * 40,
+                    auto_request=True,
                 )
+                self.assertFalse(res["review_recommended"])
                 self.assertFalse(res["request_copilot_review"])
                 self.assertEqual(res["matched_files"], [])
 
     def test_volume_threshold_and_markdown_generated_exclusions(self) -> None:
-        # 4 threshold-eligible files -> False; 5 threshold-eligible files -> True.
-        four_files = [([f"src/file{i}.txt"], f"src/file{i}.txt") for i in range(4)]
-        res4 = pr_review_gate._build_classification_result(
-            entries=four_files,
-            non_generated_diff_lines=20,
+        # 5+ non-trust-boundary files do NOT trigger review_recommended or request_copilot_review.
+        many_files = [([f"src/file{i}.txt"], f"src/file{i}.txt") for i in range(6)]
+        res_many = pr_review_gate._build_classification_result(
+            entries=many_files,
+            non_generated_diff_lines=30,
             binary_file_count=0,
-            files_expected=4,
-            files_observed=4,
+            files_expected=6,
+            files_observed=6,
             classification_complete=True,
             base_sha="a" * 40,
             head_sha="b" * 40,
+            auto_request=True,
         )
-        self.assertFalse(res4["request_copilot_review"])
-        self.assertEqual(res4["threshold_eligible_file_count"], 4)
+        self.assertFalse(res_many["review_recommended"])
+        self.assertFalse(res_many["request_copilot_review"])
+        self.assertEqual(res_many["threshold_eligible_file_count"], 6)
+        self.assertEqual(res_many["reasons"], [])
 
-        # Adding .md and generated files does NOT push 4 threshold-eligible files over 5.
-        excluded_plus_four = four_files + [
+        # Generated files (including site/data snapshots and .well-known) are excluded from counts/lines.
+        excluded_plus_one = [
             (["notes/guide.md"], "notes/guide.md"),
             (["docs/knowledge/topic.md"], "docs/knowledge/topic.md"),
             (["docs/blog/post.md"], "docs/blog/post.md"),
@@ -240,36 +312,42 @@ class ClassifyTests(unittest.TestCase):
             (["site/releases.html"], "site/releases.html"),
             (["site/releases-feed.xml"], "site/releases-feed.xml"),
             (["site/data/releases.json"], "site/data/releases.json"),
+            (["site/data/standards/index.json"], "site/data/standards/index.json"),
+            (["site/data/library.json"], "site/data/library.json"),
+            (["site/data/agent-readiness.json"], "site/data/agent-readiness.json"),
+            (["site/data/security-review.lock.json"], "site/data/security-review.lock.json"),
+            (["site/.well-known/agent-skills/index.json"], "site/.well-known/agent-skills/index.json"),
             (["llms.txt"], "llms.txt"),
+            (["src/file0.txt"], "src/file0.txt"),
         ]
         res_excluded = pr_review_gate._build_classification_result(
-            entries=excluded_plus_four,
+            entries=excluded_plus_one,
             non_generated_diff_lines=20,
             binary_file_count=0,
-            files_expected=len(excluded_plus_four),
-            files_observed=len(excluded_plus_four),
+            files_expected=len(excluded_plus_one),
+            files_observed=len(excluded_plus_one),
             classification_complete=True,
             base_sha="a" * 40,
             head_sha="b" * 40,
+            auto_request=True,
         )
+        self.assertFalse(res_excluded["review_recommended"])
         self.assertFalse(res_excluded["request_copilot_review"])
-        self.assertEqual(res_excluded["non_generated_file_count"], 5)
-        self.assertEqual(res_excluded["threshold_eligible_file_count"], 4)
+        self.assertEqual(res_excluded["non_generated_file_count"], 2)
+        self.assertEqual(res_excluded["threshold_eligible_file_count"], 1)
 
-        five_files = [([f"src/file{i}.txt"], f"src/file{i}.txt") for i in range(5)]
-        res5 = pr_review_gate._build_classification_result(
-            entries=five_files,
-            non_generated_diff_lines=25,
-            binary_file_count=0,
-            files_expected=5,
-            files_observed=5,
-            classification_complete=True,
-            base_sha="a" * 40,
-            head_sha="b" * 40,
+        # Verify generated exclusions filter numstat lines properly.
+        numstat_gen = (
+            "100\t0\tsite/data/standards/index.json\n"
+            "50\t10\tsite/data/library.json\n"
+            "20\t5\tsite/data/agent-readiness.json\n"
+            "10\t2\tsite/data/security-review.lock.json\n"
+            "15\t0\tsite/.well-known/agent-skills/index.json\n"
+            "7\t3\tsrc/app.txt\n"
         )
-        self.assertTrue(res5["request_copilot_review"])
-        self.assertEqual(res5["threshold_eligible_file_count"], 5)
-        self.assertIn("threshold_eligible_files:5>=5", res5["reasons"])
+        gen_lines, gen_bin = pr_review_gate._parse_numstat_lines(numstat_gen)
+        self.assertEqual(gen_lines, 10)
+        self.assertEqual(gen_bin, 0)
 
     def test_diff_size_warning_boundary_2500_vs_2501(self) -> None:
         numstat_2500 = (
@@ -317,7 +395,7 @@ class ClassifyTests(unittest.TestCase):
             [
                 {
                     "filename": "docs/x.py",
-                    "previous_filename": "scripts/x.py",
+                    "previous_filename": "scripts/ops/check_hygiene.py",
                     "status": "renamed",
                     "additions": 0,
                     "deletions": 0,
@@ -353,11 +431,19 @@ class ClassifyTests(unittest.TestCase):
             res, rc = pr_review_gate.classify_pr("avd-ops/avd-ops", 42)
         self.assertEqual(rc, 0)
         self.assertTrue(res["classification_complete"])
-        self.assertTrue(res["request_copilot_review"])
-        self.assertIn("scripts/x.py", res["matched_files"])
+        self.assertEqual(res["review_mode"], "opt-in")
+        self.assertTrue(res["review_recommended"])
+        self.assertFalse(res["request_copilot_review"])
+        self.assertIn("scripts/ops/check_hygiene.py", res["matched_files"])
         # Pure rename with patch=None must NOT be miscounted as binary; only logo.png is binary.
         self.assertEqual(res["binary_file_count"], 1)
         self.assertEqual(res["non_generated_diff_lines"], 12)
+
+        with mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_run_ok):
+            res_auto, rc_auto = pr_review_gate.classify_pr("avd-ops/avd-ops", 42, auto_request=True)
+        self.assertEqual(rc_auto, 0)
+        self.assertEqual(res_auto["review_mode"], "auto")
+        self.assertTrue(res_auto["request_copilot_review"])
 
         # Incomplete file list (observed 1 < expected 3) MUST fail closed with exit 1.
         incomplete_pages = [
@@ -391,9 +477,27 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(rc_cli, 1)
         parsed = json.loads(stdout_buf.getvalue())
         self.assertFalse(parsed["classification_complete"])
-        self.assertTrue(parsed["request_copilot_review"])
+        self.assertEqual(parsed["review_mode"], "opt-in")
+        self.assertTrue(parsed["review_recommended"])
+        self.assertFalse(parsed["request_copilot_review"])
         self.assertIn("incomplete_file_list_fail_closed", parsed["reasons"])
         self.assertIn("failing closed", stderr_buf.getvalue())
+
+        stderr_buf_auto = io.StringIO()
+        stdout_buf_auto = io.StringIO()
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_run_incomplete),
+            redirect_stderr(stderr_buf_auto),
+            redirect_stdout(stdout_buf_auto),
+        ):
+            rc_cli_auto = pr_review_gate.main(
+                ["classify", "--pr", "42", "--repo", "avd-ops/avd-ops", "--auto-request"]
+            )
+        self.assertEqual(rc_cli_auto, 1)
+        parsed_auto = json.loads(stdout_buf_auto.getvalue())
+        self.assertEqual(parsed_auto["review_mode"], "auto")
+        self.assertTrue(parsed_auto["review_recommended"])
+        self.assertTrue(parsed_auto["request_copilot_review"])
 
     def test_nonzero_git_and_gh_fail_closed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

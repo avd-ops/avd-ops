@@ -132,6 +132,8 @@ def evaluate_review_gate(root: Path, base: str = "origin/main") -> dict[str, Any
     if not gate_script.is_file():
         return {
             "available": False,
+            "review_mode": "opt-in",
+            "review_recommended": False,
             "request_copilot_review": False,
             "reasons": [],
             "detail": "scripts/ops/pr_review_gate.py not present",
@@ -150,6 +152,8 @@ def evaluate_review_gate(root: Path, base: str = "origin/main") -> dict[str, Any
     except (OSError, subprocess.SubprocessError) as exc:
         return {
             "available": False,
+            "review_mode": "opt-in",
+            "review_recommended": False,
             "request_copilot_review": False,
             "reasons": [],
             "detail": f"invocation error: {exc}",
@@ -158,6 +162,8 @@ def evaluate_review_gate(root: Path, base: str = "origin/main") -> dict[str, Any
         detail = (proc.stderr or proc.stdout or f"exit {proc.returncode}").strip()
         return {
             "available": False,
+            "review_mode": "opt-in",
+            "review_recommended": False,
             "request_copilot_review": False,
             "reasons": [],
             "detail": detail.splitlines()[-1] if detail else f"exit {proc.returncode}",
@@ -167,6 +173,8 @@ def evaluate_review_gate(root: Path, base: str = "origin/main") -> dict[str, Any
     except json.JSONDecodeError as exc:
         return {
             "available": False,
+            "review_mode": "opt-in",
+            "review_recommended": False,
             "request_copilot_review": False,
             "reasons": [],
             "detail": f"invalid JSON: {exc}",
@@ -174,6 +182,8 @@ def evaluate_review_gate(root: Path, base: str = "origin/main") -> dict[str, Any
     if not isinstance(data, dict):
         return {
             "available": False,
+            "review_mode": "opt-in",
+            "review_recommended": False,
             "request_copilot_review": False,
             "reasons": [],
             "detail": "unexpected non-object JSON",
@@ -464,7 +474,12 @@ def main(argv: list[str] | None = None) -> int:
         if not args.fix and build_plan:
             print(f"Suggested --fix steps: {', '.join(name for name, _ in build_plan)}")
         if review_gate.get("available"):
-            rec = "REQUEST (@copilot recommended)" if review_gate.get("request_copilot_review") else "SKIP"
+            if review_gate.get("request_copilot_review"):
+                rec = "REQUEST (@copilot auto-mode)"
+            elif review_gate.get("review_recommended"):
+                rec = "OPT-IN RECOMMENDED (trust-boundary diff; request @copilot manually if desired)"
+            else:
+                rec = "SKIP"
             reasons = ", ".join(review_gate.get("reasons") or []) or "none"
             effort = review_gate.get("recommended_effort", "lite")
             print(f"[INFO] review-gate: {rec} | reasons={reasons} | recommended_effort={effort}")

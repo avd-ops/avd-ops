@@ -39,25 +39,15 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
    py -3 .claude/skills/avd-ops-pr-ship/scripts/pr_preflight.py --fix --pr-title-file $titleFile --pr-body-file $bodyFile
    ```
 
-3. **Push, open PR, request review (when classified), and watch+triage in one chained command.** Check the diff, commit, and push the branch. Always run `pr_review_gate.py classify --root . --base origin/main` **after** committing (Step 2's pre-commit `pr_preflight.py` runs before `HEAD` moves and will log `review-gate: SKIP` on a fresh branch). Calling `request` immediately after `gh pr create` starts `@copilot` in parallel with CI (non-fatal, public-repo-only, skips drafts/bots/duplicates); pass `--expect-copilot-review` to `triage` when `request` returns `requested` or `skipped_already_requested` so bounded polling bridges GitHub's mid-review window after `copilot_work_started` clears `reviewRequests`:
+3. **Push, open PR, and watch+triage in one chained command.** Check the diff, commit, and push the branch. By default, routine PR ships watch deterministic CI and triage any existing review threads without requesting `@copilot` automatically:
 
    ```powershell
    $prUrl = gh pr create --title (Get-Content -LiteralPath $titleFile -Raw) --body-file $bodyFile
    $prNum = [int]($prUrl.Trim().Split('/')[-1])
-   $requestReview = (py -3 scripts/ops/pr_review_gate.py classify --root . --base origin/main | ConvertFrom-Json).request_copilot_review
-   $expectCopilot = $false
-   if ($requestReview) {
-     $reqOut = py -3 scripts/ops/pr_review_gate.py request --pr $prNum --repo avd-ops/avd-ops | ConvertFrom-Json
-     if ($reqOut.outcome -in @('requested', 'skipped_already_requested')) {
-       $expectCopilot = $true
-     }
-   }
-   $triageArgs = @('triage', '--pr', $prNum, '--repo', 'avd-ops/avd-ops', '--watch-checks')
-   if ($expectCopilot) { $triageArgs += '--expect-copilot-review' }
-   py -3 scripts/ops/pr_review_gate.py @triageArgs
+   py -3 scripts/ops/pr_review_gate.py triage --pr $prNum --repo avd-ops/avd-ops --watch-checks --no-poll
    ```
 
-   Do not poll `gh pr checks` across separate turns.
+   `@copilot` review requests are **opt-in by default** (ADR 0076). When a PR touches a high-risk trust boundary (flagged by `pr_preflight.py` as `OPT-IN RECOMMENDED`) and the maintainer wants an advisory `@copilot` pass, run `py -3 scripts/ops/pr_review_gate.py request --pr $prNum --repo avd-ops/avd-ops` explicitly and run `triage` with `--watch-checks --expect-copilot-review` (without `--no-poll`) so bounded polling bridges GitHub's mid-review window after `copilot_work_started` clears `reviewRequests`. Do not poll `gh pr checks` across separate turns.
 4. **Merge-Ready Handoff Gate.** Report `mergeStateStatus`, required-checks summary, and unresolved review threads (`Important` / `Unclassified` / `Nit`) independently — never waive deterministic CI failures behind advisory review output, and never assume `BLOCKED` comes solely from open review threads.
 
    Verify every advisory review claim against live CI checks and source code before editing (Copilot can emit false positives such as `<workflow> / <job>` names for standalone workflows). For valid findings, fix locally, re-run `pr_preflight.py --fix`, commit, push, and resolve the thread. For confirmed false positives or non-actionable nits, reply with concrete evidence and close via the helper (instead of hand-writing PowerShell GraphQL mutations):
