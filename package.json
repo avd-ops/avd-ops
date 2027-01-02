@@ -10,6 +10,6 @@
   },
   "devDependencies": {
     "katex": "0.19.8",
-    "marked": "18.4.2"
+    "marked": "18.4.5"
   }
 }
