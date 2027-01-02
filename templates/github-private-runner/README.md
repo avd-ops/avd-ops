@@ -23,6 +23,7 @@ Community research project. Use at your own risk. No warranty. Not affiliated wi
   - **Key Vault:** `$0.03` per 10,000 secret operations.
 - **GitHub API rate limits:** Standard GitHub App installations and PATs share a `5,000 req/hr` baseline (`+50/hr` per repository above 20 for Apps, capped at `12,500/hr`; `15,000/hr` is GitHub Enterprise Cloud only). At the default `pollingIntervalSeconds = 30`, KEDA performs `120 polls/hr` (`~240 req/hr` at 2 API calls/poll without ETag caching) per idle repository against the shared `installationID` or PAT bucket. Increase `pollingIntervalSeconds` (up to `300`) when serving many repositories.
 - **GitHub tier:** Private runners avoid GitHub-hosted Actions minute billing, but `environment:` required reviewers on private repos still require **GitHub Pro+** ([decision 0026](../../docs/knowledge/decisions/0026-github-free-limits-and-near-zero-azure-hosting.md)).
+- **Best-fit comparison:** See [Private GitHub Actions runner options](../../docs/knowledge/getting-started/runner-options.md) for the cost and technical comparison against GitHub-hosted runners, ACI, Azure VMs, GCP free tier, and local hardware.
 
 ## Security hardening
 
