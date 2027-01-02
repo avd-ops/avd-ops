@@ -11,11 +11,13 @@ Personal project, not for production, as is; not affiliated with the author's em
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
 import sys
 import time
+import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -39,6 +41,50 @@ MAKEFILE_MAP = {
     "avd-current-state": "CS_REF",
     "avd-assess": "ASSESS_REF",
 }
+VERSION_PARITY_MAP: dict[str, tuple[str, str]] = {
+    "avd-inspect": ("VERSION", "plain"),
+    "avd-toolkit:workbench": ("workbench/pyproject.toml", "pyproject"),
+}
+
+
+def check_version_parity(
+    name: str,
+    repo: str,
+    head_sha: str,
+    next_tag: str,
+    tag_prefix: str,
+    token: str,
+) -> tuple[bool, str]:
+    """Verify repo version file matches next_tag before waiting on CI or tagging."""
+    spec = VERSION_PARITY_MAP.get(name)
+    if spec is None:
+        return True, ""
+    file_path, kind = spec
+    expected = next_tag.removeprefix(f"{tag_prefix}v")
+    enc_path = urllib.parse.quote(file_path, safe="/")
+    enc_ref = urllib.parse.quote(head_sha, safe="")
+    obj = github_request(f"/repos/{repo}/contents/{enc_path}?ref={enc_ref}", token)
+    if not isinstance(obj, dict) or "content" not in obj:
+        return False, f"{file_path} missing or unreadable at {head_sha[:12]}"
+    try:
+        raw = base64.b64decode(str(obj["content"])).decode("utf-8")
+    except (ValueError, UnicodeDecodeError) as exc:
+        return False, f"{file_path} decode error: {exc}"
+    if kind == "plain":
+        actual = raw.strip()
+    elif kind == "pyproject":
+        try:
+            data = tomllib.loads(raw)
+            actual = str((data.get("project") or {}).get("version") or "").strip()
+        except (tomllib.TOMLDecodeError, AttributeError, TypeError) as exc:
+            return False, f"{file_path} parse error: {exc}"
+    else:
+        return False, f"unsupported parity kind '{kind}' for {file_path}"
+    if not actual:
+        return False, f"{file_path} missing version"
+    if actual != expected:
+        return False, f"{file_path} version '{actual}' != '{expected}' for {next_tag}"
+    return True, f"{file_path}=={actual}"
 
 
 def parse_semver(tag: str | None, prefix: str = "") -> tuple[int, int, int] | None:
@@ -569,6 +615,22 @@ def main(argv: list[str] | None = None) -> int:
             )
         except ValueError as err:
             lines.append(f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | invalid | skipped | `{err}` |")
+            failed = True
+            continue
+
+        parity_ok, parity_note = check_version_parity(
+            name,
+            repo,
+            head_sha,
+            next_tag,
+            tag_prefix,
+            token,
+        )
+        if not parity_ok:
+            lines.append(
+                f"| `{name}` | `{branch}` | `{latest_tag or 'none'}` | {ahead} | `{next_tag}` | skipped | blocked ({parity_note}) |"
+            )
+            print(f"ERROR: version parity check failed for {name}: {parity_note}", file=sys.stderr)
             failed = True
             continue
 
