@@ -664,7 +664,22 @@ test('every mathNote blog post opens with a math-free Plain-language abstract se
     assert.ok(lead.length <= 200, `${p.file}: Plain-language abstract lead must be <= 200 chars (got ${lead.length})`);
 
     const bullets = section.split(/\r?\n/).filter((line) => /^- /.test(line));
-    assert.ok(bullets.length >= 3, `${p.file}: Plain-language abstract must include at least 3 bullets (got ${bullets.length})`);
+    const expectedLabels = [
+      '- **What the math does:** ',
+      '- **Why it matters:** ',
+      '- **What it does not replace:** ',
+    ];
+    assert.equal(
+      bullets.length,
+      expectedLabels.length,
+      `${p.file}: Plain-language abstract must include exactly ${expectedLabels.length} bullets (got ${bullets.length})`,
+    );
+    for (let i = 0; i < expectedLabels.length; i++) {
+      assert.ok(
+        bullets[i].startsWith(expectedLabels[i]),
+        `${p.file}: Plain-language abstract bullet ${i + 1} must start with "${expectedLabels[i]}"`,
+      );
+    }
 
     const htmlMatch = p.htmlBody.match(/<h2>Plain-language abstract<\/h2>([\s\S]*?)(?=<h2>|$)/);
     assert.ok(htmlMatch, `${p.file}: rendered HTML missing <h2>Plain-language abstract</h2>`);
