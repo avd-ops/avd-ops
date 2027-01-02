@@ -318,10 +318,15 @@ export function renderCoverSvg(post) {
   const muted = PROFILE.colors['--shell-muted'].dark;
   const hairline = PROFILE.colors['--accent-line'].dark;
   const accent = CATEGORY_ACCENT[post.primaryCategory] || PROFILE.colors['--brand'].dark;
-  const titleLines = wrapCoverTitle(post.title, 28, 3);
-  const fontSize = titleLines.length >= 3 ? 52 : 58;
-  const lineHeight = titleLines.length >= 3 ? 64 : 72;
-  const startY = titleLines.length === 1 ? 305 : titleLines.length === 2 ? 275 : 245;
+  const normalizedTitle = String(post.title || '').trim().split(/\s+/).filter(Boolean).join(' ');
+  const lines3 = wrapCoverTitle(post.title, 28, 3);
+  const needsCompactWrap = lines3.join(' ') !== normalizedTitle;
+  const titleLines = needsCompactWrap ? wrapCoverTitle(post.title, 34, 4) : lines3;
+  const fontSize = needsCompactWrap ? 44 : titleLines.length >= 3 ? 52 : 58;
+  const lineHeight = needsCompactWrap ? 54 : titleLines.length >= 3 ? 64 : 72;
+  const startY = needsCompactWrap
+    ? (titleLines.length >= 4 ? 230 : 258)
+    : titleLines.length === 1 ? 305 : titleLines.length === 2 ? 275 : 245;
   const pillText = post.primaryCategory;
   const pillWidth = Math.max(120, Math.round(pillText.length * 12 + 38));
   const titleSpans = titleLines
