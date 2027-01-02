@@ -8,7 +8,7 @@ decision-makers: [maintainers]
 
 Split the AVD Digital Twin into an offline $0 State & Simulation Twin, a spend-gated Ephemeral Execution Twin, and a private-vault Admin Digital Twin.
 
-> **Parked (2026-12-05, [decision 0034](0034-consolidate-control-planes-and-park-layers.md)):** On ice until the core deploy, drift, and recovery runs pass end-to-end.
+> **Parked (2026-12-05, [decision 0034](0034-consolidate-control-planes-and-park-layers.md)) & deprecated ([decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) §4):** On ice until the core deploy, drift, and recovery runs pass end-to-end; active twin loops are not scheduled.
 
 ## Context and Problem Statement
 
@@ -42,3 +42,5 @@ Keeping Tier A 100% offline and deterministic over redacted `C11`, `C25`, and `C
 ## More Information
 
 See [Digital Twin](../concepts/digital-twin.md) and the [Digital Twin specification](https://github.com/avd-ops/avd-ops/blob/main/docs/digital-twin-spec.md).
+
+- Companion formal math note: [`M04` — Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds](../../../math/004-digital-twin-headroom-and-privacy-bounds/paper.md).

@@ -40,7 +40,7 @@
 <h1 tabindex="-1">0031. Contract-driven Digital Twin architecture</h1>
 <p class="bl">Split the AVD Digital Twin into an offline $0 State &amp; Simulation Twin, a spend-gated Ephemeral Execution Twin, and a private-vault Admin Digital Twin.</p>
 <blockquote>
-<p><strong>Parked (2026-12-05, <a href="0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>):</strong> On ice until the core deploy, drift, and recovery runs pass end-to-end.</p>
+<p><strong>Parked (2026-12-05, <a href="0034-consolidate-control-planes-and-park-layers.html">decision 0034</a>) &amp; deprecated (<a href="0053-recenter-on-measurement-benchmarking-and-governed-automation.html">decision 0053</a> §4):</strong> On ice until the core deploy, drift, and recovery runs pass end-to-end; active twin loops are not scheduled.</p>
 </blockquote>
 </section>
 <section class="screen" id="context-and-problem-statement">
@@ -76,6 +76,9 @@
 <section class="screen" id="more-information">
 <h2 tabindex="-1">More Information</h2>
 <p class="bl">See <a href="../concepts/digital-twin.html">Digital Twin</a> and the <a href="https://github.com/avd-ops/avd-ops/blob/main/docs/digital-twin-spec.md">Digital Twin specification</a>.</p>
+<ul>
+<li>Companion formal math note: <a href="https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md"><code>M04</code> — Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds</a>.</li>
+</ul>
 <details class="more linked"><summary>Linked from 9 pages</summary>
 <ul class="backlinks"><li><a href="../concepts.html">First principles</a></li><li><a href="../concepts/bounded-rsi-spec.html">Bounded recursive self-improvement (RSI) specification</a></li><li><a href="../concepts/digital-twin.html">Digital Twin</a></li><li><a href="0034-consolidate-control-planes-and-park-layers.html">0034. Consolidate control planes, keep Terraform as the enterprise IaC path, and park premature layers</a></li><li><a href="0035-unretire-avd-benchmark-and-formalize-research-boundaries.html">0035. Un-retire avd-benchmark and formalize research boundaries</a></li><li><a href="0039-avd-assess-self-maintenance-loop.html">0039. Bounded self-maintenance loop for avd-assess</a></li><li><a href="0053-recenter-on-measurement-benchmarking-and-governed-automation.html">0053. Recenter avd-ops on deployment-agnostic measurement, benchmarking, and governed automation</a></li><li><a href="0060-windows-user-digital-twin-workload-track.html">0060. Activate Windows User Digital Twin as an avd-benchmark v2 workload track</a></li><li><a href="index.html">Decision records</a></li></ul></details>
 </section>

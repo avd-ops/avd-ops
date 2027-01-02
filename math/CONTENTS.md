@@ -4,7 +4,7 @@
 
 Formal derivations, exact small-N statistics, deterministic constraint models, and open problems behind avd-ops. Companion blog series: [The Math of AVD Operations](https://avd-ops.dev/blog/).
 
-**Catalog summary:** 4 published · 3 planned · 7 total entries.
+**Catalog summary:** 5 published · 2 planned · 7 total entries.
 
 ## Foundational Notes
 
@@ -13,7 +13,7 @@ Formal derivations, exact small-N statistics, deterministic constraint models, a
 | `M01` | Small-N Exact Validation Math: Sign-Flip Inference, Holm Attainability, Censoring, and Three-State Logic | `published` | `verified-numeric` | [paper](001-small-n-exact-validation/paper.md) · [verify.py](001-small-n-exact-validation/verify.py) · [lean](001-small-n-exact-validation/lean/README.md) · [blog](../docs/blog/2027-01-01-math-of-avd-operations-small-n-validation.md) |
 | `M02` | Deterministic Design Interrogation as a Dynamic Constraint Satisfaction Problem | `published` | `verified-numeric` | [paper](002-deterministic-design-interrogation-csp/paper.md) · [verify.py](002-deterministic-design-interrogation-csp/verify.py) · [lean](002-deterministic-design-interrogation-csp/lean/README.md) · [blog](../docs/blog/2027-01-01-math-of-avd-operations-design-interrogation-csp.md) |
 | `M03` | UX-Bounded FinOps and AVD vs. Windows 365 Crossover Geometry | `published` | `verified-numeric` | [paper](003-ux-bounded-finops-crossover-geometry/paper.md) · [verify.py](003-ux-bounded-finops-crossover-geometry/verify.py) · [lean](003-ux-bounded-finops-crossover-geometry/lean/README.md) · [blog](../docs/blog/2027-01-02-math-of-avd-operations-ux-bounded-finops-crossover.md) |
-| `M04` | Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds | `planned` | `proof-sketch` | — |
+| `M04` | Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds | `published` | `verified-numeric` | [paper](004-digital-twin-headroom-and-privacy-bounds/paper.md) · [verify.py](004-digital-twin-headroom-and-privacy-bounds/verify.py) · [lean](004-digital-twin-headroom-and-privacy-bounds/lean/README.md) · [blog](../docs/blog/2027-01-02-math-of-avd-operations-digital-twin-headroom-privacy.md) |
 | `M05` | Remote Display Protocol Physics and UX Perception Math | `published` | `verified-numeric` | [paper](005-remote-display-protocol-physics-and-ux-math/paper.md) · [verify.py](005-remote-display-protocol-physics-and-ux-math/verify.py) · [lean](005-remote-display-protocol-physics-and-ux-math/lean/README.md) · [blog](../docs/blog/2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.md) |
 
 ## Open Problems & Research Notes
