@@ -14,12 +14,14 @@ Use this skill to avoid multi-turn rebuild, test, `kb-capture`, and PowerShell q
 2. **Draft PR title/body, satisfy `kb-capture`, regenerate, and validate in one pass.**
    - Before running generators, ensure `node_modules` exists in fresh worktrees (`npm ci --prefer-offline` if missing so `build-blog.mjs` succeeds).
    - Satisfy `kb-capture` (Decision 0011): if code or workflow files changed, update the relevant page under `docs/knowledge/` or include a `No KB entry: <reason>` line in the PR body (`no-kb` label optional; in sibling repos without a KB, include `KB: <link>`).
-   - On Windows PowerShell 5.1, write pure-ASCII, no-BOM UTF-8 temp files via a single-quoted here-string (`@' ... '@`) and `[System.IO.File]::WriteAllText(..., [System.Text.UTF8Encoding]::new($false))` (never `@"..."@` with backticks or `Set-Content -Encoding utf8`; use `--` or `:` instead of em dashes or smart quotes).
+   - On Windows PowerShell 5.1, write pure-ASCII, no-BOM UTF-8 temp files scoped per branch (so concurrent worktree sessions on the same host do not overwrite each other) via a single-quoted here-string (`@' ... '@`) and `[System.IO.File]::WriteAllText(..., [System.Text.UTF8Encoding]::new($false))` (never `@"..."@` with backticks or `Set-Content -Encoding utf8`; use `--` or `:` instead of em dashes or smart quotes).
    - Run `pr_preflight.py` **once** with `--fix`, `--pr-title-file`, and `--pr-body-file` (runs only required generators in topological order per [build dependency map](./references/build-dependency-map.md), executes matching offline CI checks, verifies `kb-capture` and PR-text hygiene, and evaluates `reviewGate` classification):
 
    ```powershell
-   $titleFile = Join-Path $env:TEMP "avd-ops-pr-title.txt"
-   $bodyFile = Join-Path $env:TEMP "avd-ops-pr-body.md"
+   $branchSlug = (([string](git branch --show-current)).Trim() -replace '[^A-Za-z0-9._-]', '_')
+   if (-not $branchSlug) { $branchSlug = "detached-$PID" }
+   $titleFile = Join-Path $env:TEMP "avd-ops-pr-title-$branchSlug.txt"
+   $bodyFile = Join-Path $env:TEMP "avd-ops-pr-body-$branchSlug.md"
    $title = @'
    <PR title>
    '@
