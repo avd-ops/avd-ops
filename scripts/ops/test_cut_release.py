@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import shutil
@@ -556,6 +557,8 @@ class CutReleaseTests(unittest.TestCase):
                     return {"commit": {"sha": "b" * 40}}
                 if "/compare/" in path:
                     return {"ahead_by": 1, "commits": [{"commit": {"message": "fix: escape dollar"}}]}
+                if "/contents/VERSION" in path:
+                    return {"content": base64.b64encode(b"1.8.1\n").decode("ascii")}
                 if "/check-runs" in path:
                     return {"check_runs": [{"name": "ci", "status": "completed", "conclusion": "success"}]}
                 return {}
@@ -585,6 +588,168 @@ class CutReleaseTests(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("(publish-pending)", summary_file.read_text(encoding="utf-8"))
             self.assertIn("tagged_count=0", output_file.read_text(encoding="utf-8"))
+
+    def test_check_version_parity_workbench_and_inspect(self) -> None:
+        pyproject_042 = base64.b64encode(b'[project]\nname = "avd-swarm-mcp"\nversion = "0.4.2"\n').decode("ascii")
+        pyproject_040 = base64.b64encode(b'[project]\nname = "avd-swarm-mcp"\nversion = "0.4.0"\n').decode("ascii")
+        pyproject_bad = base64.b64encode(b"[project\nversion = ").decode("ascii")
+
+        with mock.patch.object(cut_release, "github_request", return_value={"content": pyproject_042}):
+            ok, note = cut_release.check_version_parity(
+                "avd-toolkit:workbench",
+                "avd-ops/avd-toolkit",
+                "a" * 40,
+                "workbench/v0.4.2",
+                "workbench/",
+                "tok",
+            )
+        self.assertTrue(ok)
+        self.assertEqual(note, "workbench/pyproject.toml==0.4.2")
+
+        with mock.patch.object(cut_release, "github_request", return_value={"content": pyproject_040}):
+            ok, note = cut_release.check_version_parity(
+                "avd-toolkit:workbench",
+                "avd-ops/avd-toolkit",
+                "a" * 40,
+                "workbench/v0.4.1",
+                "workbench/",
+                "tok",
+            )
+        self.assertFalse(ok)
+        self.assertIn("0.4.0", note)
+        self.assertIn("0.4.1", note)
+
+        with mock.patch.object(cut_release, "github_request", return_value=None):
+            ok, note = cut_release.check_version_parity(
+                "avd-toolkit:workbench",
+                "avd-ops/avd-toolkit",
+                "a" * 40,
+                "workbench/v0.4.2",
+                "workbench/",
+                "tok",
+            )
+        self.assertFalse(ok)
+        self.assertIn("missing or unreadable", note)
+
+        with mock.patch.object(cut_release, "github_request", return_value={"content": pyproject_bad}):
+            ok, note = cut_release.check_version_parity(
+                "avd-toolkit:workbench",
+                "avd-ops/avd-toolkit",
+                "a" * 40,
+                "workbench/v0.4.2",
+                "workbench/",
+                "tok",
+            )
+        self.assertFalse(ok)
+        self.assertIn("parse error", note)
+
+        with mock.patch.object(
+            cut_release,
+            "github_request",
+            return_value={"content": base64.b64encode(b"1.8.1\n").decode("ascii")},
+        ):
+            ok, note = cut_release.check_version_parity(
+                "avd-inspect",
+                "avd-ops/avd-inspect",
+                "b" * 40,
+                "v1.8.1",
+                "",
+                "tok",
+            )
+        self.assertTrue(ok)
+        self.assertEqual(note, "VERSION==1.8.1")
+
+        with mock.patch.object(
+            cut_release,
+            "github_request",
+            return_value={"content": base64.b64encode(b"1.8.0\n").decode("ascii")},
+        ):
+            ok, note = cut_release.check_version_parity(
+                "avd-inspect",
+                "avd-ops/avd-inspect",
+                "b" * 40,
+                "v1.8.1",
+                "",
+                "tok",
+            )
+        self.assertFalse(ok)
+        self.assertIn("1.8.0", note)
+        self.assertIn("1.8.1", note)
+
+        with mock.patch.object(cut_release, "github_request") as gh_mock:
+            ok, note = cut_release.check_version_parity(
+                "avd-toolkit:standards",
+                "avd-ops/avd-toolkit",
+                "c" * 40,
+                "standards/v5.15.0",
+                "standards/",
+                "tok",
+            )
+        self.assertTrue(ok)
+        self.assertEqual(note, "")
+        gh_mock.assert_not_called()
+
+    def test_main_blocks_before_tagging_on_version_parity_mismatch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            repos_file = tmp_dir / "repos.json"
+            summary_file = tmp_dir / "summary.md"
+            output_file = tmp_dir / "gh_output.txt"
+            repos_file.write_text(
+                json.dumps(
+                    {
+                        "repos": [
+                            {"name": "avd-toolkit", "repo": "avd-ops/avd-toolkit", "branch": "main", "maturity": "proven"},
+                        ]
+                    }
+                ),
+                encoding="utf-8",
+            )
+            pyproject_040 = base64.b64encode(b'[project]\nname = "avd-swarm-mcp"\nversion = "0.4.0"\n').decode("ascii")
+
+            def fake_gh(path: str, token: str, method: str = "GET", payload=None):
+                if "/releases?" in path:
+                    return [{"tag_name": "workbench/v0.4.0", "draft": False, "prerelease": False}]
+                if "/branches/" in path:
+                    return {"commit": {"sha": "d" * 40}}
+                if "/compare/" in path:
+                    return {
+                        "ahead_by": 1,
+                        "files": [{"filename": "workbench/workbench_core/auth.py"}],
+                        "commits": [{"commit": {"message": "fix: issuer check"}}],
+                    }
+                if "/contents/workbench/pyproject.toml" in path:
+                    return {"content": pyproject_040}
+                raise AssertionError(f"Unexpected GitHub request: {path}")
+
+            with mock.patch.dict(os.environ, {"GH_TOKEN": "tok"}), mock.patch.object(
+                cut_release, "github_request", side_effect=fake_gh
+            ), mock.patch.object(
+                cut_release, "wait_for_green_ci"
+            ) as wait_ci_mock, mock.patch.object(
+                cut_release, "create_annotated_tag"
+            ) as tag_mock:
+                rc = cut_release.main(
+                    [
+                        "--repos-file",
+                        str(repos_file),
+                        "--target",
+                        "avd-toolkit:workbench",
+                        "--apply",
+                        "--summary-out",
+                        str(summary_file),
+                        "--github-output",
+                        str(output_file),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            self.assertIn(
+                "blocked (workbench/pyproject.toml version '0.4.0' != '0.4.1' for workbench/v0.4.1)",
+                summary_file.read_text(encoding="utf-8"),
+            )
+            self.assertIn("tagged_count=0", output_file.read_text(encoding="utf-8"))
+            wait_ci_mock.assert_not_called()
+            tag_mock.assert_not_called()
 
 
 if __name__ == "__main__":
