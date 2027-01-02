@@ -760,7 +760,7 @@ Describe 'Stage 1b: Context Pinning, Lab Marker, and RG Tag-Ownership Guards' -S
         $missingAllowlist = Join-Path $markerRoot 'missing-lab-subscriptions.json'
         $allowlistPath = Join-Path $markerRoot 'lab-subscriptions.json'
         try {
-            # On Azure/double v0.1.1-next.169, GET /subscriptions/{id} omits tags (200) and tags/default returns 501.
+            # On Azure/double v0.2.0, GET /subscriptions/{id} omits tags (200) and tags/default returns 501.
             $taggedInteractive = Test-IsLabSubscription `
                 -SubscriptionId $script:SubId `
                 -PinnedContext $script:AzContext `
