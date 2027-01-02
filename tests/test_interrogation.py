@@ -22,12 +22,14 @@ from scripts.interrogation import (
     CompileConfigError,
     ConstraintSchemaError,
     RedactionError,
+    SatBudgetExceededError,
     YamlSubsetError,
     apply_sigma_bifurcation,
     band_user_count,
     compile_deploy_config,
     eval_k3,
     evaluate_cost_guard,
+    evaluate_waiver_status,
     exists_completion,
     fast_diag,
     jcs_dumps,
@@ -42,6 +44,7 @@ from scripts.interrogation import (
     run_interrogation,
     run_joint_estate_check,
     sha256_jcs,
+    suppress_small_cohorts,
     verify_acyclic_guards,
 )
 from scripts.interrogation.interrogate import (
@@ -287,18 +290,24 @@ class InterrogationDeterminismAndK3Tests(unittest.TestCase):
         r2 = run_interrogation(self.cdata, answers=answers, cohort_users=100, now_date="2026-12-24")
         self.assertEqual(jcs_dumps(r1), jcs_dumps(r2))
         self.assertEqual(r1["designFingerprint"], r2["designFingerprint"])
-        self.assertEqual(r1["designFingerprint"], sha256_jcs(
-            {
-                "schema": r1["schema"],
-                "status": r1["status"],
-                "orderingMode": r1["orderingMode"],
-                "askedQuestions": r1["askedQuestions"],
-                "gacDeducedVars": r1["gacDeducedVars"],
-                "cohorts": r1["cohorts"],
-                "activeTensions": [t["ruleId"] for t in r1["activeTensions"]],
-                "discoveryBlockers": r1["discoveryBlockers"],
-            }
-        ))
+        expected_vectors = sorted(
+            [
+                {
+                    "cohortId": "cohort-root",
+                    "poolType": "pooled",
+                    "sampleBand": "26-100",
+                    "assignments": {
+                        k: v for k, v in sorted(answers.items()) if v not in ("unknown", "undecided")
+                    },
+                }
+            ],
+            key=jcs_dumps,
+        )
+        self.assertRegex(r1["designFingerprint"], r"^sha256:[0-9a-f]{64}$")
+        self.assertEqual(
+            r1["designFingerprint"],
+            f"sha256:{sha256_jcs({'activeWaivers': [], 'resolvedScopeVectors': expected_vectors})}",
+        )
 
         with tempfile.TemporaryDirectory() as tmp:
             ans_path = Path(tmp) / "answers.json"
@@ -538,9 +547,15 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
         self.assertEqual(res_stale["status"], "unknown")
         self.assertIn("stale-retail-rate-snapshot", res_stale["reason"])
 
-        h64 = run_h64_sweep(self.cdata)
+        h64 = run_h64_sweep(self.cdata, now_date="2026-12-24")
         self.assertEqual(len(h64["sweep4a"]), 42)
         self.assertEqual(len(h64["sweep4b"]), 7)
+        self.assertTrue(all(r["status"] == "priced" for r in h64["sweep4a"]))
+        self.assertTrue(all(r["status"] == "priced" for r in h64["sweep4b"]))
+
+        h64_stale = run_h64_sweep(self.cdata, now_date="2027-02-01")
+        self.assertTrue(all(r["status"] == "unknown" for r in h64_stale["sweep4a"]))
+        self.assertTrue(all(r["status"] == "unknown" for r in h64_stale["sweep4b"]))
 
     def test_retired_constraints_rate_table_and_catalog_shadow_diff_parity(self) -> None:
         # constraints.yaml must not duplicate retailRateSnapshot and legacy T7 snapshot is retired (ADR 0074)
@@ -591,6 +606,403 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
             bad_lock.write_bytes(orig_lock.read_bytes())
             with self.assertRaises(CatalogIntegrityError):
                 _load_default_rate_snapshot(catalog_path=bad_cat, lock_path=bad_lock)
+
+    def test_load_constraints_rejects_arity_mismatch(self) -> None:
+        bad = copy.deepcopy(self.cdata)
+        bad["rules"][0]["arity"] = 99
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "bad-arity.yaml"
+            p.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(ConstraintSchemaError):
+                load_constraints(p)
+
+    def test_aggregate_rules_provisioned_v2_and_metadata_caching_ceilings(self) -> None:
+        agg = self.cdata["aggregateRules"]
+        base_ssd = {
+            "id": "c-ssd",
+            "stampId": "stamp-1",
+            "storageAccountId": "sa-ssd",
+            "users": 100,
+            "hosts": 4,
+            "poolCount": 1,
+            "assignments": {"mediaTier": "ssd"},
+        }
+        # SSD data IOPS: 102400 pass / 102401 fail
+        self.assertTrue(run_joint_estate_check([{**base_ssd, "storageAccountDataIops": 102400}], agg)["jointPass"])
+        self.assertFalse(run_joint_estate_check([{**base_ssd, "storageAccountDataIops": 102401}], agg)["jointPass"])
+        # SSD throughput: 10340 pass / 10341 fail
+        self.assertTrue(run_joint_estate_check([{**base_ssd, "storageAccountThroughputMiBps": 10340}], agg)["jointPass"])
+        self.assertFalse(run_joint_estate_check([{**base_ssd, "storageAccountThroughputMiBps": 10341}], agg)["jointPass"])
+        # SSD metadata IOPS: default uncached (12000) vs cached (35000)
+        self.assertTrue(run_joint_estate_check([{**base_ssd, "storageAccountMetadataIops": 12000}], agg)["jointPass"])
+        self.assertFalse(run_joint_estate_check([{**base_ssd, "storageAccountMetadataIops": 12001}], agg)["jointPass"])
+        cached_ssd = {**base_ssd, "metadataCachingEnabled": True}
+        self.assertTrue(run_joint_estate_check([{**cached_ssd, "storageAccountMetadataIops": 35000}], agg)["jointPass"])
+        self.assertFalse(run_joint_estate_check([{**cached_ssd, "storageAccountMetadataIops": 35001}], agg)["jointPass"])
+
+        base_hdd = {
+            "id": "c-hdd",
+            "stampId": "stamp-1",
+            "storageAccountId": "sa-hdd",
+            "users": 100,
+            "hosts": 4,
+            "poolCount": 1,
+            "assignments": {"mediaTier": "hdd"},
+        }
+        # HDD IOPS: 50000 pass / 50001 fail; HDD throughput: 5120 pass / 5121 fail
+        self.assertTrue(run_joint_estate_check([{**base_hdd, "storageAccountDataIops": 50000}], agg)["jointPass"])
+        self.assertFalse(run_joint_estate_check([{**base_hdd, "storageAccountDataIops": 50001}], agg)["jointPass"])
+        self.assertTrue(run_joint_estate_check([{**base_hdd, "storageAccountThroughputMiBps": 5120}], agg)["jointPass"])
+        self.assertFalse(run_joint_estate_check([{**base_hdd, "storageAccountThroughputMiBps": 5121}], agg)["jointPass"])
+
+    def test_multi_variable_mcs_joint_tuple_repair_and_unknown_budget_propagation(self) -> None:
+        # Synthetic 2-var hard rule: forbid (x=a, y=a) and (x=b, y=b) -> only (b, c)/(c, b)/(c, c) jointly valid
+        toy_domains = {"x": ["a", "b", "c"], "y": ["a", "b", "c"]}
+        toy_rules = [
+            {
+                "id": "no-both-a",
+                "when": {
+                    "op": "and",
+                    "args": [
+                        {"op": "eq", "var": "x", "val": "a"},
+                        {"op": "eq", "var": "y", "val": "a"},
+                    ],
+                },
+            },
+            {
+                "id": "no-both-b",
+                "when": {
+                    "op": "and",
+                    "args": [
+                        {"op": "eq", "var": "x", "val": "b"},
+                        {"op": "eq", "var": "y", "val": "b"},
+                    ],
+                },
+            },
+        ]
+        repairs = propose_replacement_repairs(
+            toy_rules,
+            toy_domains,
+            {},
+            [("x", "a"), ("y", "a")],
+            [("x", "a"), ("y", "a")],
+        )
+        self.assertEqual(len(repairs), 2)
+        joint = repairs[0]["jointVerifiedTuples"]
+        self.assertIn({"x": "b", "y": "c"}, joint)
+        self.assertIn({"x": "c", "y": "b"}, joint)
+        self.assertIn({"x": "c", "y": "c"}, joint)
+        self.assertNotIn({"x": "b", "y": "b"}, joint)
+        self.assertFalse(repairs[0]["jointSearchBounded"])
+
+        # Tight node_budget=1 propagates SatBudgetExceededError on diagnosis and incomplete in run_interrogation
+        hard_rules = [r for r in self.cdata["rules"] if r["class"] in ("infeasible", "ineligible")]
+        with self.assertRaises(SatBudgetExceededError):
+            propose_replacement_repairs(
+                hard_rules,
+                self.cdata["domains"],
+                {},
+                [("identityLane", "entra-only"), ("legacyAuthRequired", "ad-ds-ntlm-ldap")],
+                [("identityLane", "entra-only")],
+                node_budget=1,
+            )
+
+        res_inc = run_interrogation(
+            self.cdata,
+            answers={"identityLane": "entra-only", "legacyAuthRequired": "ad-ds-ntlm-ldap"},
+            now_date="2026-12-24",
+            node_budget=1,
+        )
+        self.assertEqual(res_inc["satStatus"], "UNKNOWN")
+        self.assertEqual(res_inc["status"], "incomplete")
+
+    def test_run_interrogation_joint_check_status_and_soft_tension_escalation(self) -> None:
+        base_answers = {
+            "cloud": "commercial",
+            "isolationClass": "standard",
+            "hostPlacement": "azure",
+            "identityLane": "entra-only",
+            "legacyAuthRequired": "entra-kerberos-only",
+            "licenseSku": "m365-e3",
+            "licenseTier": "floor",
+            "infraPosture": "near-zero",
+            "availabilityClass": "best-effort",
+            "regulatedData": False,
+            "endpointPosture": "managed",
+            "appMultiSessionCompat": "compatible",
+            "poolType": "pooled",
+            "hostAgent": "none",
+            "gpuVendor": "none",
+            "profileAuth": "aadkerb",
+            "bcdrModel": "cloud-cache",
+            "mediaTier": "ssd",
+            "externalB2B": False,
+        }
+        # Hard joint storage violation escalates status to "blocked" even when SAT + blockers exist
+        partial_answers = dict(base_answers)
+        partial_answers.pop("regulatedData")
+        res_blocked = run_interrogation(
+            self.cdata,
+            answers=partial_answers,
+            cohort_users=100,
+            now_date="2026-12-24",
+            cohort_metrics={"storageAccountDataIops": 102401},
+        )
+        self.assertEqual(res_blocked["satStatus"], "SAT")
+        self.assertEqual(res_blocked["status"], "blocked")
+        self.assertFalse(res_blocked["jointEstateCheck"]["jointPass"])
+
+        # Soft scale ceiling violation surfaces in activeTensions[]
+        res_soft = run_interrogation(
+            self.cdata,
+            answers=base_answers,
+            cohort_users=100,
+            now_date="2026-12-24",
+            cohort_metrics={"hosts": 450, "poolCount": 4},
+        )
+        tension_ids = {t["ruleId"] for t in res_soft["activeTensions"]}
+        self.assertIn("stamp-host-ceiling", tension_ids)
+
+    def test_sigma_rejects_duplicate_predicate_id_on_lineage(self) -> None:
+        cohort = {
+            "id": "cohort-root",
+            "stampId": "stamp-1",
+            "storageAccountId": "sa-1",
+            "users": 100,
+            "assignments": {"poolType": "pooled"},
+        }
+        first = apply_sigma_bifurcation(cohort, 20, "app-multisession-incompat", hard_break=True)
+        with self.assertRaises(ValueError):
+            apply_sigma_bifurcation(first["cohorts"][0], 10, "app-multisession-incompat", hard_break=True)
+        # Sibling split on distinct predicate succeeds
+        second = apply_sigma_bifurcation(first["cohorts"][0], 10, "gpu-profile-isolation", hard_break=True)
+        self.assertTrue(second["split"])
+
+        with self.assertRaises(ValueError):
+            run_interrogation(
+                self.cdata,
+                cohort_users=100,
+                now_date="2026-12-24",
+                subset_splits=[
+                    {"cohortId": "cohort-root", "subsetUsers": 20, "predicateId": "app-multisession-incompat"},
+                    {"cohortId": "cohort-root-base", "subsetUsers": 10, "predicateId": "app-multisession-incompat"},
+                ],
+            )
+
+    def test_cost_guard_freshness_default_now_and_ahub_flag_parity(self) -> None:
+        old_snap = _load_default_rate_snapshot(ahub_eligible_attested=True)
+        old_snap["snapshotDate"] = "2025-01-01"
+        res_old = evaluate_cost_guard(200, 15, old_snap, now_date=None, split_kind="pooled-to-personal")
+        self.assertEqual(res_old["status"], "unknown")
+        self.assertIn("stale-retail-rate-snapshot", res_old["reason"])
+
+        res_api_payg = run_interrogation(
+            self.cdata,
+            cohort_users=200,
+            now_date="2026-12-24",
+            subset_splits=[{"subsetUsers": 15, "splitKind": "pooled-to-pooled"}],
+        )
+        res_api_ahub = run_interrogation(
+            self.cdata,
+            cohort_users=200,
+            now_date="2026-12-24",
+            subset_splits=[{"subsetUsers": 15, "splitKind": "pooled-to-pooled"}],
+            ahub_eligible_attested=True,
+        )
+        self.assertGreater(
+            res_api_payg["costGuards"][0]["deltaCompMo"],
+            res_api_ahub["costGuards"][0]["deltaCompMo"],
+        )
+
+        with tempfile.TemporaryDirectory() as tmp:
+            splits_path = Path(tmp) / "splits.json"
+            splits_path.write_text(
+                json.dumps([{"subsetUsers": 15, "splitKind": "pooled-to-pooled"}]),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(INTERROGATION_DIR / "interrogate.py"),
+                    "--cohort-users",
+                    "200",
+                    "--subset-splits",
+                    str(splits_path),
+                    "--now",
+                    "2026-12-24",
+                    "--ahub-eligible-attested",
+                ],
+                cwd=REPO_ROOT,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            cli_ahub = json.loads(proc.stdout)
+            self.assertEqual(cli_ahub["costGuards"][0]["deltaCompMo"], res_api_ahub["costGuards"][0]["deltaCompMo"])
+
+    def test_conditional_cost_guard_tensions_emitted(self) -> None:
+        # Pooled-to-pooled fixedFloorPenaltyDisclosed=True -> pooled-split-floor-penalty
+        res_pen = run_interrogation(
+            self.cdata,
+            cohort_users=200,
+            now_date="2026-12-24",
+            subset_splits=[{"subsetUsers": 15, "splitKind": "pooled-to-pooled"}],
+        )
+        self.assertTrue(res_pen["costGuards"][0]["fixedFloorPenaltyDisclosed"])
+        self.assertIn("pooled-split-floor-penalty", {t["ruleId"] for t in res_pen["activeTensions"]})
+
+        # Stale rate -> unknown -> both conditional tensions fire
+        res_stale_p2p = run_interrogation(
+            self.cdata,
+            cohort_users=200,
+            now_date="2027-02-01",
+            subset_splits=[{"subsetUsers": 15, "splitKind": "pooled-to-pooled"}],
+        )
+        self.assertEqual(res_stale_p2p["costGuards"][0]["status"], "unknown")
+        self.assertIn("pooled-split-floor-penalty", {t["ruleId"] for t in res_stale_p2p["activeTensions"]})
+
+        res_stale_pers = run_interrogation(
+            self.cdata,
+            cohort_users=200,
+            now_date="2027-02-01",
+            subset_splits=[{"subsetUsers": 15, "splitKind": "pooled-to-personal"}],
+        )
+        self.assertEqual(res_stale_pers["costGuards"][0]["status"], "unknown")
+        self.assertIn("pooled-to-personal-cost-jump", {t["ruleId"] for t in res_stale_pers["activeTensions"]})
+
+    def test_provisioned_v2_ssd_hdd_three_dimension_billing_and_unavailable_region(self) -> None:
+        snap = _load_default_rate_snapshot(ahub_eligible_attested=True)
+        res_v1_u10 = evaluate_cost_guard(200, 10, snap, now_date="2026-12-24", split_kind="pooled-to-pooled", storage_tier="v1")
+        res_ssd_u10 = evaluate_cost_guard(200, 10, snap, now_date="2026-12-24", split_kind="pooled-to-pooled", storage_tier="v2-ssd")
+        res_hdd_u10 = evaluate_cost_guard(200, 10, snap, now_date="2026-12-24", split_kind="pooled-to-pooled", storage_tier="v2-hdd")
+        self.assertEqual(res_v1_u10["deltaStorMo"], 0.0)
+        self.assertEqual(res_ssd_u10["status"], "priced")
+        self.assertEqual(res_ssd_u10["storageTier"], "v2-ssd")
+        self.assertEqual(res_hdd_u10["status"], "priced")
+        self.assertEqual(res_hdd_u10["storageTier"], "v2-hdd")
+        # HDD floor at u_sub=10 hits 60 MiB/s floor (10 * 0.5 = 5 < 60), yielding > 0 storage delta
+        self.assertGreater(res_hdd_u10["deltaStorMo"], 0.0)
+
+        from scripts.sizing_cost_engine.pricing import (
+            extract_interrogation_rate_snapshot,
+            verify_and_load_catalog,
+        )
+
+        repo_cat = verify_and_load_catalog(
+            REPO_ROOT / "data" / "pricing" / "retail-catalog.snapshot.json",
+            REPO_ROOT / "data" / "pricing" / "retail-catalog.lock.json",
+            strict_stale=False,
+        )
+        snap_eastus2 = extract_interrogation_rate_snapshot(
+            repo_cat, region_key="commercial:eastus2", ahub_eligible_attested=True
+        )
+        res_unavail = evaluate_cost_guard(
+            200, 10, snap_eastus2, now_date="2026-12-24", split_kind="pooled-to-pooled", storage_tier="v2-hdd"
+        )
+        self.assertEqual(res_unavail["status"], "unknown")
+        self.assertIn("missing-retail-rate", res_unavail["reason"])
+
+    def test_complementary_small_cell_suppression_in_bundle_and_intake(self) -> None:
+        # 95 + 5 split leaves 1 small cell + 1 visible cell -> complementary suppression withholds both
+        res = run_interrogation(
+            self.cdata,
+            cohort_users=100,
+            now_date="2026-12-24",
+            subset_splits=[{"subsetUsers": 5, "predicateId": "app-multisession-incompat"}],
+        )
+        self.assertTrue(res["hasSuppressedSmallCohorts"])
+        self.assertEqual(res["cohorts"], [])
+        self.assertEqual(
+            res["designFingerprint"],
+            f"sha256:{sha256_jcs({'activeWaivers': [], 'resolvedScopeVectors': []})}",
+        )
+
+        # Direct helper check: 1 small + 2 visible removes smallest visible (leaving 1) -> withhold all
+        vis, has_sup = suppress_small_cohorts(
+            [{"id": "c-big", "users": 100}, {"id": "c-mid", "users": 20}, {"id": "c-small", "users": 5}]
+        )
+        self.assertTrue(has_sup)
+        self.assertEqual(vis, [])
+
+        # External bundle with [visible_95, stub_5] suppresses sampleBand and clears hidden-scope waivers
+        fake_bundle = {
+            "schema": "avd-interrogation-bundle/v2",
+            "status": "aligned",
+            "hasSuppressedSmallCohorts": True,
+            "cohorts": [
+                {"cohortId": "hp-aaaaaaaa", "stampId": "sub-bbbbbbbb", "sampleBand": "26-100"},
+                {"cohortId": "hp-cccccccc", "stampId": "sub-dddddddd", "smallCellIsolated": True, "suppressedBelowCellThreshold": True},
+            ],
+            "designFingerprint": "sha256:" + "0" * 64,
+        }
+        w_active = {
+            "checkId": "check-one",
+            "scopeId": "hp-aaaaaaaa",
+            "reasonCode": "accepted-risk",
+            "expiryDays": 90,
+            "approverRole": "security-architect",
+            "approvedOn": "2026-12-01",
+            "evidenceHash": "sha256:" + "a" * 64,
+        }
+        intake = build_intake_from_bundle(
+            fake_bundle,
+            estate="est-11112222",
+            answered_on="2026-12-24",
+            waivers=[w_active],
+            constraints_data=self.cdata,
+        )
+        self.assertTrue(intake["hasSuppressedSmallCohorts"])
+        self.assertNotIn("sampleBand", intake)
+        self.assertNotIn("waivers", intake)
+
+    def test_fail_closed_waiver_expiry_and_redaction(self) -> None:
+        ev_hash = "sha256:" + "b" * 64
+        active_w = {
+            "checkId": "chk-alpha",
+            "scopeId": "est-0a1b2c3d",
+            "reasonCode": "accepted-risk",
+            "expiryDays": 30,
+            "approverRole": "security-architect",
+            "approvedOn": "2026-12-01",
+            "evidenceHash": ev_hash,
+        }
+        expired_w = {**active_w, "checkId": "chk-expired", "approvedOn": "2026-10-01"}
+        future_w = {**active_w, "checkId": "chk-future", "approvedOn": "2027-01-15"}
+        missing_role_w = {k: v for k, v in active_w.items() if k != "approverRole"}
+        unsigned_exp_w = {**active_w, "expired": False}
+
+        self.assertEqual(evaluate_waiver_status(active_w, "2026-12-24"), (True, "active"))
+        self.assertEqual(evaluate_waiver_status(expired_w, "2026-12-24"), (False, "expired"))
+        self.assertEqual(evaluate_waiver_status(future_w, "2026-12-24"), (False, "future-approved-on"))
+        self.assertFalse(evaluate_waiver_status(missing_role_w, "2026-12-24")[0])
+        self.assertEqual(evaluate_waiver_status(unsigned_exp_w, "2026-12-24"), (False, "unsigned-expired-field-forbidden"))
+
+        r_no_w = run_interrogation(self.cdata, cohort_users=50, now_date="2026-12-24")
+        r_with_w = run_interrogation(self.cdata, cohort_users=50, now_date="2026-12-24", waivers=[active_w, expired_w])
+        self.assertNotEqual(r_no_w["designFingerprint"], r_with_w["designFingerprint"])
+        r_exp_only = run_interrogation(self.cdata, cohort_users=50, now_date="2026-12-24", waivers=[expired_w, future_w, missing_role_w])
+        self.assertEqual(r_no_w["designFingerprint"], r_exp_only["designFingerprint"])
+
+        intake = build_intake_from_bundle(
+            r_with_w,
+            estate="est-0a1b2c3d",
+            answered_on="2026-12-24",
+            waivers=[active_w, expired_w, future_w],
+            constraints_data=self.cdata,
+        )
+        self.assertEqual(len(intake["waivers"]), 1)
+        self.assertEqual(intake["waivers"][0]["checkId"], "chk-alpha")
+        self.assertNotIn("approverRole", intake["waivers"][0])
+        self.assertNotIn("approvedOn", intake["waivers"][0])
+
+        with self.assertRaises(ValueError):
+            build_intake_from_bundle(
+                r_no_w,
+                estate="est-0a1b2c3d",
+                answered_on="2026-12-24",
+                waivers=[unsigned_exp_w],
+                constraints_data=self.cdata,
+            )
 
 
 class T4PhilosophyProfileIntegrationTests(unittest.TestCase):

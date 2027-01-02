@@ -925,7 +925,19 @@ aggregateRules:
     whenMediaTier: ssd
     metric: storageAccountDataIops
     op: lte
-    limit: 100000
+    limit: 102400
+    claims: ["ref:t6#azure-files-limits"]
+
+  - id: storage-ssd-throughput-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    whenMediaTier: ssd
+    metric: storageAccountThroughputMiBps
+    op: lte
+    limit: 10340
     claims: ["ref:t6#azure-files-limits"]
 
   - id: storage-ssd-metadata-iops-ceiling
@@ -935,9 +947,23 @@ aggregateRules:
     defaultOutcome: blocked
     waivable: false
     whenMediaTier: ssd
+    whenMetadataCaching: true
     metric: storageAccountMetadataIops
     op: lte
     limit: 35000
+    claims: ["ref:t6#azure-files-limits"]
+
+  - id: storage-ssd-metadata-iops-uncached-ceiling
+    constraintKind: global-aggregate
+    scope: sub
+    class: infeasible
+    defaultOutcome: blocked
+    waivable: false
+    whenMediaTier: ssd
+    whenMetadataCaching: false
+    metric: storageAccountMetadataIops
+    op: lte
+    limit: 12000
     claims: ["ref:t6#azure-files-limits"]
 
   - id: storage-hdd-iops-ceiling
@@ -949,7 +975,7 @@ aggregateRules:
     whenMediaTier: hdd
     metric: storageAccountDataIops
     op: lte
-    limit: 20000
+    limit: 50000
     claims: ["ref:t6#azure-files-limits"]
 
   - id: storage-hdd-throughput-ceiling
@@ -961,5 +987,5 @@ aggregateRules:
     whenMediaTier: hdd
     metric: storageAccountThroughputMiBps
     op: lte
-    limit: 300
+    limit: 5120
     claims: ["ref:t6#azure-files-limits"]

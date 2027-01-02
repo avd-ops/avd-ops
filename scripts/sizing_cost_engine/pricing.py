@@ -424,6 +424,18 @@ def extract_interrogation_rate_snapshot(
         val, _status = resolve_meter(v1["gibMonthUsd"])
         return val
 
+    def _storage_meter(block_key: str, meter_key: str) -> float | None:
+        blk = profile_storage.get(block_key) if isinstance(profile_storage, dict) else None
+        if not isinstance(blk, dict) or meter_key not in blk:
+            return None
+        val, _status = resolve_meter(blk[meter_key])
+        return val
+
+    v2_ssd = profile_storage.get("filesProvisionedV2SsdLrs") if isinstance(profile_storage, dict) else None
+    v2_ssd = v2_ssd if isinstance(v2_ssd, dict) else {}
+    v2_hdd = profile_storage.get("filesProvisionedV2HddLrs") if isinstance(profile_storage, dict) else None
+    v2_hdd = v2_hdd if isinstance(v2_hdd, dict) else {}
+
     snapshot: dict[str, Any] = dict(defaults)
     d8_hr = _vm_meter("Standard_D8ads_v5", vm_meter_key)
     d4_hr = _vm_meter("Standard_D4ads_v5", vm_meter_key)
@@ -454,6 +466,28 @@ def extract_interrogation_rate_snapshot(
     snapshot["premiumFilesV1PerGibMonthlyUsd"] = (
         files_v1 if files_v1 is not None else snapshot.get("premiumFilesV1PerGibMonthlyUsd")
     )
+    # Additive Provisioned v2 SSD/HDD LRS meter extraction (fail closed to None when unavailable).
+    snapshot["filesV2SsdGibHourUsd"] = _storage_meter("filesProvisionedV2SsdLrs", "gibHourUsd")
+    snapshot["filesV2SsdIopsHourUsd"] = _storage_meter("filesProvisionedV2SsdLrs", "iopsHourUsd")
+    snapshot["filesV2SsdThroughputMibpsHourUsd"] = _storage_meter(
+        "filesProvisionedV2SsdLrs", "throughputMibpsHourUsd"
+    )
+    snapshot["filesV2SsdMinGib"] = float(v2_ssd.get("minGiB", 32.0))
+    snapshot["filesV2SsdFreeIopsBase"] = float(v2_ssd.get("freeIopsBase", 3000.0))
+    snapshot["filesV2SsdFreeThroughputBaseMibps"] = float(
+        v2_ssd.get("freeThroughputBaseMibps", 100.0)
+    )
+    snapshot["filesV2HddGibHourUsd"] = _storage_meter("filesProvisionedV2HddLrs", "gibHourUsd")
+    snapshot["filesV2HddIopsHourUsd"] = _storage_meter("filesProvisionedV2HddLrs", "iopsHourUsd")
+    snapshot["filesV2HddThroughputMibpsHourUsd"] = _storage_meter(
+        "filesProvisionedV2HddLrs", "throughputMibpsHourUsd"
+    )
+    snapshot["filesV2HddMinGib"] = float(v2_hdd.get("minGiB", 32.0))
+    snapshot["filesV2HddFreeIopsBase"] = float(v2_hdd.get("freeIopsBase", 0.0))
+    snapshot["filesV2HddFreeThroughputBaseMibps"] = float(
+        v2_hdd.get("freeThroughputBaseMibps", 0.0)
+    )
+    snapshot.setdefault("storageBillableHoursPerMonth", HOURS_PER_MONTH_ANNUALIZED)
     snapshot.setdefault("activeHoursPerMonth", 180)
     snapshot.setdefault("pooledSessionsPerHost", 24)
     snapshot.setdefault("pooledMinHosts", 2)
