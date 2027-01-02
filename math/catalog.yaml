@@ -64,14 +64,27 @@ entries:
     title: "UX-Bounded FinOps and AVD vs. Windows 365 Crossover Geometry"
     track: "foundational"
     domain: "finops-optimization"
-    status: "planned"
-    verificationTier: "proof-sketch"
-    summary: "Characterizes piecewise-linear cost surfaces, utilization duty-cycle crossover boundaries between pooled AVD and fixed-seat Windows 365, and sensitivity under UX-constrained right-sizing (T7)."
+    status: "published"
+    verificationTier: "verified-numeric"
+    summary: "Formalizes UX-bounded sizing margins, AHUB-invariant commitment break-even duty cycles, partial min-active floor dominance, 24-hour autoscale bounds, FOR-amortized AVD vs. Windows 365 crossovers, exact rational Ephemeral OS disk thresholds, Provisioned v2 5x guardrail minimality, and 4D UX-gated Pareto selection."
+    dir: "math/003-ux-bounded-finops-crossover-geometry"
+    paper: "math/003-ux-bounded-finops-crossover-geometry/paper.md"
+    verifier: "math/003-ux-bounded-finops-crossover-geometry/verify.py"
+    leanDir: "math/003-ux-bounded-finops-crossover-geometry/lean"
+    blogPost: "docs/blog/2027-01-02-math-of-avd-operations-ux-bounded-finops-crossover.md"
     linkedSpecs:
       - "docs/thesis/T7-empirical-performance-and-rightsizing.md"
+      - "docs/thesis/T7-crossover-sweep.md"
+      - "docs/workload-assessment-and-cost-modeling-spec.md"
+      - "docs/knowledge/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md"
     linkedCode:
       - "scripts/sizing_cost_engine"
       - "scripts/finops/t7_crossover_sim.py"
+    publishedDate: "2027-01-02"
+    writtenBy:
+      - "Gemini"
+    reviewedBy:
+      - "Nick Prignano"
 
   - id: "M04"
     slug: "004-digital-twin-headroom-and-privacy-bounds"
