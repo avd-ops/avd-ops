@@ -71,7 +71,7 @@ ${renderNoticeHtml('https://avd-ops.dev/', { extraBullets: [DISCLAIMER.demoNote]
 </div>
 <div class="cust-brand-grid">
 <div class="cust-field"><label for="cust-svg">Inline SVG mark (paste &lt;svg&gt;...&lt;/svg&gt;)</label><textarea id="cust-svg" placeholder="&lt;svg viewBox=&quot;0 0 44 44&quot; ...&gt;...&lt;/svg&gt;"></textarea></div>
-<div class="cust-field"><label for="cust-mark-file">Or choose local .svg / .png (never uploaded)</label><input id="cust-mark-file" type="file" accept=".svg,.png,image/svg+xml,image/png"></div>
+<div class="cust-field"><label for="cust-mark-file">Or choose local .svg / .png / .webp / .jpg (never uploaded)</label><input id="cust-mark-file" type="file" accept=".svg,.png,.webp,.jpg,.jpeg,image/svg+xml,image/png,image/webp,image/jpeg"></div>
 </div>
 <div class="cust-actions"><button class="cust-btn ghost" type="button" id="cust-reset">Reset to avd-ops defaults</button></div>
 </fieldset>

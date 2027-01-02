@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PORTAL_ROUTES, hasUnsafeRawPath, resolveTarget } from '../src/routes.mjs';
 import { renderHubHtml } from '../src/hub.mjs';
-import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, SRI_ASSET_CACHE_CONTROL, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteAssetRefs, rewriteInspectAssetRefs } from '../src/index.mjs';
+import { ASSET_MINIMAL_CSP, BENCHMARK_CSP, DEPLOY_CSP, HUB_CSP, HUB_CUSTOMIZER_CSP, INTAKE_CSP, INTERROGATE_CSP, SRI_ASSET_CACHE_CONTROL, WORKBENCH_CSP, enforceFrameAncestorsNone, handleRequest, isZoneAPath, rewriteAssetRefs, rewriteInspectAssetRefs } from '../src/index.mjs';
 import { prefersMarkdown } from '../src/agent.mjs';
 import { DISCLAIMER } from '../../../scripts/site/disclaimer.mjs';
 
@@ -805,9 +805,13 @@ test('ADR 0070 privacy/legal redirects, footer links, observability opt-out, and
   const expectedHsts = 'max-age=31536000; includeSubDomains';
   const expectedPermissions = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
   const expectedMinimalCsp = "default-src 'none'; frame-ancestors 'none'";
+  const expectedHubCsp =
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
   const expectedHubCustomizerCsp =
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
+  assert.equal(HUB_CSP, expectedHubCsp);
+  assert.doesNotMatch(HUB_CSP, /'unsafe-inline'|data:/);
   assert.equal(HUB_CUSTOMIZER_CSP, expectedHubCustomizerCsp);
   assert.doesNotMatch(expectedPermissions, /display-capture/);
 
@@ -852,11 +856,11 @@ test('ADR 0070 privacy/legal redirects, footer links, observability opt-out, and
   assert.equal(migrateRes.headers.get('strict-transport-security'), expectedHsts);
   assert.equal(migrateRes.headers.get('permissions-policy'), expectedPermissions);
 
-  // / and /customizer/ HTML responses enforce HUB_CUSTOMIZER_CSP, HSTS, Permissions-Policy, and Privacy+Legal links.
-  for (const path of ['/', '/customizer/']) {
+  // / uses strict HUB_CSP (no unsafe-inline or data:); /customizer/ keeps HUB_CUSTOMIZER_CSP.
+  for (const [path, expectedCsp] of [['/', expectedHubCsp], ['/customizer/', expectedHubCustomizerCsp]]) {
     const res = await handleRequest(new Request(`https://avd-ops.app${path}`, { headers: { accept: 'text/html' } }));
     assert.equal(res.status, 200, path);
-    assert.equal(res.headers.get('content-security-policy'), expectedHubCustomizerCsp, path);
+    assert.equal(res.headers.get('content-security-policy'), expectedCsp, path);
     assert.equal(res.headers.get('strict-transport-security'), expectedHsts, path);
     assert.equal(res.headers.get('permissions-policy'), expectedPermissions, path);
     assert.doesNotMatch(res.headers.get('permissions-policy') || '', /display-capture/, path);
@@ -885,6 +889,7 @@ test('ADR 0070 privacy/legal redirects, footer links, observability opt-out, and
   // Helper unit checks for preserve-and-replace frame-ancestors 'none'.
   assert.equal(enforceFrameAncestorsNone(null), "frame-ancestors 'none'");
   assert.equal(enforceFrameAncestorsNone('   '), "frame-ancestors 'none'");
+  assert.equal(enforceFrameAncestorsNone(null, ASSET_MINIMAL_CSP), ASSET_MINIMAL_CSP);
   assert.equal(
     enforceFrameAncestorsNone("default-src 'self'"),
     "default-src 'self'; frame-ancestors 'none'"
@@ -1629,4 +1634,102 @@ test('Trapman-inspired double-decode and traversal vectors fail closed while spo
     assert.equal(res.status, 200, reqUrl);
     assert.equal(seenUpstream, expectedUpstream, reqUrl);
   }
+});
+
+test('Slice 4 edge-router hardening: /assets absent-CSP fallback, redirect: manual, upstream CORS strip, and customizer accept=', async () => {
+  // 1. /assets/* falls back to ASSET_MINIMAL_CSP when upstream omits CSP; /linecheck/* keeps frame-ancestors 'none'.
+  const svgNoCsp = await handleRequest(
+    new Request('https://avd-ops.app/assets/brand/mark.svg'),
+    async (_url, init) => {
+      assert.equal(init.redirect, 'manual');
+      return new Response('<svg/>', { status: 200, headers: { 'content-type': 'image/svg+xml' } });
+    }
+  );
+  assert.equal(svgNoCsp.status, 200);
+  assert.equal(svgNoCsp.headers.get('content-security-policy'), ASSET_MINIMAL_CSP);
+
+  const linecheckNoCsp = await handleRequest(
+    new Request('https://avd-ops.app/linecheck/'),
+    async (_url, init) => {
+      assert.equal(init.redirect, 'manual');
+      return new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    }
+  );
+  assert.equal(linecheckNoCsp.status, 200);
+  assert.equal(linecheckNoCsp.headers.get('content-security-policy'), "frame-ancestors 'none'");
+
+  // 2. Unexpected upstream 3xx responses fail closed with 502 Bad Gateway.
+  for (const [status, location] of [
+    [301, 'https://evil.example/x'],
+    [302, 'https://avd-ops.dev/other/path'],
+    [302, 'http://avd-ops.dev/deploy/sub/'],
+    [302, null],
+  ]) {
+    const res = await handleRequest(
+      new Request('https://avd-ops.app/deploy/sub'),
+      async (_url, init) => {
+        assert.equal(init.redirect, 'manual');
+        const h = new Headers();
+        if (location !== null) h.set('location', location);
+        return new Response(null, { status, headers: h });
+      }
+    );
+    assert.equal(res.status, 502, `expected 502 for ${status} ${location}`);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  }
+
+  // 3. Same-upstream HTTPS trailing-slash redirect is rewritten cleanly back to Worker origin.
+  const slashRes = await handleRequest(
+    new Request('https://avd-ops.app/deploy/sub'),
+    async (_url, init) => {
+      assert.equal(init.redirect, 'manual');
+      return new Response(null, {
+        status: 301,
+        headers: {
+          location: 'https://avd-ops.dev/deploy/sub/',
+          'access-control-allow-origin': '*',
+        },
+      });
+    }
+  );
+  assert.equal(slashRes.status, 301);
+  assert.equal(slashRes.headers.get('location'), 'https://avd-ops.app/deploy/sub/');
+  assert.equal(slashRes.headers.get('cache-control'), 'no-store');
+  assert.equal(slashRes.headers.get('content-security-policy'), DEPLOY_CSP);
+  assert.equal(slashRes.headers.get('access-control-allow-origin'), null);
+
+  // 4. Proxied responses strip upstream CORS headers; Worker discovery routes retain ACAO: *.
+  const corsRes = await handleRequest(
+    new Request('https://avd-ops.app/assets/avd-ops.css'),
+    async () => new Response('body{}', {
+      status: 200,
+      headers: {
+        'content-type': 'text/css',
+        'content-security-policy': "default-src 'self'",
+        'access-control-allow-origin': 'https://evil.example',
+        'access-control-allow-credentials': 'true',
+        'access-control-expose-headers': 'X-Secret',
+        'access-control-allow-methods': 'GET, POST',
+        'access-control-allow-headers': 'Authorization',
+      },
+    })
+  );
+  assert.equal(corsRes.status, 200);
+  for (const h of [
+    'access-control-allow-origin',
+    'access-control-allow-credentials',
+    'access-control-expose-headers',
+    'access-control-allow-methods',
+    'access-control-allow-headers',
+  ]) {
+    assert.equal(corsRes.headers.get(h), null, `expected ${h} to be stripped`);
+  }
+  const skillsRes = await handleRequest(new Request('https://avd-ops.app/.well-known/agent-skills/index.json'));
+  assert.equal(skillsRes.headers.get('access-control-allow-origin'), '*');
+
+  // 5. Customizer file input accepts .svg, .png, .webp, .jpg/.jpeg matching site/customizer/index.html.
+  const custHtml = await (await handleRequest(
+    new Request('https://avd-ops.app/customizer/', { headers: { accept: 'text/html' } })
+  )).text();
+  assert.match(custHtml, /id="cust-mark-file"[^>]*accept="\.svg,\.png,\.webp,\.jpg,\.jpeg,image\/svg\+xml,image\/png,image\/webp,image\/jpeg"/);
 });

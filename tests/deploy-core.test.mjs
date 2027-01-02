@@ -720,7 +720,7 @@ test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs
     `/subscriptions/${SUB}/providers/Microsoft.Authorization/policyAssignments/pa-priv`,
     '/users/bob/repo /home/carol/app C:\\Users\\dave\\work',
     'tok=customWorkloadToken rg=rg-custom-override tagk=PrivateTagKey tagv=PrivateTagVal',
-    'smuggle=\u202e\u200b\ufeff\u{E0001}clean',
+    'smuggle=\u202e\u200b\u00ad\u034f\u061c\u2060\u2064\ufeff\ufff9\ufffb\u{E0001}clean',
   ].join('\n');
   const red2 = D.redactForPublicReport(phase2Text, {
     namingConvention: { workload: 'customWorkloadToken', customToken1: 'abc' },
@@ -728,7 +728,7 @@ test('redactForPublicReport and buildIssueUrl strip ANSI/controls, RFC1918 CIDRs
     tags: { PrivateTagKey: 'PrivateTagVal' },
   });
   assert.ok(red2.shortPrefixWarnings.some((w) => w.includes('abc')));
-  assert.equal(/[\u202a-\u202e\u200b-\u200f\ufeff]|[\u{E0000}-\u{E007F}]/u.test(red2.text), false);
+  assert.equal(/[\u0080-\u009f\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb]|[\u{E0000}-\u{E007F}]/u.test(red2.text), false);
   for (const leak of [
     'dce-priv', 'dcr-priv', 'gal_priv', 'sp-priv', 'aa-priv', 'pe-priv',
     'vnet-priv', 'snet-priv', 'pool-priv', 'vol-priv', 'vm-priv', 'ra-priv', 'pa-priv',
@@ -2314,7 +2314,7 @@ test('Wave 2 parseWorkloadPlan security boundaries, forged ceiling guard, egress
     () => D.parseWorkloadPlan(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(validRaw, 'utf8')]), { retailPrices: verifiedPrices }),
     (e) => e instanceof D.BoundedJsonError && /BOM/.test(e.message)
   );
-  for (const smuggle of ['\u202e', '\u200b', '\u009f', '\u{E0001}']) {
+  for (const smuggle of ['\u202e', '\u200b', '\u009f', '\u00ad', '\u034f', '\u061c', '\u2060', '\u2064', '\ufff9', '\ufffb', '\u{E0001}']) {
     assert.throws(
       () => D.parseWorkloadPlan(validRaw.replace('Lowest recurring', `Lowest ${smuggle}recurring`), { retailPrices: verifiedPrices }),
       (e) => e instanceof D.BoundedJsonError && /Unicode/.test(e.message)
@@ -2792,7 +2792,7 @@ test('Wave 2 regressions: forged unavailable-SKU priced meter rejection & repeat
   assert.equal(parsedQuote.cohorts[0].candidates[0].status, 'partial-quote-required');
 
   // 2. Repeated parseJsonSafe(..., { rejectSmuggling: true }) calls consistently reject smuggling chars (no /g lastIndex drift).
-  for (const ch of ['\u202e', '\u200b', '\ufeff', '\u009f', '\u{E0001}']) {
+  for (const ch of ['\u202e', '\u200b', '\u00ad', '\u034f', '\u061c', '\u2060', '\u2064', '\ufeff', '\ufff9', '\ufffb', '\u009f', '\u{E0001}']) {
     const payload = JSON.stringify({ note: `abc${ch}def` });
     assert.throws(() => D.parseJsonSafe(payload, { rejectSmuggling: true }), /Unicode/);
     assert.throws(() => D.parseJsonSafe(payload, { rejectSmuggling: true }), /Unicode/);

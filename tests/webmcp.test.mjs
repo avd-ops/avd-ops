@@ -2,10 +2,12 @@
 // Run: node --test tests/webmcp.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerAvdOpsWebMcpTools } from '../site/assets/webmcp.js';
+import { renderAgentSkillsIndex, renderDemoHubSkillMd } from '../workers/app-router/src/agent.mjs';
 import { PORTAL_ROUTES } from '../workers/app-router/src/routes.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -62,4 +64,29 @@ test('webmcp.js /linecheck/ uses active repo avd-ops and matches PORTAL_ROUTES',
   const nullCssOut = await tools.get('generate_adopter_theme_css').execute(null);
   assert.equal(nullCssOut.contrast.ok, true);
   assert.match(nullCssOut.css, /--accent:/);
+});
+
+test('agent-skills index digest matches SKILL.md and WebMCP tool list matches site/assets/webmcp.js', async () => {
+  const skillMd = renderDemoHubSkillMd();
+  const expectedDigest = `sha256:${createHash('sha256').update(skillMd, 'utf8').digest('hex')}`;
+  const indexDoc = JSON.parse(await renderAgentSkillsIndex());
+  assert.equal(indexDoc.skills.length, 1);
+  assert.match(indexDoc.skills[0].digest, /^sha256:[0-9a-f]{64}$/);
+  assert.equal(indexDoc.skills[0].digest, expectedDigest);
+
+  const tools = new Map();
+  registerAvdOpsWebMcpTools({
+    win: {
+      toolManager: { registerTool: (def) => tools.set(def.name, def) },
+      addEventListener: () => {},
+    },
+    doc: {},
+    includeCustomizer: true,
+  });
+
+  const skillLineMatch = skillMd.match(/use\s+(`[^`]+`(?:,\s*`[^`]+`)*,?\s*and\s+`[^`]+`)\./i);
+  assert.ok(skillLineMatch, 'SKILL.md missing WebMCP tool list sentence');
+  const documentedTools = [...skillLineMatch[1].matchAll(/`([a-z0-9_]+)`/g)].map((m) => m[1]).sort();
+  const registeredTools = [...tools.keys()].sort();
+  assert.deepEqual(documentedTools, registeredTools);
 });

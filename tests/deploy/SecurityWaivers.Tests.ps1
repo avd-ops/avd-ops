@@ -841,4 +841,22 @@ BeforeAll {
         $cp['verificationState'] = 'invalid_state'
         (Test-DeployJsonSchema -Data $cp -Schema $script:ContractBundle.CheckpointSchema).Valid | Should -BeFalse
     }
+
+    It 'resolves site/data/threat-register.json by default and keeps tests/deploy/fixtures/threat-register.json synced' {
+        $siteRegPath = Join-Path $script:RepoRoot 'site/data/threat-register.json'
+        $fixtureRegPath = Join-Path $script:RepoRoot 'tests/deploy/fixtures/threat-register.json'
+
+        $siteReg = Read-DeployJsonSafe -Path $siteRegPath
+        $resolved = InModuleScope -ModuleName 'FederalAvdDeploy' -Parameters @{ RepoRoot = $script:RepoRoot } -ScriptBlock {
+            $script:CachedThreatRegister = $null
+            Get-DeployThreatRegister -RepoRoot $RepoRoot
+        }
+        $resolved | Should -Not -BeNullOrEmpty
+        $resolved['updated'] | Should -Be $siteReg['updated']
+        @($resolved['threats']).Count | Should -Be @($siteReg['threats']).Count
+
+        $siteHash = (Get-FileHash -LiteralPath $siteRegPath -Algorithm SHA256).Hash
+        $fixtureHash = (Get-FileHash -LiteralPath $fixtureRegPath -Algorithm SHA256).Hash
+        $fixtureHash | Should -Be $siteHash
+    }
 }
