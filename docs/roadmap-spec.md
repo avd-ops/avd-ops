@@ -1,6 +1,6 @@
 # Roadmap: one public page for every AVD repo
 
-Status: proposed, design only (Nick, 2026-10-21: "sorta like a roadmap, which avd-ops should have too that spans all of the repos"). Nothing here is built. Mockup: the preview linked from the PR.
+Status: accepted and implemented (built by `scripts/site/build-roadmap.mjs` from `roadmap.json` and `site/data/issues.json`, published at `site/roadmap.html` and `site/data/roadmap.json`; original design 2026-10-21).
 
 A public roadmap at **avd-ops.dev/roadmap.html** that spans every repo in [repos.json](../repos.json): what is being worked on now, what is next, what is being explored, what was done recently, and what is parked. No dates. Each item is one public GitHub issue or pull request in the repo that owns it, and the page is built from data, never hand-written HTML. It sits beside the research projects page ([submissions spec](submissions-spec.md) section 5.3a) and shares its data, shell and routing.
 

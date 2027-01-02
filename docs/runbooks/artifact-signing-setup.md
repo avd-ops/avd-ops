@@ -1,12 +1,14 @@
-# Runbook: Set up Azure Artifact Signing for `avd-current-state`
+# Runbook: Set up Azure Artifact Signing for `avd-inspect` (optional Authenticode)
 
 > **Personal project, not for production, as is.** Not affiliated with the author's employer or Microsoft.
 > Creating an Azure Artifact Signing account starts a
 > **\$9.99/month** Basic SKU meter (not prorated) — run this only when ready to sign a public release.
 
 Step-by-step setup for **Azure Artifact Signing** (formerly Trusted Signing) with keyless GitHub
-Actions OIDC for `avd-ops/avd-current-state`. Implements
-[Decision 0008](../knowledge/decisions/0008-code-signing.md) and
+Actions OIDC for `avd-ops/avd-inspect` (successor to archived `avd-current-state` under
+[ADR 0084](../knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+Implements [Decision 0008](../knowledge/decisions/0008-code-signing.md),
+[Decision 0090](../knowledge/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md), and
 [code-signing.md](../code-signing.md).
 
 ## Overview: What is scriptable vs. ClickOps
@@ -21,8 +23,9 @@ Actions OIDC for `avd-ops/avd-current-state`. Implements
 | 5 | Release verification (Windows Authenticode + Sigstore attestation) | Local `pwsh` / `gh` | \$0 |
 
 > **\$0 unsigned-but-attested option:** Leaving `ARTIFACT_SIGNING_ENABLED` unset (or `false`) skips
-> Authenticode signing and starts zero Azure meters while `release-local.yml` still publishes the
-> full toolkit archive, `SHA256SUMS.txt`, and GitHub Sigstore build provenance attestations.
+> Authenticode signing and starts zero Azure meters while `reusable-release.yml` (called from `avd-inspect`
+> and `avd-toolkit` release workflows) still publishes the full release archive, `SHA256SUMS.txt`, and
+> GitHub Sigstore build provenance attestations ([ADR 0090](../knowledge/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md)).
 
 ---
 
@@ -214,7 +217,7 @@ $AccountName          = "avdops-sign"
 $ProfileName          = "avdops-public-trust"
 $SigningEndpoint      = "https://ncus.codesigning.azure.net"   # match Phase 1 region
 $IdentityValidationId = "<identity-validation-id>"
-$Repo                 = "avd-ops/avd-current-state"
+$Repo                 = "avd-ops/avd-inspect"
 $EnvironmentName      = "release"
 
 az account set --subscription $SubscriptionId
@@ -234,17 +237,17 @@ $ProfileId = az artifact-signing certificate-profile show `
   --query id -o tsv
 
 # 2. Create an Entra app + service principal with zero secrets (OIDC only)
-$AppId = az ad app create --display-name "gha-avd-current-state-signing" --query appId -o tsv
+$AppId = az ad app create --display-name "gha-avd-inspect-signing" --query appId -o tsv
 az ad sp create --id $AppId | Out-Null
 $SpObjectId = az ad sp show --id $AppId --query id -o tsv
 $TenantId   = az account show --query tenantId -o tsv
 
 # 3. Restrict federated credential strictly to the protected release environment
 $FedCred = @{
-  name        = "avd-current-state-release"
+  name        = "avd-inspect-release"
   issuer      = "https://token.actions.githubusercontent.com"
   subject     = "repo:${Repo}:environment:${EnvironmentName}"
-  description = "Keyless OIDC signing for avd-current-state release environment"
+  description = "Keyless OIDC signing for avd-inspect release environment"
   audiences   = @("api://AzureADTokenExchange")
 } | ConvertTo-Json -Compress
 $FedCredFile = [System.IO.Path]::GetTempFileName()
@@ -262,7 +265,7 @@ az role assignment create `
   --role "Artifact Signing Certificate Profile Signer" `
   --scope $ProfileId
 
-# 5. Populate the 6 GitHub repository variables read by release-local.yml
+# 5. Populate the 6 GitHub repository variables if enabling optional signing in the release workflow
 gh variable set AZURE_TENANT_ID           --repo $Repo --body $TenantId
 gh variable set AZURE_CLIENT_ID           --repo $Repo --body $AppId
 gh variable set ARTIFACT_SIGNING_ENDPOINT --repo $Repo --body $SigningEndpoint
@@ -279,7 +282,7 @@ gh variable set ARTIFACT_SIGNING_ENABLED  --repo $Repo --body "true"
 
 ## Phase 4 — GitHub release protections (\$0, do before first `v*` tag)
 
-1. Enable **Immutable releases** in GitHub (`Settings` → `General` → `Releases` → **Immutable releases**), either on `avd-ops/avd-current-state` or org-wide. Releases published *before* enabling remain mutable.
+1. Enable **Immutable releases** in GitHub (`Settings` → `General` → `Releases` → **Immutable releases**), either on `avd-ops/avd-inspect` (and `avd-ops/avd-toolkit`) or org-wide. Releases published *before* enabling remain mutable.
 2. Add a **tag ruleset** protecting `refs/tags/v*` from **update** and **delete** (`Settings` → `Rules` → `Rulesets`).
 3. Configure the **`release` environment** (`Settings` → `Environments` → `release`):
    - Limit deployment tags to `v*`.
@@ -299,13 +302,13 @@ Get-AuthenticodeSignature .\avd_current_state_local.ps1 |
 On any OS (Sigstore build provenance via GitHub CLI):
 
 ```bash
-gh release verify v0.1.0 -R avd-ops/avd-current-state
-gh attestation verify ./avd_current_state_local.ps1 -R avd-ops/avd-current-state
+gh release verify vX.Y.Z -R avd-ops/avd-inspect
+gh attestation verify ./avd-inspect-<version>.zip -R avd-ops/avd-inspect
 ```
 
 ### Important operational caveats
 
 - **Never commit signed scripts into git.** Signing modifies file bytes and breaks pinned hashes and `core.autocrlf` checkouts. Sign release assets only.
-- **Timestamping is mandatory.** Artifact Signing leaf certificates rotate daily and expire after 72 hours; `release-local.yml` timestamps every signature with `http://timestamp.acs.microsoft.com` (SHA-256).
+- **Timestamping is mandatory.** Artifact Signing leaf certificates rotate daily and expire after 72 hours; any optional signing workflow must timestamp every signature with `http://timestamp.acs.microsoft.com` (SHA-256).
 - **`RemoteSigned` vs. `AllSigned` / App Control:** Public Trust + timestamp works immediately under `RemoteSigned` and SmartScreen reputation. App Control for Business (WDAC) can pin the certificate profile's durable EKU. Strict `AllSigned` and Intune script signature checks key on the daily leaf certificate, so enterprises using them should re-sign with their own internal CA after verifying our release attestation.
 - **Cost stop / cleanup:** The Basic SKU bills **\$9.99/month** for the full billing month from creation. **Identity validation is scoped to the subscription**, so deleting the Artifact Signing account between releases stops the monthly meter while keeping previously timestamped signatures valid and preserving the subscription-level identity validation for future release months.

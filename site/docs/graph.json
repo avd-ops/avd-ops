@@ -125,7 +125,7 @@
    "title": "0003. The family ends at its contracts; work outside it builds on them, never the reverse",
    "url": "decisions/0003-the-family-ends-at-its-contracts.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0004-submissions-are-github-issue-forms.md",
@@ -209,21 +209,21 @@
    "title": "0015. Add avd-gcp as the GCP Hybrid session-host control-plane repo",
    "url": "decisions/0015-add-avd-gcp-hybrid-control-plane.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "superseded by 0084"
   },
   {
    "id": "decisions/0016-terraform-as-enterprise-iac-option.md",
    "title": "0016. Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep",
    "url": "decisions/0016-terraform-as-enterprise-iac-option.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "superseded by 0084"
   },
   {
    "id": "decisions/0017-platform-decisions-live-in-avd-ops.md",
    "title": "0017. Keep platform and cross-repo decisions in avd-ops, not avd-second-brain",
    "url": "decisions/0017-platform-decisions-live-in-avd-ops.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0018-split-project-site-and-public-demo-domains.md",
@@ -594,7 +594,7 @@
    "title": "0070. Establish GDPR and ePrivacy zero-tracking compliance baseline",
    "url": "decisions/0070-gdpr-and-eprivacy-compliance-baseline.html",
    "topic": "decisions",
-   "status": "proposed"
+   "status": "accepted"
   },
   {
    "id": "decisions/0071-org-repo-lifecycle-and-supersession-enforcement.md",
@@ -621,13 +621,6 @@
    "id": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md",
    "title": "0074. Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core",
    "url": "decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.html",
-   "topic": "decisions",
-   "status": "accepted"
-  },
-  {
-   "id": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
-   "title": "0074. Unsigned, attested release posture for avd-current-state v2.0.0",
-   "url": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -663,13 +656,6 @@
    "id": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md",
    "title": "0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense",
    "url": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html",
-   "topic": "decisions",
-   "status": "accepted"
-  },
-  {
-   "id": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "title": "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm",
-   "url": "decisions/0079-evidence-and-swarm-learn-skills.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -740,6 +726,20 @@
    "id": "decisions/0089-math-research-collection-and-blog-series.md",
    "title": "0089. Create top-level math/ research collection and MathML blog series",
    "url": "decisions/0089-math-research-collection-and-blog-series.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md",
+   "title": "0090. Unsigned, attested release posture for avd-current-state v2.0.0",
+   "url": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.html",
+   "topic": "decisions",
+   "status": "accepted"
+  },
+  {
+   "id": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "title": "0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm",
+   "url": "decisions/0091-evidence-and-swarm-learn-skills.html",
    "topic": "decisions",
    "status": "accepted"
   },
@@ -1471,7 +1471,7 @@
   },
   {
    "source": "decisions/0008-code-signing.md",
-   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
+   "target": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "decisions/0009-split-landing-zone-into-five-control-planes.md",
@@ -1538,12 +1538,32 @@
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
   },
   {
+   "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
+   "target": "decisions/0034-consolidate-control-planes-and-park-layers.md"
+  },
+  {
+   "source": "decisions/0015-add-avd-gcp-hybrid-control-plane.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
    "source": "decisions/0016-terraform-as-enterprise-iac-option.md",
    "target": "repos/avd-hcl.md"
   },
   {
    "source": "decisions/0016-terraform-as-enterprise-iac-option.md",
    "target": "decisions/0042-native-first-iac-park-avd-hcl-opentofu-port.md"
+  },
+  {
+   "source": "decisions/0016-terraform-as-enterprise-iac-option.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
+  },
+  {
+   "source": "decisions/0016-terraform-as-enterprise-iac-option.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
   },
   {
    "source": "decisions/0018-split-project-site-and-public-demo-domains.md",
@@ -1699,7 +1719,7 @@
   },
   {
    "source": "decisions/0029-platform-release-standard.md",
-   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
+   "target": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "decisions/0029-platform-release-standard.md",
@@ -3098,14 +3118,6 @@
    "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
-   "source": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
-   "target": "decisions/0008-code-signing.md"
-  },
-  {
-   "source": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md",
-   "target": "decisions/0029-platform-release-standard.md"
-  },
-  {
    "source": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md",
    "target": "decisions/0055-avd-workbench-single-pane-of-glass.md"
   },
@@ -3334,34 +3346,6 @@
    "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
-  },
-  {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
-  },
-  {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
-  },
-  {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
-  },
-  {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0057-m365-copilot-tier1-integration.md"
-  },
-  {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
-  },
-  {
-   "source": "decisions/0079-evidence-and-swarm-learn-skills.md",
-   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
-  },
-  {
    "source": "decisions/0080-adopter-azure-github-only-boundary.md",
    "target": "decisions/0018-split-project-site-and-public-demo-domains.md"
   },
@@ -3423,7 +3407,7 @@
   },
   {
    "source": "decisions/0081-oss-cua-for-uat-architecture.md",
-   "target": "decisions/0079-evidence-and-swarm-learn-skills.md"
+   "target": "decisions/0091-evidence-and-swarm-learn-skills.md"
   },
   {
    "source": "decisions/0081-oss-cua-for-uat-architecture.md",
@@ -3451,7 +3435,7 @@
   },
   {
    "source": "decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md",
-   "target": "decisions/0079-evidence-and-swarm-learn-skills.md"
+   "target": "decisions/0091-evidence-and-swarm-learn-skills.md"
   },
   {
    "source": "decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md",
@@ -3559,7 +3543,7 @@
   },
   {
    "source": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md",
-   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
+   "target": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md"
   },
   {
    "source": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md",
@@ -3716,6 +3700,42 @@
   {
    "source": "decisions/0089-math-research-collection-and-blog-series.md",
    "target": "decisions/0085-deterministic-canary-lures-keyed-redaction-and-giveaway-checks.md"
+  },
+  {
+   "source": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md",
+   "target": "decisions/0008-code-signing.md"
+  },
+  {
+   "source": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md",
+   "target": "decisions/0029-platform-release-standard.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0039-avd-assess-self-maintenance-loop.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0041-platform-agnostic-dual-ended-benchmark.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0059-formal-validation-mathematics-and-reproducibility.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0057-m365-copilot-tier1-integration.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md"
+  },
+  {
+   "source": "decisions/0091-evidence-and-swarm-learn-skills.md",
+   "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
   },
   {
    "source": "decisions/README.md",
@@ -4015,10 +4035,6 @@
   },
   {
    "source": "decisions/README.md",
-   "target": "decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md"
-  },
-  {
-   "source": "decisions/README.md",
    "target": "decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.md"
   },
   {
@@ -4036,10 +4052,6 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md"
-  },
-  {
-   "source": "decisions/README.md",
-   "target": "decisions/0079-evidence-and-swarm-learn-skills.md"
   },
   {
    "source": "decisions/README.md",
@@ -4080,6 +4092,14 @@
   {
    "source": "decisions/README.md",
    "target": "decisions/0089-math-research-collection-and-blog-series.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md"
+  },
+  {
+   "source": "decisions/README.md",
+   "target": "decisions/0091-evidence-and-swarm-learn-skills.md"
   },
   {
    "source": "getting-started/ai-ready-toolkit.md",
@@ -4660,10 +4680,6 @@
   {
    "source": "repos/avd-hcl.md",
    "target": "decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md"
-  },
-  {
-   "source": "repos/avd-hcl.md",
-   "target": "decisions/0016-terraform-as-enterprise-iac-option.md"
   },
   {
    "source": "repos/avd-hcl.md",

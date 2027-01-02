@@ -2,7 +2,7 @@
 title: "0070. Establish GDPR and ePrivacy zero-tracking compliance baseline"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md
 ---

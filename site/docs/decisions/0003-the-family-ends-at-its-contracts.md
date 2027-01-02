@@ -2,7 +2,7 @@
 title: "0003. The family ends at its contracts; work outside it builds on them, never the reverse"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0003-the-family-ends-at-its-contracts.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0003-the-family-ends-at-its-contracts.md
 ---
