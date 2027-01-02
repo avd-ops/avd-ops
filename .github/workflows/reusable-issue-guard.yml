@@ -12,7 +12,7 @@ on:
         required: false
         default: true
       tools-ref:
-        description: 'Ref in avd-ops/avd-ops for scripts/ops/scan_issue_leaks.py (40-char SHA or main)'
+        description: 'Deprecated compatibility input (validated only); remote checkout pins a literal 40-char SHA for CodeQL actions/untrusted-checkout/high'
         type: string
         required: false
         default: 'main'
