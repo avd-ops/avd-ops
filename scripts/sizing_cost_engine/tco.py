@@ -11,9 +11,11 @@ from typing import Any
 
 from .canonical import add_usd, round_unit_hour, round_usd
 from .pricing import (
+    HOURS_PER_3YEAR_RI,
     HOURS_PER_MONTH_ANNUALIZED,
+    HOURS_PER_YEAR_RI,
+    PricingError,
     resolve_meter,
-    ri_hourly_from_total,
 )
 
 FOR_PRESETS = (
@@ -31,6 +33,22 @@ NZ_JIT_DR_ADDON_USD = Decimal("5.00")
 DEFAULT_DEFENDER_P2_HOURLY = Decimal("0.02")
 LA_FREE_GRANT_GB_MONTH = 5
 GIB_PER_TIB = 1024
+
+
+def _ri_hourly_dec_from_total(total_val: float | Decimal, term_years: int) -> Decimal:
+    """Convert a 1Y/3Y Reservation upfront total into exact Decimal hourly rate."""
+    if isinstance(total_val, bool):
+        raise PricingError(f"Invalid reservation total: {total_val!r}")
+    if term_years == 1:
+        divisor = HOURS_PER_YEAR_RI
+    elif term_years == 3:
+        divisor = HOURS_PER_3YEAR_RI
+    else:
+        raise PricingError(f"Unsupported reservation term_years: {term_years}")
+    dec = total_val if isinstance(total_val, Decimal) else Decimal(str(total_val))
+    if not dec.is_finite() or dec < 0:
+        raise PricingError(f"Invalid reservation total: {total_val!r}")
+    return dec / divisor
 
 
 def compute_five_models(
@@ -56,10 +74,13 @@ def compute_five_models(
     active_payg_hourly = ahb_val if ahub_eligible_attested else win_val
     active_payg_status = ahb_status if ahub_eligible_attested else win_status
 
-    total_host_hours = float(total_hosts * hours_per_month)
-    duty_cycle_pct = (
-        (active_host_hours / total_host_hours) * 100.0 if total_host_hours > 0 else 0.0
+    total_host_hours = total_hosts * hours_per_month
+    duty_ratio_dec = (
+        Decimal(str(active_host_hours)) / Decimal(total_host_hours)
+        if total_host_hours > 0
+        else Decimal(0)
     )
+    duty_cycle_pct = duty_ratio_dec * Decimal(100)
 
     if active_payg_hourly is None:
         unavailable_row = {
@@ -107,6 +128,9 @@ def compute_five_models(
         *,
         ri_years: int | None = None,
     ) -> dict[str, Any]:
+        if ri_years is not None and ri_years not in (1, 3):
+            raise PricingError(f"Unsupported reservation term_years: {ri_years}")
+
         if meter_key not in vm_spec:
             return {
                 "status": "unavailable",
@@ -137,10 +161,11 @@ def compute_five_models(
                 "annualUsd": None,
             }
 
-        commitment_hourly = (
-            ri_hourly_from_total(raw_val, ri_years) if ri_years is not None else raw_val
+        comm_dec = (
+            _ri_hourly_dec_from_total(raw_val, ri_years)
+            if ri_years is not None
+            else Decimal(str(raw_val))
         )
-        comm_dec = Decimal(str(commitment_hourly))
         commitment_base = Decimal(total_hosts) * Decimal(hours_per_month) * comm_dec
         delta_charge = (
             Decimal(0)
@@ -150,8 +175,9 @@ def compute_five_models(
         monthly = round_usd(commitment_base + delta_charge)
 
         if ahb_val is not None and ahb_val > 0:
-            break_even_pct = round_usd((comm_dec / Decimal(str(ahb_val))) * Decimal(100))
-            ri_trap = duty_cycle_pct < float(break_even_pct)
+            break_even_ratio_dec = comm_dec / Decimal(str(ahb_val))
+            break_even_pct = round_usd(break_even_ratio_dec * Decimal(100))
+            ri_trap = duty_ratio_dec < break_even_ratio_dec
         else:
             break_even_pct = None
             ri_trap = False
@@ -170,7 +196,7 @@ def compute_five_models(
         return {
             "status": "priced",
             "computeMeterName": compute_meter_name,
-            "commitmentHourlyUsd": round_unit_hour(commitment_hourly),
+            "commitmentHourlyUsd": round_unit_hour(comm_dec),
             "monthlyUsd": monthly,
             "annualUsd": round_usd(Decimal(str(monthly)) * Decimal(12)),
             "breakEvenUtilizationPct": break_even_pct,

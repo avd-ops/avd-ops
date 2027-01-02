@@ -317,7 +317,7 @@ def compute_plan_fingerprint(plan_dict: dict[str, Any]) -> str:
             if (
                 isinstance(user_count, (int, float))
                 and not isinstance(user_count, bool)
-                and user_count < 10
+                and (not math.isfinite(user_count) or user_count < 0 or user_count < 10)
             ):
                 continue
             visible.append(cohort)
@@ -343,11 +343,15 @@ def apply_k_anonymity_and_complementary_suppression(
 
     for cohort in cohorts:
         raw_count = cohort.get("userCount", cohort.get("user_count"))
-        if raw_count is None or isinstance(raw_count, bool) or not isinstance(raw_count, (int, float)):
-            # Fail closed: cohort without valid count is suppressed.
-            any_suppressed = True
-            continue
-        if raw_count < k:
+        if (
+            raw_count is None
+            or isinstance(raw_count, bool)
+            or not isinstance(raw_count, (int, float))
+            or not math.isfinite(raw_count)
+            or raw_count < 0
+            or raw_count < k
+        ):
+            # Fail closed: invalid, non-finite, negative, or < k cohort is suppressed.
             any_suppressed = True
             continue
         visible.append(cohort)

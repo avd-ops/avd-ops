@@ -39,6 +39,7 @@ FILES_V2_SSD_UNCACHED_META_IOPS = 12000  # Metadata IOPS ceiling without SMB met
 FILES_V2_SSD_MAX_IOPS = 35000  # Metadata IOPS ceiling (SMB w/ metadata caching or NFS)
 FILES_V2_HDD_MIN_IOPS = 500
 FILES_V2_HDD_MIN_THROUGHPUT_MIBPS = 60
+FILES_V2_HDD_MAX_META_IOPS = 12000  # Microsoft Learn StandardV2_* metadata IOPS ceiling
 FILES_V2_HDD_MAX_IOPS = 50000  # Microsoft Learn StandardV2_* data IOPS ceiling (12,000 metadata; 20,000 is legacy PAYG)
 FILES_V2_HDD_MAX_THROUGHPUT_MIBPS = 5120  # Microsoft Learn StandardV2_* max throughput MiB/s
 
@@ -411,7 +412,7 @@ def _eval_files_v2(
 
     # Provisioned v2 bills provisioned IOPS and throughput hourly, not consumed averages.
     provisioned_iops = max(float(shares_required * min_iops), float(peak_storm_iops))
-    provisioned_tp = max(float(shares_required * min_tp), float(req_tp))
+    provisioned_tp = float(shares_required * tp_per_share)
 
     free_iops = (
         shares_required * float(tier_data.get("freeIopsBase", 0))
@@ -540,7 +541,7 @@ def select_storage_tier(
             peak_storm_iops,
             monthly_avg_iops,
             region_profile_storage.get(f"filesProvisionedV2Hdd{suffix}"),
-            max_share_iops=FILES_V2_HDD_MAX_IOPS,
+            max_share_iops=FILES_V2_HDD_MAX_META_IOPS,
             max_throughput_mibps=FILES_V2_HDD_MAX_THROUGHPUT_MIBPS,
             throughput_mibps=throughput_mibps,
             hours_per_month=hours_per_month,
