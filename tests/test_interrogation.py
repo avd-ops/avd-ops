@@ -956,6 +956,21 @@ class SigmaJointEstateAndCostGuardTests(unittest.TestCase):
             f"sha256:{sha256_jcs({'activeWaivers': [], 'resolvedScopeVectors': []})}",
         )
 
+        # Redacted pooled-to-pooled 95+5 split preserves non-positive outcome via activeTensions
+        res_p2p_small = run_interrogation(
+            self.cdata,
+            cohort_users=100,
+            now_date="2026-12-24",
+            subset_splits=[{"subsetUsers": 5, "predicateId": "app-multisession-incompat", "splitKind": "pooled-to-pooled"}],
+        )
+        intake_p2p_small = build_intake_from_bundle(
+            res_p2p_small,
+            estate="est-0a1b2c3d",
+            answered_on="2026-12-24",
+            constraints_data=self.cdata,
+        )
+        self.assertEqual(intake_p2p_small["interrogation"]["costGuardOutcome"], "non-positive")
+
         # Direct helper check: 1 small + 2 visible removes smallest visible (leaving 1) -> withhold all
         vis, has_sup = suppress_small_cohorts(
             [{"id": "c-big", "users": 100}, {"id": "c-mid", "users": 20}, {"id": "c-small", "users": 5}]

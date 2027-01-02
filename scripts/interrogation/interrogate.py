@@ -2101,7 +2101,8 @@ def _derive_cost_guard_outcome(bundle: Mapping[str, Any]) -> str:
                 return "non-positive"
             if g.get("splitKind") == "pooled-to-personal" and float(g.get("savingsVsAllPersonalMo") or 0) <= 0:
                 return "non-positive"
-        return "positive"
+        if not any(isinstance(g, Mapping) and g.get("redactedBelowCellThreshold") for g in guards):
+            return "positive"
 
     status = str(bundle.get("status") or "")
     if status in ("blocked", "incomplete", "unsupported-environment"):
