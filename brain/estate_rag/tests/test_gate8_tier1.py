@@ -422,7 +422,9 @@ class TestGate8AndTier1(unittest.TestCase):
         exact_qs = [q for q in golden_qs if q["category"] == "exact-id"]
         xref_qs = [q for q in golden_qs if q["category"] == "cross-reference"]
         neg_qs = [q for q in golden_qs if q["category"] == "negative-regression"]
+        in_domain_neg_qs = [q for q in golden_qs if q["category"] == "in-domain-negative-abstention"]
         self.assertEqual(len(neg_qs), 5)
+        self.assertGreaterEqual(len(in_domain_neg_qs), 59)
 
         def _count_hits(qlist: list[dict], *, tier1: bool) -> int:
             n = 0
@@ -438,15 +440,28 @@ class TestGate8AndTier1(unittest.TestCase):
         t0_xref = _count_hits(xref_qs, tier1=False)
         t1_xref = _count_hits(xref_qs, tier1=True)
 
-        # 3. Negative regression check (0 false positives allowed).
+        # 3. Negative regression + in-domain abstention checks (0 false positives allowed).
         t1_neg_fp = 0
         for q in neg_qs:
             env = search_knowledge(
                 self.redacted_root, q["query"], q["scopes"], limit=3,
                 tier1_mode="tier-1-onnx-vec", tier1_config=self.tier1_cfg,
             )
-            if (env.get("data") or {}).get("hits"):
+            if (env.get("data") or {}).get("hits") or not (env.get("data") or {}).get("abstentionApplied"):
                 t1_neg_fp += 1
+
+        t1_in_domain_fp = 0
+        for q in in_domain_neg_qs:
+            env = search_knowledge(
+                self.redacted_root, q["query"], q["scopes"], limit=3,
+                tier1_mode="tier-1-onnx-vec", tier1_config=self.tier1_cfg,
+            )
+            self.assertEqual(env["status"], "ok")
+            if (env.get("data") or {}).get("hits") or not (env.get("data") or {}).get("abstentionApplied"):
+                t1_in_domain_fp += 1
+
+        clopper_pearson_upper = 1.0 - (0.05 ** (1.0 / len(in_domain_neg_qs)))
+        self.assertLess(clopper_pearson_upper, 0.05)
 
         profile = {
             "hardware": f"{platform.system()} {platform.machine()} ({os.cpu_count()} vCPU)",
@@ -462,6 +477,11 @@ class TestGate8AndTier1(unittest.TestCase):
             "exactId": {"tier0": t0_exact, "tier1": t1_exact, "total": len(exact_qs)},
             "crossRef": {"tier0": t0_xref, "tier1": t1_xref, "total": len(xref_qs)},
             "negativeFP": {"tier1": t1_neg_fp, "total": len(neg_qs)},
+            "inDomainNegativeFP": {
+                "tier1": t1_in_domain_fp,
+                "total": len(in_domain_neg_qs),
+                "clopperPearsonUpper95": round(clopper_pearson_upper, 6),
+            },
             "tier0P95Ms": _p95(t0_latencies),
             "coldStartP95Ms": _p95(t1_cold_latencies),
             "steadyStateP95Ms": _p95(t1_steady_latencies),
@@ -472,10 +492,26 @@ class TestGate8AndTier1(unittest.TestCase):
         self.assertGreaterEqual(t1_exact, t0_exact, f"exact-id regressed: {t1_exact} < {t0_exact}")
         self.assertGreaterEqual(t1_xref, t0_xref, f"cross-ref regressed: {t1_xref} < {t0_xref}")
         self.assertEqual(t1_neg_fp, 0, f"negative regression FP={t1_neg_fp}")
+        self.assertEqual(t1_in_domain_fp, 0, f"in-domain negative abstention FP={t1_in_domain_fp}")
         if t0_sym_rate < 0.97:
             self.assertGreaterEqual(lift, 0.08, f"Gate 8 lift {lift} < 0.08 ({profile})")
         self.assertLessEqual(profile["steadyStateP95Ms"], 500.0)
         self.assertLessEqual(profile["peakBuildMemoryMb"], 400.0)
+
+    def test_gate8_single_cluster_amplification_abstention(self) -> None:
+        for query in ("entra conditional access", "kerberos mfa authentication"):
+            with self.subTest(query=query):
+                env = search_knowledge(
+                    self.redacted_root,
+                    query,
+                    ["assess", "vault", "cards"],
+                    limit=3,
+                    tier1_mode="tier-1-onnx-vec",
+                    tier1_config=self.tier1_cfg,
+                )
+                self.assertEqual(env["status"], "ok")
+                self.assertEqual(env["data"]["hits"], [])
+                self.assertTrue(env["data"]["abstentionApplied"])
 
 
 if __name__ == "__main__":

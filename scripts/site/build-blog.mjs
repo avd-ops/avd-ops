@@ -38,6 +38,89 @@ const CATEGORY_ACCENT = {
 
 export const STANDARDS_REF_RE = /^(ref|obs|gap):[A-Za-z0-9][A-Za-z0-9._-]*(?:#[A-Za-z0-9][A-Za-z0-9._:-]*)?$/;
 
+export function loadValidStandardsIds(indexPath = join(root, 'site/data/standards/index.json')) {
+  if (!indexPath || !existsSync(indexPath)) {
+    throw new Error(`standards index snapshot not found: ${indexPath}`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(indexPath, 'utf8'));
+  } catch (err) {
+    throw new Error(`invalid standards index JSON (${indexPath}): ${err.message}`);
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.references)) {
+    throw new Error(`invalid standards index structure (${indexPath}): missing references array`);
+  }
+  const validIds = new Set();
+  const deprecatedIds = new Set();
+  const isDeprecated = (val) => val === true || (typeof val === 'object' && val !== null);
+  for (const ref of parsed.references) {
+    if (!ref || typeof ref.id !== 'string' || !ref.id) {
+      throw new Error(`invalid reference entry in standards index (${indexPath})`);
+    }
+    const refId = `ref:${ref.id}`;
+    validIds.add(refId);
+    const refDeprecated = isDeprecated(ref.deprecated);
+    if (refDeprecated) deprecatedIds.add(refId);
+    if (ref.claims !== undefined && !Array.isArray(ref.claims)) {
+      throw new Error(`invalid claims array for ${refId} in standards index (${indexPath})`);
+    }
+    for (const claim of ref.claims || []) {
+      if (!claim || typeof claim.id !== 'string' || !claim.id) {
+        throw new Error(`invalid claim entry for ${refId} in standards index (${indexPath})`);
+      }
+      const claimId = `${refId}#${claim.id}`;
+      validIds.add(claimId);
+      if (refDeprecated || isDeprecated(claim.deprecated)) deprecatedIds.add(claimId);
+    }
+  }
+  if (parsed.observations !== undefined && !Array.isArray(parsed.observations)) {
+    throw new Error(`invalid observations array in standards index (${indexPath})`);
+  }
+  for (const obs of parsed.observations || []) {
+    if (!obs || typeof obs.id !== 'string' || !obs.id) {
+      throw new Error(`invalid observation entry in standards index (${indexPath})`);
+    }
+    const obsId = `obs:${obs.id}`;
+    validIds.add(obsId);
+    if (isDeprecated(obs.deprecated)) deprecatedIds.add(obsId);
+  }
+  if (parsed.gaps !== undefined && !Array.isArray(parsed.gaps)) {
+    throw new Error(`invalid gaps array in standards index (${indexPath})`);
+  }
+  for (const gap of parsed.gaps || []) {
+    if (!gap || typeof gap.id !== 'string' || !gap.id) {
+      throw new Error(`invalid gap entry in standards index (${indexPath})`);
+    }
+    const gapId = `gap:${gap.id}`;
+    validIds.add(gapId);
+    if (isDeprecated(gap.deprecated)) deprecatedIds.add(gapId);
+  }
+  return { validIds, deprecatedIds };
+}
+
+export function validateStandardsRefsExist(
+  refs,
+  validIds,
+  { context = 'standardsRefs', allowDeprecated = false, deprecatedIds = new Set() } = {},
+) {
+  if (!Array.isArray(refs)) {
+    throw new Error(`${context}: must be an array`);
+  }
+  if (!(validIds instanceof Set)) {
+    throw new Error(`${context}: validIds must be a Set`);
+  }
+  for (const item of refs) {
+    if (typeof item !== 'string' || !validIds.has(item)) {
+      throw new Error(`${context}: unknown standards reference ID "${item}"`);
+    }
+    if (!allowDeprecated && deprecatedIds instanceof Set && deprecatedIds.has(item)) {
+      throw new Error(`${context}: deprecated standards reference ID "${item}"`);
+    }
+  }
+  return refs;
+}
+
 export function parseStandardsRefs(rawVal, context = 'standardsRefs') {
   let parsed;
   try {
@@ -465,10 +548,11 @@ export function renderMarkdownWithMath(markdown, contextLabel = 'blog') {
   return html;
 }
 
-export function loadPosts(srcDir = SRC_DIR) {
+export function loadPosts(srcDir = SRC_DIR, { standardsIndexPath = join(root, 'site/data/standards/index.json') } = {}) {
   if (!existsSync(srcDir)) return [];
   const knownRepos = JSON.parse(readFileSync(join(root, 'repos.json'), 'utf8')).repos.map((r) => r.name);
   const mathCatalog = loadMathCatalogIndex();
+  let standardsIndex = null;
   const posts = [];
   for (const file of readdirSync(srcDir).sort()) {
     if (!file.endsWith('.md') || file === 'README.md') continue;
@@ -516,6 +600,16 @@ export function loadPosts(srcDir = SRC_DIR) {
     }
     const mathNote = rawMathNote;
     const mathStatus = rawMathStatus;
+    const standardsRefs = Array.isArray(meta.standardsRefs) ? meta.standardsRefs : [];
+    if (standardsRefs.length) {
+      if (!standardsIndex) {
+        standardsIndex = loadValidStandardsIds(standardsIndexPath);
+      }
+      validateStandardsRefsExist(standardsRefs, standardsIndex.validIds, {
+        context: `${file} standardsRefs`,
+        deprecatedIds: standardsIndex.deprecatedIds,
+      });
+    }
     const htmlBody = renderMarkdownWithMath(cleanBody, slug);
     posts.push({
       file,
@@ -527,7 +621,7 @@ export function loadPosts(srcDir = SRC_DIR) {
       summary,
       repos,
       tags,
-      standardsRefs: Array.isArray(meta.standardsRefs) ? meta.standardsRefs : [],
+      standardsRefs,
       readTime,
       readTimeLabel,
       kind,

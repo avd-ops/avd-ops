@@ -1113,6 +1113,774 @@
       ],
       "expectedIds": [],
       "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-01",
+      "category": "in-domain-negative-abstention",
+      "query": "FSLogix Cloud Cache multi-region failover latency",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-02",
+      "category": "in-domain-negative-abstention",
+      "query": "VHDX compacting threshold reclaim unused profile space",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-03",
+      "category": "in-domain-negative-abstention",
+      "query": "FSLogix ODFC Outlook OST cache redirection policy",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-04",
+      "category": "in-domain-negative-abstention",
+      "query": "Profile container concurrent multi-session RWLock timeout",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-05",
+      "category": "in-domain-negative-abstention",
+      "query": "FSLogix App Masking rule assignment HFX files",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-06",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure NetApp Files Cool Access tiering savings",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-07",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Files Premium provisioned IOPS burst credits",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-08",
+      "category": "in-domain-negative-abstention",
+      "query": "SMB Multichannel RSS queue depth storage throughput",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-09",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Files NTFS share-level RBAC StorageFileDataSmbShareElevatedContributor",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-10",
+      "category": "in-domain-negative-abstention",
+      "query": "Storage Spaces Direct clustered shared volume FSLogix",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-11",
+      "category": "in-domain-negative-abstention",
+      "query": "RDP Shortpath STUN TURN NAT traversal failure",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-12",
+      "category": "in-domain-negative-abstention",
+      "query": "Multimedia redirection WebRTC Teams VDI optimization",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-13",
+      "category": "in-domain-negative-abstention",
+      "query": "RemoteFX USB device redirection smartcard passthrough",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-14",
+      "category": "in-domain-negative-abstention",
+      "query": "H264 AVC444 hardware encoding bandwidth throttling",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-15",
+      "category": "in-domain-negative-abstention",
+      "query": "RDP virtual channel bandwidth cap audio playback quality",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-16",
+      "category": "in-domain-negative-abstention",
+      "query": "AVD Windows App macOS client conditional access",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-17",
+      "category": "in-domain-negative-abstention",
+      "query": "Dynamic resolution scaling DPI multi-monitor client",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-18",
+      "category": "in-domain-negative-abstention",
+      "query": "Single Sign-On RDSTokenAuthenticationADAL registry override",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-19",
+      "category": "in-domain-negative-abstention",
+      "query": "Windows 365 Frontline shared mode concurrency ratio",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-20",
+      "category": "in-domain-negative-abstention",
+      "query": "Windows 365 Boot dedicated mode passwordless sign-in",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-21",
+      "category": "in-domain-negative-abstention",
+      "query": "Windows 365 Switch task view local desktop transition",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-22",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Network Connection health check domain join failure",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-23",
+      "category": "in-domain-negative-abstention",
+      "query": "Cloud PC point-in-time restore point retention policy",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-24",
+      "category": "in-domain-negative-abstention",
+      "query": "Windows 365 Reserve emergency license provisioning duration",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-25",
+      "category": "in-domain-negative-abstention",
+      "query": "App Attach CIMFS package mount latency comparison",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-26",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Compute Gallery image replication target regions",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-27",
+      "category": "in-domain-negative-abstention",
+      "query": "Windows Desktop Optimization Tool scheduled task disablement",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-28",
+      "category": "in-domain-negative-abstention",
+      "query": "Sysprep generalize AppxProvisionedPackage provisioning error",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-29",
+      "category": "in-domain-negative-abstention",
+      "query": "Golden image Packer artifact immutable version pinning",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-30",
+      "category": "in-domain-negative-abstention",
+      "query": "MSIX App Attach certificate trust chain expiration",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-31",
+      "category": "in-domain-negative-abstention",
+      "query": "Ephemeral OS disk placement cache size VM provisioning",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-32",
+      "category": "in-domain-negative-abstention",
+      "query": "Intune assignment filter device OS version evaluation",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-33",
+      "category": "in-domain-negative-abstention",
+      "query": "Entra External ID B2B guest cross-tenant authentication",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-34",
+      "category": "in-domain-negative-abstention",
+      "query": "Windows LAPS local administrator password rotation interval",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-35",
+      "category": "in-domain-negative-abstention",
+      "query": "Desktop Virtualization User RBAC scope app group",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-36",
+      "category": "in-domain-negative-abstention",
+      "query": "Intune Remediation proactive script schedule deployment",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-37",
+      "category": "in-domain-negative-abstention",
+      "query": "Privileged Identity Management JIT activation approval workflow",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-38",
+      "category": "in-domain-negative-abstention",
+      "query": "Kerberos realm trust forest functional level domain controller",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-39",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure US Government Virginia metadata service availability",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-40",
+      "category": "in-domain-negative-abstention",
+      "query": "ITAR compliant peripheral redirection lockdown policy",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-41",
+      "category": "in-domain-negative-abstention",
+      "query": "GCC High Teams media optimization relay endpoint",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-42",
+      "category": "in-domain-negative-abstention",
+      "query": "FedRAMP High FIPS 140-3 cryptographic cipher suite",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-43",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Policy allowed locations diagnostic log export",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-44",
+      "category": "in-domain-negative-abstention",
+      "query": "Microsoft Purview endpoint DLP clipboard restriction",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-45",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Local disconnected operations host pool registration",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-46",
+      "category": "in-domain-negative-abstention",
+      "query": "AVD Classic v1 Spring Update ARM migration",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-47",
+      "category": "in-domain-negative-abstention",
+      "query": "Host pool token expiration 27-day registration renewal",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-48",
+      "category": "in-domain-negative-abstention",
+      "query": "Workspace feed discovery URL dual-tenant subscription",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-49",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Arc enabled servers guest configuration extension",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-50",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Firewall FQDN tag WindowsVirtualDesktop ruleset",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-51",
+      "category": "in-domain-negative-abstention",
+      "query": "Private Link AVD feed connection workspace discovery",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-52",
+      "category": "in-domain-negative-abstention",
+      "query": "Virtual WAN secured hub BGP route propagation",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-53",
+      "category": "in-domain-negative-abstention",
+      "query": "NAT Gateway SNAT port exhaustion ephemeral allocation",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-54",
+      "category": "in-domain-negative-abstention",
+      "query": "Custom DNS forwarder privatelink file core resolution",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-55",
+      "category": "in-domain-negative-abstention",
+      "query": "Standard_E8ds_v5 memory-to-vCPU ratio developer persona",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-56",
+      "category": "in-domain-negative-abstention",
+      "query": "Standard_FX24mds CAD simulation licensing cost",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-57",
+      "category": "in-domain-negative-abstention",
+      "query": "northeurope regional capacity VM allocation failure",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-58",
+      "category": "in-domain-negative-abstention",
+      "query": "australiaeast availability zone 3 StandardSSD_LRS burst quota",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-59",
+      "category": "in-domain-negative-abstention",
+      "query": "NVadsA10_v5 vGPU driver GRID license server",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-60",
+      "category": "in-domain-negative-abstention",
+      "query": "Azure Site Recovery cross-region disaster recovery orchestration",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-61",
+      "category": "in-domain-negative-abstention",
+      "query": "Log Analytics workspace Basic vs Analytics table ingestion cost",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-62",
+      "category": "in-domain-negative-abstention",
+      "query": "AVD Insights workbook connection diagnostics error 0x3000008",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-63",
+      "category": "in-domain-negative-abstention",
+      "query": "RDAgentBootLoader SxS stack side-by-side listener crash",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
+    },
+    {
+      "id": "q-inneg-64",
+      "category": "in-domain-negative-abstention",
+      "query": "Watermarking QR code session host screen capture enforcement",
+      "scopes": [
+        "assess",
+        "vault",
+        "cards"
+      ],
+      "expectedIds": [],
+      "expectedAbstain": true
     }
   ],
   "structuredChecks": {
@@ -1203,12 +1971,13 @@
   "gates": {
     "answerableQueryCount": 25,
     "negativeRegressionCount": 5,
+    "inDomainNegativeCount": 64,
     "hitRateAt3Min": 0.9,
     "negativeFalsePositivesMax": 0,
     "tier1LiftTarget": 0.08,
     "tier0CeilingSkipThreshold": 0.97,
     "tier1MaxRssMb": 400,
     "tier1MaxP95Ms": 500,
-    "statisticalNote": "0/5 on negative regression cases is a regression gate carrying a ~45.1% one-sided 95% upper confidence bound; proving <5% FPR at 95% confidence requires >=59 independent negative cases."
+    "statisticalNote": "0/64 on independent in-domain AVD unanswerable queries achieves an exact one-sided 95% Clopper-Pearson upper confidence bound of 1 - 0.05^(1/64) = 4.57% (< 5%), alongside the 5 negative-regression cases."
   }
 }

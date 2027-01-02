@@ -129,6 +129,54 @@ for _cid, _words in _CONCEPT_CLUSTERS.items():
     for _w in _words:
         _TOKEN_TO_CLUSTERS.setdefault(_w, []).append(_cid)
 
+_ABSTENTION_STOPWORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from",
+    "in", "into", "is", "it", "of", "on", "or", "the", "to", "via", "with",
+})
+
+
+def _has_stdlib_query_support(query: str, title: str, body: str) -> bool:
+    """Require grounded token or distinct concept-cluster support so 128-d hash collisions
+    and single-cluster amplification abstain cleanly.
+    """
+    clean_q = sanitize_text(
+        query,
+        max_code_points=STDLIB_MAX_TEXT_LEN,
+        max_utf8_bytes=STDLIB_MAX_TEXT_LEN,
+    ).casefold()
+    raw_q_tokens = list(dict.fromkeys(_TOKEN_RE.findall(clean_q)))
+    if not raw_q_tokens:
+        return False
+    q_tokens = [t for t in raw_q_tokens if t not in _ABSTENTION_STOPWORDS] or raw_q_tokens
+    doc_tokens = set(_TOKEN_RE.findall(f"{title} {body}".casefold())) - _ABSTENTION_STOPWORDS
+    doc_clusters: set[str] = set()
+    for dt in doc_tokens:
+        doc_clusters.update(_TOKEN_TO_CLUSTERS.get(dt, ()))
+
+    # Count literal token matches first and record their concept clusters so a single
+    # shared cluster cannot be amplified across multiple non-matching query tokens.
+    literal_matches = [qt for qt in q_tokens if qt in doc_tokens]
+    used_clusters: set[str] = set()
+    for qt in literal_matches:
+        used_clusters.update(_TOKEN_TO_CLUSTERS.get(qt, ()))
+
+    extra_cluster_matches = 0
+    for qt in q_tokens:
+        if qt in doc_tokens:
+            continue
+        for cid in _TOKEN_TO_CLUSTERS.get(qt, ()):
+            if cid in doc_clusters and cid not in used_clusters:
+                used_clusters.add(cid)
+                extra_cluster_matches += 1
+                break
+
+    supported = len(literal_matches) + extra_cluster_matches
+    if supported == 0:
+        return False
+    if len(q_tokens) >= 3 and supported < 2:
+        return False
+    return (supported / len(q_tokens)) >= 0.30
+
 
 def _hash_feature(feature: str, dim: int) -> tuple[int, float]:
     digest = hashlib.blake2b(feature.encode("utf-8"), digest_size=8).digest()
@@ -606,6 +654,8 @@ def search_vec_sidecar(
                 d_vec = unpack_vector(row["vector_blob"], int(row["dimensions"]))
                 sim = cosine_similarity(q_vec, d_vec)
                 if sim < min_cosine:
+                    continue
+                if embedder is None and not _has_stdlib_query_support(query, row["title"], row["body"]):
                     continue
                 hits.append({
                     "id": row["doc_id"],

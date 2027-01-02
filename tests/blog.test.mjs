@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,7 @@ import {
 } from '../scripts/site/draft-blog.mjs';
 import {
   loadPosts,
+  loadValidStandardsIds,
   buildFeedXml,
   buildPostHtml,
   inferAutoTags,
@@ -32,6 +33,7 @@ import {
   renderMarkdownWithMath,
   renderSeriesBox,
   STANDARDS_REF_RE,
+  validateStandardsRefsExist,
 } from '../scripts/site/build-blog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -536,5 +538,108 @@ test('standardsRefs front matter is strictly validated and exposed on loadPosts(
       assert.ok(!seen.has(ref), `${p.url}: duplicate standardsRef ${ref}`);
       seen.add(ref);
     }
+  }
+});
+
+test('standardsRefs existence validation resolves pinned index.json IDs and fails closed on unknown, deprecated, or missing index', () => {
+  const { validIds, deprecatedIds } = loadValidStandardsIds();
+  assert.ok(validIds.has('ref:avd-service-limits'));
+  assert.ok(validIds.has('ref:avd-service-limits#hosts-per-pool'));
+  assert.ok(validIds.has('ref:waf-cost-optimization-checklist#CO:02'));
+  assert.ok(validIds.has('obs:fslogix-cloud-only-users-work'));
+  assert.ok(validIds.has('gap:scale-and-sharding'));
+  assert.ok(deprecatedIds.has('ref:caf-avd-assess'));
+  assert.ok(deprecatedIds.has('ref:caf-avd-assess#persona-to-host-pool'));
+  assert.ok(deprecatedIds.has('ref:win365-gov#anc-required-no-mhn'));
+
+  const validRefs = [
+    'ref:avd-service-limits',
+    'ref:avd-service-limits#hosts-per-pool',
+    'ref:waf-cost-optimization-checklist#CO:02',
+    'obs:fslogix-cloud-only-users-work',
+    'gap:scale-and-sharding',
+  ];
+  assert.deepEqual(
+    validateStandardsRefsExist(validRefs, validIds, { context: 'unit-test', deprecatedIds }),
+    validRefs,
+  );
+
+  for (const badId of [
+    'ref:nonexistent-id',
+    'ref:avd-service-limits#nonexistent-claim',
+    'obs:nonexistent',
+    'gap:nonexistent',
+  ]) {
+    assert.throws(
+      () => validateStandardsRefsExist([badId], validIds, { context: 'unit-test', deprecatedIds }),
+      /unknown standards reference ID/,
+      `expected unknown rejection for ${badId}`,
+    );
+  }
+
+  for (const depId of ['ref:caf-avd-assess#persona-to-host-pool', 'ref:win365-gov#anc-required-no-mhn']) {
+    assert.throws(
+      () => validateStandardsRefsExist([depId], validIds, { context: 'unit-test', deprecatedIds }),
+      /deprecated standards reference ID/,
+    );
+  }
+  assert.deepEqual(
+    validateStandardsRefsExist(['ref:caf-avd-assess#persona-to-host-pool'], validIds, {
+      context: 'unit-test',
+      allowDeprecated: true,
+      deprecatedIds,
+    }),
+    ['ref:caf-avd-assess#persona-to-host-pool'],
+  );
+
+  assert.throws(
+    () => loadValidStandardsIds(join(root, 'site/data/standards/does-not-exist.json')),
+    /not found/,
+  );
+
+  const tmp = mkdtempSync(join(tmpdir(), 'avd-ops-blog-sot-'));
+  try {
+    const badIndexPath = join(tmp, 'bad-index.json');
+    writeFileSync(badIndexPath, '{not-json', 'utf8');
+    assert.throws(() => loadValidStandardsIds(badIndexPath), /invalid standards index JSON/);
+
+    const postsDir = join(tmp, 'posts');
+    mkdirSync(postsDir);
+    writeFileSync(
+      join(postsDir, '2027-01-01-valid-refs.md'),
+      '---\ntitle: "Valid"\nstandardsRefs: ["ref:avd-service-limits#hosts-per-pool", "obs:fslogix-cloud-only-users-work", "gap:scale-and-sharding"]\n---\n# Valid\nBody.\n',
+      'utf8',
+    );
+    const loaded = loadPosts(postsDir);
+    assert.equal(loaded.length, 1);
+    assert.deepEqual(loaded[0].standardsRefs, [
+      'ref:avd-service-limits#hosts-per-pool',
+      'obs:fslogix-cloud-only-users-work',
+      'gap:scale-and-sharding',
+    ]);
+    assert.throws(
+      () => loadPosts(postsDir, { standardsIndexPath: join(tmp, 'missing-index.json') }),
+      /standards index snapshot not found/,
+    );
+
+    const unknownDir = join(tmp, 'unknown-posts');
+    mkdirSync(unknownDir);
+    writeFileSync(
+      join(unknownDir, '2027-01-01-unknown-ref.md'),
+      '---\ntitle: "Unknown"\nstandardsRefs: ["ref:does-not-exist#nope"]\n---\n# Unknown\nBody.\n',
+      'utf8',
+    );
+    assert.throws(() => loadPosts(unknownDir), /unknown standards reference ID/);
+
+    const deprecatedDir = join(tmp, 'deprecated-posts');
+    mkdirSync(deprecatedDir);
+    writeFileSync(
+      join(deprecatedDir, '2027-01-01-deprecated-ref.md'),
+      '---\ntitle: "Deprecated"\nstandardsRefs: ["ref:caf-avd-assess#persona-to-host-pool"]\n---\n# Deprecated\nBody.\n',
+      'utf8',
+    );
+    assert.throws(() => loadPosts(deprecatedDir), /deprecated standards reference ID/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 });
