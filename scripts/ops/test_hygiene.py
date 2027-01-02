@@ -860,6 +860,38 @@ class TestWorkflowHygiene(unittest.TestCase):
             findings = check_hygiene.check_workflow_text(".github/workflows/bad.yml", wf_bad)
             self.assertEqual([f.rule_id for f in findings], ["uses-version-comment"], bad_comment)
 
+        # Same-org reusable workflow pinned to SHA with `# main` passes; missing comment fails.
+        wf_reusable_ok = (
+            "on: workflow_dispatch\n"
+            "permissions: {}\n"
+            "jobs:\n"
+            "  hygiene:\n"
+            "    permissions:\n"
+            "      contents: read\n"
+            f"    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@{sha} # main\n"
+        )
+        self.assertEqual(
+            check_hygiene.check_workflow_text(".github/workflows/reusable-ok.yml", wf_reusable_ok),
+            [],
+        )
+        for bad_reusable_comment in ("", " # main extra"):
+            wf_reusable_bad = wf_reusable_ok.replace(" # main", bad_reusable_comment)
+            findings = check_hygiene.check_workflow_text(
+                ".github/workflows/reusable-bad.yml", wf_reusable_bad
+            )
+            self.assertEqual(
+                [f.rule_id for f in findings],
+                ["uses-version-comment"],
+                bad_reusable_comment,
+            )
+
+        # External org reusable workflow with `# main` still fails.
+        wf_ext_reusable = wf_reusable_ok.replace("avd-ops/avd-ops/", "other-org/repo/")
+        findings = check_hygiene.check_workflow_text(
+            ".github/workflows/ext-bad.yml", wf_ext_reusable
+        )
+        self.assertEqual([f.rule_id for f in findings], ["uses-version-comment"])
+
     def test_rule5_unpinned_docker_run(self) -> None:
         digest = "d" * 64
         wf_ok = (
@@ -884,6 +916,75 @@ class TestWorkflowHygiene(unittest.TestCase):
             findings = check_hygiene.check_workflow_text(".github/workflows/bad.yml", wf_bad)
             self.assertEqual([f.rule_id for f in findings], ["unpinned-docker-run"], bad_img)
             self.assertEqual(findings[0].key, bad_img.lower())
+
+        # Shell-variable image ref in a job that builds a local Docker image passes.
+        sha = "e" * 40
+        for build_step in (
+            "      - name: build\n        run: docker build -t \"$IMAGE_REF\" .\n",
+            "      - name: build\n        run: DOCKER_BUILDKIT=1 docker buildx build -t \"$IMAGE_REF\" .\n",
+            f"      - name: build\n        uses: docker/build-push-action@{sha} # v6.0.0\n",
+        ):
+            wf_build_ok = (
+                "on: workflow_dispatch\n"
+                "permissions: {}\n"
+                "jobs:\n"
+                "  smoke:\n"
+                "    runs-on: ubuntu-latest\n"
+                "    permissions:\n"
+                "      contents: read\n"
+                "    steps:\n"
+                f"{build_step}"
+                "      - name: smoke\n"
+                "        run: docker run --rm \"$IMAGE_REF\" --version\n"
+            )
+            self.assertEqual(
+                check_hygiene.check_workflow_text(".github/workflows/build-ok.yml", wf_build_ok),
+                [],
+            )
+            # Semicolons inside python `-c "..."` force shlex fallback; double-quoted "$IMAGE_REF" still passes.
+            wf_build_semicolon = wf_build_ok.replace(
+                '"$IMAGE_REF" --version',
+                '"$IMAGE_REF" -c "import sys; print(sys.version)"',
+            )
+            self.assertEqual(
+                check_hygiene.check_workflow_text(".github/workflows/build-semi.yml", wf_build_semicolon),
+                [],
+            )
+            wf_build_lit_bad = wf_build_ok.replace('"$IMAGE_REF" --version', "alpine:latest --version")
+            findings = check_hygiene.check_workflow_text(
+                ".github/workflows/build-bad.yml", wf_build_lit_bad
+            )
+            self.assertEqual([f.rule_id for f in findings], ["unpinned-docker-run"])
+
+        # Shell-variable image ref in a job without a build step (or with only
+        # comments/echo mentioning `docker build`) still fails.
+        for non_build_step in (
+            "",
+            "      - name: comment\n        run: '# docker build -t \"$IMAGE_REF\" .'\n",
+            "      - name: echo\n        run: echo docker build -t \"$IMAGE_REF\" .\n",
+            "      - name: echo-quoted\n        run: echo \"docker build -t foo .\"\n",
+        ):
+            wf_nobuild = (
+                "on: workflow_dispatch\n"
+                "permissions: {}\n"
+                "jobs:\n"
+                "  run:\n"
+                "    runs-on: ubuntu-latest\n"
+                "    permissions:\n"
+                "      contents: read\n"
+                "    steps:\n"
+                f"{non_build_step}"
+                "      - name: run\n"
+                "        run: docker run --rm \"$IMAGE_REF\" --version\n"
+            )
+            findings = check_hygiene.check_workflow_text(
+                ".github/workflows/nobuild.yml", wf_nobuild
+            )
+            self.assertEqual(
+                [f.rule_id for f in findings],
+                ["unpinned-docker-run"],
+                non_build_step,
+            )
 
     def test_rule6_reusable_caller_permissions(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

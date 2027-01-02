@@ -63,18 +63,18 @@ How the AVD repos separate Dev-loop coding agents, Operator AI harnesses (`avd-t
 - [AI-ready AVD toolkit](../getting-started/ai-ready-toolkit.md) and [Adopt AVD Workbench (.app)](../getting-started/workbench-adopter-onboarding.md)
 - [avd-ops/brain/](../../../brain/README.md) (`avd-second-brain` folded into `avd-ops/brain/` per [decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md))
 - [workbench spec](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/spec.md), [workbench UI spec](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/workbench-spec.md), [MCP server spec](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/mcp-server-spec.md), and [identities](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/identities.md)
-- [Decision 0079](../decisions/0079-evidence-and-swarm-learn-skills.md), [learning-capture skills spec](../../learn-skills-spec.md), and [prior-art record](../sources/learn-skills-prior-art.md) (`accepted`)
+- [Decision 0091](../decisions/0091-evidence-and-swarm-learn-skills.md), [learning-capture skills spec](../../learn-skills-spec.md), and [prior-art record](../sources/learn-skills-prior-art.md) (`accepted`)
 - [Decision 0082](../decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md) and [monitoring prior-art record](../sources/avd-monitoring-agent-prior-art.md) (`proposed`): deterministic-first AVD Insights replacement and triage inside `avd-toolkit/workbench/`
-- [Decision 0086](../decisions/0086-agentic-five-portal-admin-workbench.md), [five-portal workbench spec](../../agentic-five-portal-workbench-spec.md), and [five-portal prior-art record](../sources/agentic-five-portal-workbench-prior-art.md) (`proposed`): five-portal agentic admin workbench across Azure, Entra, Intune, M365, and PAC with Tier 1 human-confirmed routine L2 writes
+- [Decision 0086](../decisions/0086-agentic-five-portal-admin-workbench.md), [five-portal workbench spec](../../agentic-five-portal-workbench-spec.md), and [five-portal prior-art record](../sources/agentic-five-portal-workbench-prior-art.md) (`accepted`): five-portal agentic admin workbench across Azure, Entra, Intune, M365, and PAC with Tier 1 human-confirmed routine L2 writes
 - [How Workbench answers a question](https://github.com/avd-ops/avd-toolkit/blob/main/workbench/docs/spec.md) (spec §4a): split, fan out, claim check, merge
 
-## Human-invoked learning-capture skills (ADR 0079)
+## Human-invoked learning-capture skills (ADR 0091)
 
 Co-located skills turn benchmark runs and resolved incidents into leak-checked, human-confirmed pull requests without widening write boundaries.
 
 - **`avd-toolkit/standards/` (`evidence-learn`) + `avd-toolkit/benchmark/` (`benchmark-learn` pointer):** Captures validated `C25` artifacts (`platform == "avd"`, `source != "estate"`/`"fixture"`, ordered `sampleSessionsBand >= "10-25"` for estate / ADR 0059 stats for lab, Win365 `ExternalAttach` blocked across all targets), `observations/`, `gaps/`, and own-words `references/`; keeps `gold-standards.yaml`, `baselines.yaml`, `method.json`, and `scripts/**` strictly report-only/read-only per [decision 0039](../decisions/0039-avd-assess-self-maintenance-loop.md) and [decision 0059](../decisions/0059-formal-validation-mathematics-and-reproducibility.md).
 - **`avd-toolkit/workbench/` (`swarm-learn`) + `avd-swarm-mcp` (`learn` prompt):** Captures merge-base append-only `evals/` regressions and new `realpath`-confined read-only manual `runbooks/` (`trigger.runMode: read-only`, `expect[].onFail: report` default, `tablePlan: analytics`); escalates `protected-paths.yml` changes (adding `mcp_server/**`/`spikes/**` as a Step 3 prereq); routes public KB handoff stubs solely to `avd-ops/docs/knowledge/` ([decision 0056](../decisions/0056-ci-policy-reforms-and-staged-repo-consolidation.md)) and estate-specific notes strictly to a pinned, verified `PRIVATE` `$AVD_PRIVATE_REPO`; adds a 9th read-only `learn` MCP Prompt (static checklist only) without expanding the frozen 12-tool allowlist.
-- Full design and staged rollout: [docs/learn-skills-spec.md](../../learn-skills-spec.md) and [decision 0079](../decisions/0079-evidence-and-swarm-learn-skills.md).
+- Full design and staged rollout: [docs/learn-skills-spec.md](../../learn-skills-spec.md) and [decision 0091](../decisions/0091-evidence-and-swarm-learn-skills.md).
 
 ## Three AI lanes and post-fold architecture (ADRs 0054–0057, 0062, 0084)
 

@@ -16,7 +16,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 |---|---|---|
 | [0001](0001-adopt-the-2ndbrain-format.md) | Adopt the 2ndbrain knowledge base format, version 1 | Accepted |
 | [0002](0002-avd-ops-is-the-front-door.md) | avd-ops is the front door for the AVD repos | Accepted |
-| [0003](0003-the-family-ends-at-its-contracts.md) | The family ends at its contracts; work outside it builds on them, never the reverse | Proposed |
+| [0003](0003-the-family-ends-at-its-contracts.md) | The family ends at its contracts; work outside it builds on them, never the reverse | Accepted |
 | [0004](0004-submissions-are-github-issue-forms.md) | Every outside submission is a GitHub issue form in the repo that owns it | Accepted |
 | [0005](0005-one-app-shell-for-every-page.md) | One app shell for every avd-ops page, vendored as a pinned copy | Accepted |
 | [0006](0006-run-anywhere.md) | Every operator script runs from either Cloud Shell prompt and on Windows, macOS and Linux | Accepted |
@@ -28,9 +28,9 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0012](0012-desktop-devops-for-avd-win365-and-intune.md) | Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune | Accepted |
 | [0013](0013-azure-us-government-and-gcc-high-support.md) | Support Azure US Government and Microsoft 365 GCC High across all five control planes | Accepted |
 | [0014](0014-add-avd-networking-connectivity-control-plane.md) | Add avd-networking as the Connectivity control-plane repo | Accepted |
-| [0015](0015-add-avd-gcp-hybrid-control-plane.md) | Add avd-gcp as the GCP Hybrid session-host control-plane repo | Proposed |
-| [0016](0016-terraform-as-enterprise-iac-option.md) | Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep | Proposed |
-| [0017](0017-platform-decisions-live-in-avd-ops.md) | Keep platform and cross-repo decisions in avd-ops, not avd-second-brain | Proposed |
+| [0015](0015-add-avd-gcp-hybrid-control-plane.md) | Add avd-gcp as the GCP Hybrid session-host control-plane repo | Superseded by 0084 |
+| [0016](0016-terraform-as-enterprise-iac-option.md) | Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep | Superseded by 0084 |
+| [0017](0017-platform-decisions-live-in-avd-ops.md) | Keep platform and cross-repo decisions in avd-ops, not avd-second-brain | Accepted |
 | [0018](0018-split-project-site-and-public-demo-domains.md) | Split project site (avd-ops.dev) and public demo hub (avd-ops.app) | Accepted |
 | [0019](0019-multi-subscription-multi-tenant-lab-topology.md) | Multi-subscription and multi-tenant AVD lab topology | Accepted |
 | [0020](0020-lza-bicepparam-starter-export.md) | Frontend Microsoft AVD LZA via an optional C14-to-bicepparam starter export | Accepted |
@@ -83,18 +83,16 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Accepted |
 | [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md) | Scoped licensing, trademark policy, and CC BY-SA 4.0 for research | Accepted |
 | [0069](0069-avd-azure-local-and-hybrid-family-support.md) | First-class Azure Local and AVD Hybrid support across the 5-repo core | Accepted |
-| [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
+| [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Accepted |
 | [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) | Enforce repository lifecycle, maintenance scopes, and supersession guardrails | Accepted |
 | [0072](0072-enhance-avd-design-engine-front-door.md) | Enhance the AVD design engine front door across three sequenced waves | Accepted |
 | [0073](0073-adaptive-avd-assistant-and-rename.md) | Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances | Accepted |
 | [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md) | Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core | Accepted |
-| [0074](0074-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
 | [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md) | Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP | Accepted |
 | [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
 | [0077](0077-missionlz-platform-landing-zone-and-c37-chaining.md) | Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining | Accepted |
 | [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) | Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door | Accepted |
 | [0079](0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md) | AVD threat register, secure-by-default front door, threat radar, and governed swarm defense | Accepted |
-| [0079](0079-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Accepted |
 | [0080](0080-adopter-azure-github-only-boundary.md) | Adopter Azure, Entra, and GitHub-only hosting boundary | Accepted |
 | [0081](0081-oss-cua-for-uat-architecture.md) | Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT | Proposed |
 | [0082](0082-intelligent-avd-monitoring-and-telemetry-triage.md) | Intelligent AVD monitoring and telemetry triage in avd-swarm | Proposed |
@@ -105,4 +103,6 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0087](0087-upstream-map-graph-search-and-blog-sot.md) | Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it | Accepted |
 | [0088](0088-keep-origin-check-and-add-approved-mirrors.md) | Keep the origin check and add approved mirrors | Accepted |
 | [0089](0089-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
+| [0090](0090-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
+| [0091](0091-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Accepted |
 <!-- END GENERATED: decision-index -->

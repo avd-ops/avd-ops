@@ -12,7 +12,11 @@ Checks:
   - family.yaml has one self entry, and sources.toml watches each linked sibling's decisions and KB
   - directives.yaml (if present) matches its schema, with at most five active directives
   - relative links and #anchors in KB pages and llms.txt resolve
-  - no email addresses or public IPv4 addresses (the no-leak rule; gitleaks covers secrets)
+  - no email addresses, public IPv4 addresses, non-allowlisted GUIDs, local user paths,
+    or repos.json banned terms across docs/knowledge/, docs/*.md, docs/blog/*.md, and llms.txt
+    (the no-leak rule; gitleaks covers secrets)
+  - duplicate 4-digit ADR numeric prefixes rejected under docs/knowledge/decisions/
+  - docs/ecosystem-threat-model.md prose review date matches its KB overview YAML last_reviewed
 
 Prints GitHub Actions ::error annotations and exits 1 on any error.
 """
@@ -37,8 +41,47 @@ MADR_SECTIONS = ["## Context and Problem Statement", "## Considered Options", "#
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
 EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+GUID = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
+)
+LOCAL_USER_PATH = re.compile(r"(?:C:\\Users\\|/Users/|/home/)([A-Za-z0-9._-]+)")
+THREAT_MODEL_PROSE_DATE = re.compile(r"\*\*Last reviewed \(prose\):\*\*\s*`?(\d{4}-\d{2}-\d{2})`?")
 # Documented placeholder addresses are allowed.
 ALLOWED_EMAIL_DOMAINS = ("example.com", "contoso.com", "users.noreply.github.com")
+# Documented public Microsoft 1st-party app/SP IDs and synthetic placeholders.
+ALLOWED_GUIDS = frozenset(
+    {
+        "9cdead84-a844-4324-93f2-b2e6bb768d07",  # AVD 1st-party app
+        "270efc09-cd0d-444b-a71f-39af4910ec45",  # Windows Cloud Login 1st-party app
+        "0af06dc6-e4b5-4f28-818e-e78e62d137a5",  # Windows 365 1st-party app
+        "03b07b79-c5bc-4b5e-9bfa-13acf4a99998",  # Microsoft Tenant Config Management SP
+        "00000000-0000-0000-0000-000000000000",
+        "00000000-0000-0000-0000-000000000001",
+    }
+)
+ALLOWED_INFRA_IPV4 = frozenset(
+    {
+        "168.63.129.16",    # Azure WireServer
+        "169.254.169.254",  # Azure IMDS
+        "127.0.0.1",
+        "0.0.0.0",
+        "51.5.0.0",         # AVD TURN range prefix (51.5.0.0/16)
+    }
+)
+ALLOWED_LOCAL_USERS = frozenset(
+    {
+        "user",
+        "runner",
+        "vscode",
+        "codespace",
+        "admin",
+        "contoso",
+        "yourname",
+        "username",
+        "example",
+        "antigravity",
+    }
+)
 
 errors: list[str] = []
 
@@ -72,7 +115,11 @@ def check_pages() -> None:
 
 def check_decisions() -> None:
     v = schema("decision.schema.json")
+    seen_nums: dict[str, list[str]] = {}
     for p in kblib.decision_records():
+        num = p.name[:4]
+        if num.isdigit():
+            seen_nums.setdefault(num, []).append(p.name)
         fm, body = kblib.split_front_matter(p.read_text(encoding="utf-8"))
         if fm is None:
             error(p, "missing MADR front matter (status, date)", 1)
@@ -84,6 +131,14 @@ def check_decisions() -> None:
         for s in MADR_SECTIONS:
             if s not in body:
                 error(p, f"missing MADR section '{s}'")
+    for num, names in sorted(seen_nums.items()):
+        if len(names) > 1:
+            for name in names:
+                error(
+                    KB_DIR / "decisions" / name,
+                    f"duplicate ADR number {num}: {', '.join(sorted(names))}",
+                    1,
+                )
 
 
 def kb_path_exists(target: str) -> bool:
@@ -197,19 +252,78 @@ def check_links(path: Path) -> None:
                 error(path, f"link {target!r}: no heading with anchor #{anchor}", line)
 
 
-def check_leaks(path: Path) -> None:
+def _load_banned_terms(root: Path | None = None) -> list[str]:
+    repos_path = (root or ROOT) / "repos.json"
+    if not repos_path.is_file():
+        return []
+    try:
+        data = json.loads(repos_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    terms = data.get("banned", [])
+    return [str(t).strip() for t in terms if isinstance(t, str) and t.strip()]
+
+
+def _is_placeholder_guid(val: str) -> bool:
+    compact = val.replace("-", "").lower()
+    return len(set(compact)) == 1
+
+
+def check_threat_model_date_parity(root: Path | None = None) -> None:
+    base = root or ROOT
+    prose_path = base / "docs" / "ecosystem-threat-model.md"
+    kb_path = base / "docs" / "knowledge" / "concepts" / "ecosystem-threat-model.md"
+    if not prose_path.is_file() or not kb_path.is_file():
+        return
+    m = THREAT_MODEL_PROSE_DATE.search(prose_path.read_text(encoding="utf-8"))
+    if not m:
+        error(prose_path, "missing '**Last reviewed (prose):** YYYY-MM-DD' header", 1)
+        return
+    prose_date = m.group(1)
+    fm, _ = kblib.split_front_matter(kb_path.read_text(encoding="utf-8"))
+    kb_date = str((fm or {}).get("last_reviewed", ""))
+    if prose_date != kb_date:
+        error(
+            prose_path,
+            f"threat-model prose review date {prose_date!r} does not match KB YAML last_reviewed {kb_date!r}",
+            1,
+        )
+
+
+def check_leaks(path: Path, banned_terms: list[str] | None = None) -> None:
+    if banned_terms is None:
+        banned_terms = _load_banned_terms()
+    banned_patterns = [
+        (term, re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE))
+        for term in banned_terms
+    ]
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         for m in EMAIL.finditer(line):
-            if not m.group(0).lower().endswith(ALLOWED_EMAIL_DOMAINS):
+            addr = m.group(0).lower()
+            if not addr.endswith(ALLOWED_EMAIL_DOMAINS):
                 error(path, "email address; use a placeholder such as user@contoso.com", n)
         for m in IPV4.finditer(line):
+            raw_ip = m.group(0)
+            if raw_ip in ALLOWED_INFRA_IPV4:
+                continue
             try:
-                ip = ipaddress.ip_address(m.group(0))
+                ip = ipaddress.ip_address(raw_ip)
             except ValueError:
                 continue
             doc_ranges = ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")
             if ip.is_global and not any(ip in ipaddress.ip_network(r) for r in doc_ranges):
                 error(path, f"public IP {ip}; use a 10.x or RFC 5737 documentation address", n)
+        for m in GUID.finditer(line):
+            g = m.group(0).lower()
+            if g not in ALLOWED_GUIDS and not _is_placeholder_guid(g):
+                error(path, "GUID/UUID literal; use a placeholder such as <tenant-id>", n)
+        for m in LOCAL_USER_PATH.finditer(line):
+            user = m.group(1).lower()
+            if user not in ALLOWED_LOCAL_USERS and not user.startswith("<"):
+                error(path, "local user directory path; use a neutral placeholder", n)
+        for term, pat in banned_patterns:
+            if pat.search(line):
+                error(path, "disallowed private repo/banned term from repos.json", n)
 
 
 def main() -> int:
@@ -219,11 +333,16 @@ def main() -> int:
     check_experts()
     check_family()
     check_directives()
+    check_threat_model_date_parity()
     md_files = sorted(KB_DIR.rglob("*.md")) + [kblib.LLMS_TXT]
     for p in md_files:
         check_links(p)
-    for p in md_files + sorted(KB_DIR.rglob("*.yaml")):
-        check_leaks(p)
+    banned_terms = _load_banned_terms()
+    docs_root = ROOT / "docs"
+    extra_docs = sorted(docs_root.glob("*.md")) + sorted((docs_root / "blog").glob("*.md"))
+    leak_targets = md_files + sorted(KB_DIR.rglob("*.yaml")) + extra_docs
+    for p in leak_targets:
+        check_leaks(p, banned_terms=banned_terms)
     print("\n".join(errors))
     print(f"{len(errors)} error(s) in the knowledge base" if errors else "knowledge base is valid")
     return 1 if errors else 0

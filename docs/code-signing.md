@@ -1,6 +1,6 @@
 # Code signing and release provenance for family scripts
 
-A convention for every active repo in `avd-ops` ([Decision 0008](knowledge/decisions/0008-code-signing.md), superseded in release mechanics by [ADR 0074](knowledge/decisions/0074-finops-sizing-and-placement-engine-for-avd-workbench.md) and [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
+A convention for every active repo in `avd-ops` ([Decision 0008](knowledge/decisions/0008-code-signing.md), superseded in release mechanics by [ADR 0090](knowledge/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md) and [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)).
 
 ## 1. Short answer
 
@@ -9,11 +9,11 @@ A convention for every active repo in `avd-ops` ([Decision 0008](knowledge/decis
 - **Optional enterprise Authenticode:** Azure Artifact Signing (~$9.99/mo) is deferred/optional rather than required before shipping. Organizations enforcing `AllSigned` or App Control on managed endpoints should verify the downloaded release attestation and re-sign with their own enterprise code-signing certificate.
 - **Do not sign scripts in place inside git.** Appended signature blocks break byte-identical pins and line-ending consistency (section 6).
 
-## 2. Historical audit (2026-10-21) vs. current release posture (ADR 0074 / ADR 0084)
+## 2. Historical audit (2026-10-21) vs. current release posture (ADR 0090 / ADR 0084)
 
 Historical 2026-10-21 baseline before immutable releases and consolidation (when standalone `avd-landing-zone`, `avd-current-state`, `avd-swarm`, and `avd-second-brain` were active):
 
-| Path a script takes | Historical note | Current posture (ADR 0074 / ADR 0084) |
+| Path a script takes | Historical note | Current posture (ADR 0090 / ADR 0084) |
 | --- | --- | --- |
 | Cloud Shell block: `git clone` / `git pull` | No release tag pins | Commands pin release tags or verified `avd-inspect` / `avd-toolkit` refs |
 | `iwr ... \| iex` one-liners | None found in any public repo | Still banned across CI/tests |
@@ -51,7 +51,7 @@ in any repo, and the owner pays for anything that bills.
 | --- | --- | --- | --- | --- |
 | **GitHub immutable releases** (tag locked to a commit, assets can't change, release attestation) | Provenance | Yes, nothing to manage | $0 | **Adopted** |
 | **GitHub artifact attestations** (`actions/attest-build-provenance`, Sigstore public-good instance for public repos, SLSA build provenance) | Provenance | Yes, the workflow's OIDC token | $0 for public repos | **Adopted** (`reusable-release.yml`) |
-| **Azure Artifact Signing** (formerly Trusted Signing; Microsoft-managed keys in an HSM, certificates renewed daily and valid 72 hours, a durable per-profile EKU) | Authenticode, publicly trusted | Yes: `azure/login` with a federated credential, then Microsoft's signing action | Basic $9.99 a month | **Deferred / optional** (`ADR 0074` unsigned attested posture; adopters re-sign locally if required) |
+| **Azure Artifact Signing** (formerly Trusted Signing; Microsoft-managed keys in an HSM, certificates renewed daily and valid 72 hours, a durable per-profile EKU) | Authenticode, publicly trusted | Yes: `azure/login` with a federated credential, then Microsoft's signing action | Basic $9.99 a month | **Deferred / optional** (`ADR 0090` unsigned attested posture; adopters re-sign locally if required) |
 | Sigstore `cosign sign-blob` on its own | Provenance | Yes | $0 | Not needed: GitHub attestations wrap the same Sigstore service |
 | SignPath Foundation (free for OSI-licensed projects) | Authenticode | Yes | $0 | Prior art only |
 | Organization validation (OV) certificate from a commercial CA | Authenticode | Possible via cloud HSM | ~$150–300/yr + HSM | Reject |
@@ -74,7 +74,7 @@ gh release verify vX.Y.Z -R avd-ops/avd-inspect
 
 ### 5.2 The log bundle collector (`avd-inspect`): attested and optionally enterprise-signed
 
-The client log bundle collector lives in [`avd-inspect`](https://github.com/avd-ops/avd-inspect) and ships as an unsigned, immutable release zip with `$0/mo` SLSA build-provenance attestations (`actions/attest-build-provenance`) via `reusable-release.yml` (ADR 0074/0084):
+The client log bundle collector lives in [`avd-inspect`](https://github.com/avd-ops/avd-inspect) and ships as an unsigned, immutable release zip with `$0/mo` SLSA build-provenance attestations (`actions/attest-build-provenance`) via `reusable-release.yml` (ADR 0090/0084):
 
 ```bash
 gh attestation verify ./avd-inspect-<version>.zip -R avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release.yml --source-ref refs/tags/vX.Y.Z
@@ -124,7 +124,7 @@ For optional future Azure Artifact Signing setup ($9.99/mo, deferred), see [arti
 | Item | Monthly | When |
 | --- | --- | --- |
 | Immutable releases, attestations, Actions on public repos (Windows runner included) | $0 | Now |
-| Artifact Signing, Basic (optional future Authenticode) | $9.99/mo when enabled | Deferred under ADR 0074/0084 unsigned SLSA-attested posture |
+| Artifact Signing, Basic (optional future Authenticode) | $9.99/mo when enabled | Deferred under ADR 0090/0084 unsigned SLSA-attested posture |
 | Anything else (OV certificate, HSM, Premium tier at $99.99) | Not planned | |
 
 If Azure Artifact Signing is ever enabled later, the account lives in the owner's own subscription and bills for a whole month from the day it is created. Delete the account when nothing is being signed; existing signatures stay valid.
@@ -135,15 +135,15 @@ If Azure Artifact Signing is ever enabled later, the account lives in the owner'
 2. Ship release zips via `avd-ops/avd-ops/.github/workflows/reusable-release.yml` with `$0/mo` SLSA provenance attestations.
 3. If an enterprise Authenticode signature is explicitly requested later, follow [runbooks/artifact-signing-setup.md](runbooks/artifact-signing-setup.md) in `avd-inspect` with an OIDC `release` environment.
 
-## 9. Open questions (settled in ADR 0074 / ADR 0084)
+## 9. Open questions (settled in ADR 0090 / ADR 0084)
 
-- **Unsigned SLSA-attested posture (`$0/mo`):** Settled in [ADR 0074](knowledge/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md) and [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md). Active `avd-inspect` and `avd-toolkit` releases ship immutable zips with SLSA attestations; helpdesks under `AllSigned` or Intune enforcement verify provenance and re-sign with their own enterprise certificate.
+- **Unsigned SLSA-attested posture (`$0/mo`):** Settled in [ADR 0090](knowledge/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md) and [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md). Active `avd-inspect` and `avd-toolkit` releases ship immutable zips with SLSA attestations; helpdesks under `AllSigned` or Intune enforcement verify provenance and re-sign with their own enterprise certificate.
 - **Private repositories:** GitHub artifact attestations on Free/Pro/Team plans cover public repositories only; private companion repositories (`avd-private`) rely on tag rulesets and immutable releases.
 
 ## 10. Review
 
-Red-teamed before initial acceptance (`2026-10-21`) and updated (`2026-12-31`) to reflect ADR 0074/0084 unsigned SLSA-attested releases across `avd-inspect` and `avd-toolkit`.
+Red-teamed before initial acceptance (`2026-10-21`) and updated (`2026-12-31`) to reflect ADR 0090/0084 unsigned SLSA-attested releases across `avd-inspect` and `avd-toolkit`.
 
 ## 11. Sources
 
-Microsoft Learn: Artifact Signing overview, certificate management, trust models, signing integrations, FAQ; code-signing options for Windows app developers; SmartScreen reputation; App Control script enforcement; Intune platform scripts; `about_Execution_Policies`, `Set-ExecutionPolicy`, `Get-AuthenticodeSignature`, `about_Language_Modes`; Azure Cloud Shell features. GitHub Docs: artifact attestations, verifying attestations offline, immutable releases. Family: [ADR 0029](knowledge/decisions/0029-platform-release-standard.md), [ADR 0074](knowledge/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md).
+Microsoft Learn: Artifact Signing overview, certificate management, trust models, signing integrations, FAQ; code-signing options for Windows app developers; SmartScreen reputation; App Control script enforcement; Intune platform scripts; `about_Execution_Policies`, `Set-ExecutionPolicy`, `Get-AuthenticodeSignature`, `about_Language_Modes`; Azure Cloud Shell features. GitHub Docs: artifact attestations, verifying attestations offline, immutable releases. Family: [ADR 0029](knowledge/decisions/0029-platform-release-standard.md), [ADR 0090](knowledge/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md), [ADR 0084](knowledge/decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md).

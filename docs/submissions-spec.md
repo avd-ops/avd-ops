@@ -219,7 +219,7 @@ Research gets its own page, **avd-ops.dev/research.html**, and a list in each re
 
 Contact and sponsorship carry an email address, and sponsorship carries terms, so neither becomes
 a public issue and neither has an issue form. `routing.json` gives both a `mailto:` destination,
-not a repo: the mailbot's one address (working name `hello@avd-ops.dev`, shared with support; Nick picks
+not a repo: the mailbot's one address (working name `hello@example.com` placeholder; live address is configured in `submissions/routing.json`, shared with support; Nick picks
 the name) with a fixed subject tag (`[contact]` or `[sponsorship]`) and no body. The link
 builder's allowlist gains exactly one non-GitHub entry, that address. That is the whole hand-off, one way:
 the site writes nothing, stores nothing and calls no endpoint; the mail goes through the mailbot's
@@ -237,7 +237,7 @@ forward-first, draft-only path, and Nick sends every answer.
 - **Shown three ways** (mailbot red team, 2026-10-21): the address as plain text with a copy
   control, the tag to put in the subject, and the mailto link, because many webmail users get
   nothing from a mailto click. `mailContact()` in `links.mjs` returns all three. The href is exactly
-  `mailto:hello@avd-ops.dev?subject=%5Bcontact%5D` (or `%5Bsponsorship%5D`): brackets
+  `mailto:hello@example.com?subject=%5Bcontact%5D` (or `%5Bsponsorship%5D`, using the configured address in `submissions/routing.json`): brackets
   percent-encoded per RFC 6068, no `body=`, no userinfo, no second address, and the link text equals
   the address. A test guards all four.
 - Until the mailbot exists, both buttons show only the address.

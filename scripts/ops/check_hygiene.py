@@ -270,7 +270,15 @@ GH_SHA_USES_RE = re.compile(
 USES_VERSION_COMMENT_RE = re.compile(
     r"^v\d+(?:\.\d+)*(?:-[0-9A-Za-z.-]+)?(?:\s|$)"
 )
+SAME_ORG_REUSABLE_WORKFLOW_USES_RE = re.compile(
+    r"^avd-ops/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml@[0-9a-f]{40}$"
+)
+REUSABLE_BRANCH_COMMENT_RE = re.compile(r"^main$")
 DOCKER_IMAGE_DIGEST_RE = re.compile(r"@sha256:[0-9a-f]{64}$", re.IGNORECASE)
+SHELL_VAR_IMAGE_RE = re.compile(
+    r"^\$(?:[A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})$"
+)
+_SHELL_ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 DOCKER_RUN_VALUE_FLAGS = frozenset(
     {
         "-v",
@@ -2740,7 +2748,47 @@ def _is_pinned_uses_ref(uses_ref: str) -> bool:
     )
 
 
-def _find_unpinned_docker_run_images(run_text: str) -> list[str]:
+def _run_builds_local_docker_image(run_text: str) -> bool:
+    """Return True if run_text executes a `docker build` or `docker buildx build` command."""
+    if not run_text or "docker" not in run_text:
+        return False
+    joined = re.sub(r"\\\r?\n", " ", run_text)
+    for raw_seg in re.split(r"(?:&&|\|\||[;|\n])", joined):
+        seg = raw_seg.strip()
+        if not seg or seg.startswith("#"):
+            continue
+        try:
+            tokens = shlex.split(seg, comments=True, posix=True)
+        except ValueError:
+            # Fail closed: unparseable shell text never grants the local-build exemption.
+            continue
+        idx = 0
+        while idx < len(tokens) and _SHELL_ENV_ASSIGN_RE.match(tokens[idx]):
+            idx += 1
+        if idx < len(tokens) and tokens[idx] == "docker":
+            if idx + 1 < len(tokens) and tokens[idx + 1] == "build":
+                return True
+            if (
+                idx + 2 < len(tokens)
+                and tokens[idx + 1] == "buildx"
+                and tokens[idx + 2] == "build"
+            ):
+                return True
+    return False
+
+
+def _job_builds_local_docker_image(job: ParsedJob) -> bool:
+    for step in job.steps:
+        if step.uses_ref and step.uses_ref.startswith("docker/build-push-action@"):
+            return True
+        if step.run_text and _run_builds_local_docker_image(step.run_text):
+            return True
+    return False
+
+
+def _find_unpinned_docker_run_images(
+    run_text: str, *, allow_shell_var_image: bool = False
+) -> list[str]:
     """Return image references from `docker run` commands that lack a `@sha256:` digest."""
     if not run_text or "docker" not in run_text:
         return []
@@ -2777,7 +2825,15 @@ def _find_unpinned_docker_run_images(run_text: str) -> list[str]:
                     image = tok
                     break
                 if image and not DOCKER_IMAGE_DIGEST_RE.search(image):
-                    unpinned.append(image)
+                    # When a `;`-split `-c "..."` segment causes shlex.split to fall back
+                    # to seg.split(), double-quoted `"$VAR"` retains its outer quotes.
+                    var_candidate = (
+                        image[1:-1]
+                        if len(image) >= 2 and image[0] == '"' and image[-1] == '"'
+                        else image
+                    )
+                    if not (allow_shell_var_image and SHELL_VAR_IMAGE_RE.match(var_candidate)):
+                        unpinned.append(image)
                 idx = i + 1
             else:
                 idx += 1
@@ -2950,10 +3006,15 @@ def check_workflow_text(
                     )
                 )
 
-        # Rule 2b (trailing # vX.Y.Z comment on 40-char SHA-pinned uses:)
+        # Rule 2b (trailing # vX.Y.Z comment on 40-char SHA-pinned uses:, or # main on same-org reusable workflows)
         for uses_ref, ln, comment in job.uses_comments:
-            if GH_SHA_USES_RE.match(uses_ref) and not USES_VERSION_COMMENT_RE.match(
-                (comment or "").strip()
+            stripped_comment = (comment or "").strip()
+            if GH_SHA_USES_RE.match(uses_ref) and not (
+                USES_VERSION_COMMENT_RE.match(stripped_comment)
+                or (
+                    SAME_ORG_REUSABLE_WORKFLOW_USES_RE.match(uses_ref)
+                    and REUSABLE_BRANCH_COMMENT_RE.match(stripped_comment)
+                )
             ):
                 findings.append(
                     WorkflowFinding(
@@ -2969,11 +3030,14 @@ def check_workflow_text(
                     )
                 )
 
-        # Rule 5 (digest-pinned docker run images)
+        # Rule 5 (digest-pinned docker run images; shell-var local images allowed only in build jobs)
+        allow_shell_var_image = _job_builds_local_docker_image(job)
         for step in job.steps:
             if not step.run_text:
                 continue
-            for img in _find_unpinned_docker_run_images(step.run_text):
+            for img in _find_unpinned_docker_run_images(
+                step.run_text, allow_shell_var_image=allow_shell_var_image
+            ):
                 findings.append(
                     WorkflowFinding(
                         file=rel_path,

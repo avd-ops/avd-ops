@@ -2,7 +2,7 @@
 title: "0015. Add avd-gcp as the GCP Hybrid session-host control-plane repo"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "superseded by 0084"
 canonical: https://avd-ops.dev/docs/decisions/0015-add-avd-gcp-hybrid-control-plane.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0015-add-avd-gcp-hybrid-control-plane.md
 ---
@@ -49,3 +49,4 @@ Links to related family decisions and repository registration rules.
 - [Decision 0009](0009-split-landing-zone-into-five-control-planes.md) defines the control-plane split and repository registration in `repos.json`.
 - [Decision 0014](0014-add-avd-networking-connectivity-control-plane.md) establishes the pattern for adding sibling control-plane repos with a redacted output contract.
 - Amended by [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md): builds and proves GCP-native non-HCL tooling first with write-ahead manifests, then ports to OpenTofu-compatible HCL (`>= 1.11`) for release.
+- Superseded by [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (after parking in [Decision 0034](0034-consolidate-control-planes-and-park-layers.md) and realignment in [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md)): `avd-gcp` is archived read-only inside `avd-archive`.

@@ -5,7 +5,7 @@
 >
 > - Personal research project, not affiliated with, endorsed by, or supported by the author's employer or Microsoft.
 > - Provided "as is" under the MIT License. Test write actions first in a dedicated lab tenant.
-> - **Status:** Proposed (`2027-01-01`, companion to [ADR 0086](knowledge/decisions/0086-agentic-five-portal-admin-workbench.md)). No `avd-toolkit` code edits or Azure spend authorized yet.
+> - **Status:** Accepted (`2027-01-01`, companion to [ADR 0086](knowledge/decisions/0086-agentic-five-portal-admin-workbench.md)). Phases 1-3 merged in `avd-toolkit`; live Azure spend remains gated by explicit `go batch`.
 
 ## 1. Purpose, Naming, Amendments, and Repo Boundaries
 

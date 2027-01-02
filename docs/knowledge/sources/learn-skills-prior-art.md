@@ -1,6 +1,6 @@
 ---
 title: "Learning-capture skills prior art"
-summary: "Verified permissive prior-art repositories and protocol specs informing ADR 0079, plus excluded unlicensed candidates"
+summary: "Verified permissive prior-art repositories and protocol specs informing ADR 0091, plus excluded unlicensed candidates"
 topic: agents
 status: verified
 last_reviewed: 2026-12-29
@@ -17,7 +17,7 @@ sources:
 
 # Learning-capture skills prior art
 
-Verified permissive prior-art repositories and specifications informing [ADR 0079](../decisions/0079-evidence-and-swarm-learn-skills.md), plus excluded unlicensed items.
+Verified permissive prior-art repositories and specifications informing [ADR 0091](../decisions/0091-evidence-and-swarm-learn-skills.md), plus excluded unlicensed items.
 
 <!-- more -->
 

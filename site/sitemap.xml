@@ -385,9 +385,6 @@
     <loc>https://avd-ops.dev/docs/decisions/0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.html</loc>
   </url>
   <url>
-    <loc>https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html</loc>
-  </url>
-  <url>
     <loc>https://avd-ops.dev/docs/decisions/0075-outcome-first-mission-overview-and-swarm-ux-alignment.html</loc>
   </url>
   <url>
@@ -401,9 +398,6 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html</loc>
-  </url>
-  <url>
-    <loc>https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.html</loc>
@@ -434,6 +428,12 @@
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/0089-math-research-collection-and-blog-series.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.html</loc>
+  </url>
+  <url>
+    <loc>https://avd-ops.dev/docs/decisions/0091-evidence-and-swarm-learn-skills.html</loc>
   </url>
   <url>
     <loc>https://avd-ops.dev/docs/decisions/</loc>

@@ -47,7 +47,7 @@ Every public repository in `repos.json` follows these release rules:
 Standard repositories call `avd-ops/avd-ops/.github/workflows/reusable-release.yml@main` from `.github/workflows/release.yml` after their own test/build job. Repositories with specialized release pipelines or stricter workflow guards keep them while aligning to the same gates:
 
 - **`avd-assess`** keeps `release.yml` (bundle determinism, schema diffing, deprecation gate, dual Python/PowerShell verifiers, and strict 3-part SemVer without `-rc` suffixes).
-- **`avd-current-state`** keeps `release-local.yml` (unsigned `$0/mo` release with `main`-ancestry verification, release-note leak scanning, SHA-256 checksums, and GitHub build provenance attestation; Azure Artifact Signing remains paused/optional behind a paid-service ADR per [Decision 0074](0074-unsigned-attested-release-posture-for-avd-current-state.md)).
+- **`avd-current-state`** keeps `release-local.yml` (unsigned `$0/mo` release with `main`-ancestry verification, release-note leak scanning, SHA-256 checksums, and GitHub build provenance attestation; Azure Artifact Signing remains paused/optional behind a paid-service ADR per [Decision 0090](0090-unsigned-attested-release-posture-for-avd-current-state.md)).
 - **`avd-swarm`** keeps a standalone `contents: write`-only `release.yml` (no `id-token: write`, SHA-pinned actions) to satisfy its `W1` workflow guard while running the same SemVer, ancestry, leak-scan, and draft-then-publish gates.
 
 ### 3. Monthly release train cadence (Patch Tuesday + 7 days) and BOM
@@ -70,4 +70,4 @@ Related platform decisions:
 
 - [Decision 0008: Code signing](0008-code-signing.md)
 - [Decision 0017: Platform decisions live in avd-ops](0017-platform-decisions-live-in-avd-ops.md)
-- [Decision 0074: Unsigned, attested release posture for avd-current-state v2.0.0](0074-unsigned-attested-release-posture-for-avd-current-state.md)
+- [Decision 0090: Unsigned, attested release posture for avd-current-state v2.0.0](0090-unsigned-attested-release-posture-for-avd-current-state.md)
