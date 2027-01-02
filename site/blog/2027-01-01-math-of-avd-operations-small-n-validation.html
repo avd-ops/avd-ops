@@ -56,7 +56,7 @@
 <article class="blog-article">
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
-<div class="blog-meta"><span class="blog-cat">Math</span><time datetime="2027-01-01">2027-01-01</time><span>6 min read</span></div>
+<div class="blog-meta"><span class="blog-cat">Math</span><time datetime="2027-01-01">2027-01-01</time><span>7 min read</span></div>
 <h1>The Math of AVD Operations, Part 1: Why Small-N Cloud Benchmarks Need Exact Math</h1>
 <p class="lede">Launching our open math/ research collection and blog series with M01: exact rational sign-flip tests, a Subset-Mean Contiguity Theorem, Holm-Bonferroni floors, integer censoring, and three-state logic.</p>
 <div class="blog-byline">
@@ -72,6 +72,13 @@
 <div class="blog-post">
 <p>Most statistical rules of thumb assume you can collect hundreds of cheap samples. In Azure Virtual Desktop (AVD) lab benchmarking, every run pair spins up ephemeral session hosts, storage, and networking—so real confirmatory trials often run at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>6</mn><mo separator="true">,</mo><mn>7</mn><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">N = 6, 7,</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn></mrow><annotation encoding="application/x-tex">8</annotation></semantics></math></span> pairs.</p>
 <p>At that scale, asymptotic normal intervals, percentile bootstraps, and floating-point shortcuts fail quietly. Today we are launching a top-level <a href="https://github.com/avd-ops/avd-ops/tree/main/math"><code>math/</code></a> research collection (inspired by open repositories like <code>openai/math</code>) and this companion blog series, <strong>The Math of AVD Operations</strong>, rendered directly to zero-JS HTML5 MathML at build time.</p>
+<h2>Plain-language abstract</h2>
+<p>This note replaces bell-curve shortcuts with exact arithmetic so small, expensive Azure Virtual Desktop lab tests give repeatable, honest answers.</p>
+<ul>
+<li><strong>What the math does:</strong> Takes the before-and-after difference from each A/B test pair, flips the plus/minus signs in every possible way, and counts how often random chance looks at least as extreme as your real result—using exact fractions instead of random sampling or floating-point rounding.</li>
+<li><strong>Why it matters:</strong> Anyone running the checker on the same lab data gets the exact same verdict down to the last digit, and when you have too few runs to prove a real difference (such as 5 pairs), the math refuses to call a noisy fluke &quot;significant.&quot;</li>
+<li><strong>What it does not replace:</strong> Clean lab hygiene—you still have to run A/B pairs under the same host, image, and time-of-day conditions to control Azure noise.</li>
+</ul>
 <h2>What lives in <code>math/</code></h2>
 <p>Every published <code>verified-numeric</code> or <code>machine-checked-lean</code> note pairs human-readable proofs with an offline pure-stdlib Python verifier run in CI (<code>proof-sketch</code> and <code>open-problem</code> entries explicitly omit a verifier until promoted).</p>
 <p>Rather than mixing conjectures with settled proofs, <a href="https://github.com/avd-ops/avd-ops/blob/main/math/catalog.yaml"><code>math/catalog.yaml</code></a> tracks both <strong>foundational notes</strong> (<code>M01</code>–<code>M04</code>) and <strong>open problems</strong> (<code>O01</code>–<code>O02</code>), each stamped with an explicit verification tier:</p>

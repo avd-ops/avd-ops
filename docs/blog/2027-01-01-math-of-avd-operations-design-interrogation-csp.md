@@ -19,6 +19,14 @@ Interactive architecture intake breaks under free-form LLM prompts: answers drif
 
 Decisions [0061](https://avd-ops.dev/docs/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.html) and [0062](https://avd-ops.dev/docs/decisions/0062-deterministic-design-interrogation-engine.html) replace open-ended prompting with a zero-LLM Dynamic Constraint Satisfaction Problem (DCSP) solver over three scopes (`est-*`, `sub-*`, `hp-*`). In [`M02`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md), we formalize its proofs, check every witness offline with pure-stdlib Python, and reconcile the locked `T6` calibration sweep with live `scripts/interrogation/interrogate.py`.
 
+## Plain-language abstract
+
+This note replaces free-form AI prompts with deterministic logic so identical AVD intake answers always produce the same checks, conflict explanations, and cost warnings.
+
+- **What the math does:** Tracks `unknown` answers explicitly without guessing defaults, propagates platform rules to catch hidden contradictions early, isolates the smallest set of choices causing a conflict, and proves how splitting users across extra host pools adds fixed host and storage minimums.
+- **Why it matters:** The intake engine runs completely offline with zero LLM drift, preserves confirmed decisions before relaxing guesses, and proves exact split-pool cost floors instead of relying on rules of thumb.
+- **What it does not replace:** Live Azure validation or full bill-of-materials pricing—it checks logical feasibility and core host/storage floors before you spend money deploying.
+
 ## Why Strong Kleene (`K3`) beats default coercion
 
 Keeping `unknown` and `undecided` outside platform domains prevents silent assumptions without stalling irrelevant branches.

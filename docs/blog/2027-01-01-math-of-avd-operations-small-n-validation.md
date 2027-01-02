@@ -19,6 +19,14 @@ Most statistical rules of thumb assume you can collect hundreds of cheap samples
 
 At that scale, asymptotic normal intervals, percentile bootstraps, and floating-point shortcuts fail quietly. Today we are launching a top-level [`math/`](https://github.com/avd-ops/avd-ops/tree/main/math) research collection (inspired by open repositories like `openai/math`) and this companion blog series, **The Math of AVD Operations**, rendered directly to zero-JS HTML5 MathML at build time.
 
+## Plain-language abstract
+
+This note replaces bell-curve shortcuts with exact arithmetic so small, expensive Azure Virtual Desktop lab tests give repeatable, honest answers.
+
+- **What the math does:** Takes the before-and-after difference from each A/B test pair, flips the plus/minus signs in every possible way, and counts how often random chance looks at least as extreme as your real result—using exact fractions instead of random sampling or floating-point rounding.
+- **Why it matters:** Anyone running the checker on the same lab data gets the exact same verdict down to the last digit, and when you have too few runs to prove a real difference (such as 5 pairs), the math refuses to call a noisy fluke "significant."
+- **What it does not replace:** Clean lab hygiene—you still have to run A/B pairs under the same host, image, and time-of-day conditions to control Azure noise.
+
 ## What lives in `math/`
 
 Every published `verified-numeric` or `machine-checked-lean` note pairs human-readable proofs with an offline pure-stdlib Python verifier run in CI (`proof-sketch` and `open-problem` entries explicitly omit a verifier until promoted).
