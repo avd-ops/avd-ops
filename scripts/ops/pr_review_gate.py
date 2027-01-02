@@ -1090,7 +1090,7 @@ def triage_pr(
         repo_name=repo_name,
         pr_number=pr_number,
         expect_copilot_review=expect_copilot_review,
-        check_timeline=should_poll,
+        check_timeline=True,
     )
     review_pending_timeout = False
 
