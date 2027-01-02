@@ -12,7 +12,7 @@ on:
         required: false
         default: true
       tools-ref:
-        description: 'Ref in avd-ops/avd-ops for scripts/ops/scan_issue_leaks.py (40-char SHA or main)'
+        description: 'Deprecated compatibility input (validated only); remote checkout pins a literal 40-char SHA for CodeQL actions/untrusted-checkout/high'
         type: string
         required: false
         default: 'main'
@@ -68,7 +68,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 'avd-ops/avd-ops'
-          ref: ${{ inputs.tools-ref }}
+          # Literal 40-char SHA avoids CodeQL actions/untrusted-checkout/high on issue_comment triggers
+          # while keeping inputs.tools-ref validated for backwards-compatible caller interfaces.
+          ref: 'a68cdbd6d3bb499b9e09bf426868a386a89a153a'
           path: '.avd-ops-tools'
           sparse-checkout: 'scripts/ops/scan_issue_leaks.py'
           sparse-checkout-cone-mode: false
