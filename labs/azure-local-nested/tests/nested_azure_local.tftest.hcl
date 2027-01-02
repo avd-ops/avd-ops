@@ -91,6 +91,11 @@ run "stage1_provisions_host_with_spend_guards_and_byo_outputs" {
   }
 
   assert {
+    condition     = azurerm_network_interface_security_group_association.host.network_interface_id == azurerm_network_interface.host.id && azurerm_network_interface_security_group_association.host.network_security_group_id == azurerm_network_security_group.host.id
+    error_message = "Host NIC must be directly associated with the host NSG (AZU-0068)."
+  }
+
+  assert {
     condition     = length(azurerm_dev_test_global_vm_shutdown_schedule.host) == 1
     error_message = "Auto-shutdown schedule spend guard must be enabled by default."
   }

@@ -397,7 +397,12 @@ class TestCheckHygiene(unittest.TestCase):
             (root / "ok.md").write_text("clean\n", encoding="utf-8")
             with mock.patch.dict(
                 os.environ,
-                {"HYGIENE_PR_TITLE": "docs: clean", "HYGIENE_PR_BODY": "Body with `code`.\n"},
+                {
+                    "HYGIENE_PR_TITLE": "docs: clean",
+                    "HYGIENE_PR_BODY": "Body with `code`.\n",
+                    "GITHUB_ACTOR": "",
+                    "HYGIENE_PR_AUTHOR": "",
+                },
             ):
                 self.assertEqual(
                     check_hygiene.main(["--root", str(root), "--check-pr-text"]),
@@ -405,7 +410,12 @@ class TestCheckHygiene(unittest.TestCase):
                 )
             with mock.patch.dict(
                 os.environ,
-                {"HYGIENE_PR_TITLE": "docs: clean", "HYGIENE_PR_BODY": "Body\x0bhere\n"},
+                {
+                    "HYGIENE_PR_TITLE": "docs: clean",
+                    "HYGIENE_PR_BODY": "Body\x0bhere\n",
+                    "GITHUB_ACTOR": "",
+                    "HYGIENE_PR_AUTHOR": "",
+                },
             ):
                 self.assertEqual(
                     check_hygiene.main(["--root", str(root), "--check-pr-text"]),
@@ -462,6 +472,7 @@ class TestCheckHygiene(unittest.TestCase):
                 {
                     "HYGIENE_PR_TITLE": "chore(deps): bump action",
                     "HYGIENE_PR_BODY": "release notes\u200btable\n",
+                    "GITHUB_ACTOR": "",
                     "HYGIENE_PR_AUTHOR": "dependabot[bot]",
                 },
             ):

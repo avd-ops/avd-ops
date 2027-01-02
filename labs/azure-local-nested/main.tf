@@ -154,6 +154,11 @@ resource "azurerm_network_interface" "host" {
   }
 }
 
+resource "azurerm_network_interface_security_group_association" "host" {
+  network_interface_id      = azurerm_network_interface.host.id
+  network_security_group_id = azurerm_network_security_group.host.id
+}
+
 resource "azurerm_windows_virtual_machine" "host" {
   name                = local.host_vm_name
   location            = azurerm_resource_group.lab.location

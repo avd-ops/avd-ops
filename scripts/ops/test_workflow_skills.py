@@ -1219,6 +1219,11 @@ class HardenedWorkflowStructureTests(unittest.TestCase):
         self.assertIsNotNone(ig_job.permissions)
         assert ig_job.permissions is not None
         self.assertEqual(ig_job.permissions.scopes, {"contents": "read", "issues": "write"})
+        self.assertRegex(
+            texts["issue-guard.yml"],
+            r"use-local-tools:\s*true\b",
+            "issue-guard.yml must set use-local-tools: true on default-branch issue events",
+        )
 
         pt = parsed["pr-text-guard.yml"]
         self.assertIn("pull_request", pt.triggers)
@@ -1241,6 +1246,16 @@ class HardenedWorkflowStructureTests(unittest.TestCase):
         self.assertIsNotNone(rig_job.permissions)
         assert rig_job.permissions is not None
         self.assertEqual(rig_job.permissions.scopes, {"contents": "read", "issues": "write"})
+        self.assertNotIn(
+            "ref: ${{ inputs.tools-ref }}",
+            texts["reusable-issue-guard.yml"],
+            "reusable-issue-guard.yml must not pass dynamic inputs.tools-ref to actions/checkout (CodeQL actions/untrusted-checkout/high)",
+        )
+        self.assertRegex(
+            texts["reusable-issue-guard.yml"],
+            r"ref:\s*'[0-9a-f]{40}'",
+            "reusable-issue-guard.yml must pin remote checkout ref to a literal 40-char SHA",
+        )
 
         rpt = parsed["reusable-pr-text-guard.yml"]
         self.assertEqual(set(rpt.jobs), {"pr-text-leak-check"})
