@@ -30,6 +30,7 @@ import {
   inferPrimaryCategory,
   formatByline,
   parseFrontMatter,
+  renderCoverSvg,
   renderMarkdownWithMath,
   renderSeriesBox,
   STANDARDS_REF_RE,
@@ -685,4 +686,52 @@ test('every mathNote blog post opens with a math-free Plain-language abstract se
     assert.ok(htmlMatch, `${p.file}: rendered HTML missing <h2>Plain-language abstract</h2>`);
     assert.doesNotMatch(htmlMatch[1], /<math\b/i, `${p.file}: Plain-language abstract must not contain rendered math`);
   }
+});
+
+test('renderCoverSvg falls back to compact 44px wrap only when 28-char 3-line wrap would truncate', () => {
+  const part3Svg = renderCoverSvg({
+    title: 'The Math of AVD Operations, Part 3: UX-Bounded FinOps and AVD vs. Windows 365 Crossover Geometry',
+    primaryCategory: 'Math',
+    date: '2027-01-02',
+    readTimeLabel: '8 min read',
+  });
+  assert.match(part3Svg, /font-size="44"/, 'Part 3 title uses 44px fallback');
+  assert.doesNotMatch(part3Svg, /\.\.\.<\/tspan>/, 'Part 3 title does not truncate with ellipsis');
+  const part3Tspans = [...part3Svg.matchAll(/<tspan x="80" y="(\d+)">([^<]+)<\/tspan>/g)];
+  assert.ok(part3Tspans.length >= 3 && part3Tspans.length <= 4, `Part 3 wraps into 3-4 lines (got ${part3Tspans.length})`);
+  for (const [, yStr] of part3Tspans) {
+    const y = Number(yStr);
+    assert.ok(y >= 200 && y <= 480, `tspan y=${y} stays within safe vertical bounds`);
+  }
+
+  const veryLongSvg = renderCoverSvg({
+    title: 'Extended Four-Line Architecture Analysis Covering Remote Display Transport Physics, Loss Recovery, and Sovereign Cloud Boundaries',
+    primaryCategory: 'Architecture',
+    date: '2027-01-02',
+    readTimeLabel: '12 min read',
+  });
+  assert.match(veryLongSvg, /font-size="44"/, 'very long title uses 44px fallback');
+  assert.doesNotMatch(veryLongSvg, /\.\.\.<\/tspan>/, 'very long title does not truncate with ellipsis');
+  const veryLongTspans = [...veryLongSvg.matchAll(/<tspan x="80" y="(\d+)">([^<]+)<\/tspan>/g)];
+  assert.equal(veryLongTspans.length, 4, 'very long title wraps into 4 lines');
+  for (const [, yStr] of veryLongTspans) {
+    const y = Number(yStr);
+    assert.ok(y >= 200 && y <= 480, `tspan y=${y} stays within safe vertical bounds`);
+  }
+
+  const shortSvg = renderCoverSvg({
+    title: 'Short Blog Title',
+    primaryCategory: 'Architecture',
+    date: '2027-01-02',
+    readTimeLabel: '3 min read',
+  });
+  assert.match(shortSvg, /font-size="58"/, 'short single-line title keeps 58px');
+
+  const threeLineSvg = renderCoverSvg({
+    title: 'Why We Recentered avd-ops on Measurement, Benchmarking, and Governed Automation',
+    primaryCategory: 'Governance',
+    date: '2026-12-21',
+    readTimeLabel: '6 min read',
+  });
+  assert.match(threeLineSvg, /font-size="52"/, 'non-truncating 3-line title keeps 52px');
 });

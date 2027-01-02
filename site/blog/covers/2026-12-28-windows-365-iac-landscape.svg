@@ -18,7 +18,7 @@
   <text x="152" y="109" fill="#e8f1f0" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="30" font-weight="700" letter-spacing="-0.4">avd-ops</text>
   <rect x="938" y="78" width="182" height="44" rx="22" fill="#0d1015" stroke="#1ca998" stroke-width="2"/>
   <text x="1029" y="107" fill="#1ca998" text-anchor="middle" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="18" font-weight="600">Architecture</text>
-  <text fill="#e8f1f0" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="52" font-weight="700" letter-spacing="-1.2"><tspan x="80" y="245">Windows 365 IaC and</tspan><tspan x="80" y="309">Automation Landscape: Graph</tspan><tspan x="80" y="373">APIs, Terraform, DSC, and S...</tspan></text>
+  <text fill="#e8f1f0" font-family="'Schibsted Grotesk','Segoe UI',system-ui,sans-serif" font-size="44" font-weight="700" letter-spacing="-1.2"><tspan x="80" y="258">Windows 365 IaC and Automation</tspan><tspan x="80" y="312">Landscape: Graph APIs, Terraform,</tspan><tspan x="80" y="366">DSC, and Sovereign Traps</tspan></text>
   <line x1="80" y1="516" x2="1120" y2="516" stroke="#1f5a52" stroke-width="1.5"/>
   <text x="80" y="562" fill="#93a6ad" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="21">2026-12-28  ·  22 min read</text>
   <text x="1120" y="562" fill="#1ca998" text-anchor="end" font-family="'IBM Plex Mono',ui-monospace,monospace" font-size="21" font-weight="600">avd-ops.dev/blog</text>
