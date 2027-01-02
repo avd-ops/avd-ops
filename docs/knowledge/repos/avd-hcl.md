@@ -12,7 +12,7 @@ Retired read-only HCL IaC reference with no OpenTofu port planned ([decision 005
 
 <!-- more -->
 
-Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)). That work is archived read-only under `avd-hcl/` in `avd-archive`.
+Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling (former decision 0016, superseded by [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)). That work is archived read-only under `avd-hcl/` in `avd-archive`.
 
 ## What it does
 

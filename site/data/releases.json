@@ -3,6 +3,42 @@
   "fetchedAt": "2027-01-02",
   "releases": [
     {
+      "repo": "avd-inspect",
+      "repoFull": "avd-ops/avd-inspect",
+      "layer": "assess",
+      "maturity": "proven",
+      "tagName": "v1.9.0",
+      "name": "v1.9.0",
+      "prerelease": false,
+      "publishedAt": "2027-01-02",
+      "publishedAtRaw": "2027-01-02T17:48:19Z",
+      "url": "https://github.com/avd-ops/avd-inspect/releases/tag/v1.9.0",
+      "author": "github-actions[bot]",
+      "body": "Release artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with SHA-256 checksums and an embedded `profiles.readonly` notice (`NOTICE.md` / `DISCLAIMER.txt`).\n\nVerify provenance before extracting:\n```bash\ngh attestation verify \"avd-inspect-v1.9.0.zip\" --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref \"refs/tags/v1.9.0\" --deny-self-hosted-runners\nsha256sum -c \"avd-inspect-v1.9.0.zip.sha256\"\n```\n\n## What's Changed\n* chore(deps): add 3-day Dependabot cooldown by @nickprignano in https://github.com/avd-ops/avd-inspect/pull/11\n* chore(ci): bump reusable-hygiene SHA to avd-ops#617 by @nickprignano in https://github.com/avd-ops/avd-inspect/pull/12\n* feat(interrogate): ADR 0087 Phase 2 Track B pack sync, pricing parity, and C11->C19 v2->C21 tests by @nickprignano in https://github.com/avd-ops/avd-inspect/pull/13\n* chore(release): bump VERSION and CHANGELOG for v1.9.0 by @nickprignano in https://github.com/avd-ops/avd-inspect/pull/14\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-inspect/compare/v1.8.1...v1.9.0",
+      "assets": [
+        {
+          "name": "avd-inspect-v1.9.0.zip",
+          "size": 2560140,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd-inspect-v1.9.0.zip"
+        },
+        {
+          "name": "avd-inspect-v1.9.0.zip.sha256",
+          "size": 89,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd-inspect-v1.9.0.zip.sha256"
+        },
+        {
+          "name": "avd_current_state_local.ps1",
+          "size": 77400,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd_current_state_local.ps1"
+        },
+        {
+          "name": "avd_current_state_local.ps1.sha256",
+          "size": 94,
+          "downloadUrl": "https://github.com/avd-ops/avd-inspect/releases/download/v1.9.0/avd_current_state_local.ps1.sha256"
+        }
+      ]
+    },
+    {
       "repo": "avd-toolkit",
       "repoFull": "avd-ops/avd-toolkit",
       "layer": "intelligence",

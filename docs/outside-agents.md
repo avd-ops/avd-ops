@@ -2,7 +2,7 @@
 
 Research project, not for production. Anyone may contribute or fork.
 
-How the owner lets coding agents other than Claude Code (GitHub Copilot, Gemini CLI, and others) work on this repo, and how their pull requests are reviewed. Every agent follows [AGENTS.md](../AGENTS.md), its hard rules first. As of 2026-12-31.
+How the owner lets coding agents other than Claude Code (GitHub Copilot, Gemini CLI, and others) work on this repo, and how their pull requests are reviewed. Every agent follows [AGENTS.md](../AGENTS.md), its hard rules first. As of 2027-01-02.
 
 ## Setup (the owner, once)
 
@@ -37,7 +37,7 @@ The live `avd-ops/avd-ops` `default` branch ruleset (`id: 30248739`, `enforcemen
   7. `gitleaks`
   8. `privacy`
 
-Both `gitleaks` and `privacy` (pinned to `integration_id: 15368`) are enforced on the live `30248739` ruleset via Stage A, and `gh_org_audit.py --online` confirms clean ruleset compliance (reporting only `info` findings for `required_approving_review_count=0`, `dismiss_stale_reviews_on_push=false`, and org `sha_pinning_required=false`).
+Both `gitleaks` and `privacy` (pinned to `integration_id: 15368`) are enforced on the live `30248739` ruleset via Stage A, and `gh_org_audit.py --online` confirms clean ruleset compliance (reporting only `info` findings for `required_approving_review_count=0` and `dismiss_stale_reviews_on_push=false`; org `sha_pinning_required: true` was enabled on `2027-01-02`).
 
 ### Advisory-only invariant (`@copilot` PR review pilot)
 
@@ -70,6 +70,16 @@ gh api repos/avd-ops/avd-ops/rulesets/30248739 > /tmp/ruleset-30248739.json
 2. **Separate check state from thread state:** Run `gh pr view <PR_NUMBER> --repo avd-ops/avd-ops --json mergeStateStatus,autoMergeRequest,statusCheckRollup` and `gh pr checks <PR_NUMBER> --repo avd-ops/avd-ops`. Never assume `BLOCKED` comes only from review threads.
 3. **Recover missing `on: pull_request` checks:** PRs opened with `secrets.GITHUB_TOKEN` do not auto-trigger `on: pull_request` workflows (`gitleaks`, `privacy`, `test`). Close and reopen the PR (or use a GitHub App token workflow such as `avd-ops-release`) so all required checks run legitimately—never waive checks. Note: after PR `#533` added `node scripts/site/build-agent-readiness.mjs` and staged its outputs in `blog-digest.yml`, live `workflow_dispatch` run `52440276861` (`2026-12-29T03:21:26Z`) succeeded in 41s, minted the `avd-ops-release` App token (`RELEASE_APP_ID` / `RELEASE_APP_PRIVATE_KEY`), and opened PR `#534` (`blog/weekly-2026-12-28`, `app/avd-ops-release`), where all 8 required checks (including `gitleaks` and `privacy`) auto-triggered and passed (`mergeStateStatus: CLEAN`, merged).
 4. **Resolve or fix threads:** If a thread reports a real defect, fix it on a branch or supersede the bot PR; if a stale or false-positive advisory thread appears (especially if Stage B `required_review_thread_resolution: true` is ever re-enabled), the owner posts a brief rationale and resolves the thread via `pr_review_gate.py resolve` so auto-merge or owner merge can proceed.
+
+## Maintainer local-agent token TTL and MCP credential isolation
+
+When maintainers run local coding agents or MCP servers on a workstation that also holds owner credentials (`ECO-M02`), isolate sessions so an agentic prompt injection or runaway tool call cannot replay standing privileges:
+
+- **Short-lived, least-privilege tokens:** Prefer short-TTL session tokens (fine-grained PATs `<= 30d` scoped to the minimum repo and permissions; short-lived `az login` / Entra PIM activations; avoid persistent high-privilege secrets in shell profiles or `.env` files).
+- **Read-only cloud MCP flags:** Configure cloud inspection MCP servers with read-only modes (for example `--read-only` on Azure MCP) so agents can query pricing, quota, and docs without mutating live resources.
+- **No autonomous propose + commit on one stdio MCP server:** Do not expose both autonomous propose/draft and live commit/confirm tools on the same stdio MCP server without out-of-band human confirmation or client-enforced elicitation.
+- **Credential separation:** Keep `gh`, `az`, Cloudflare, and `avd-ops-release` GitHub App credentials out of untrusted workspaces and fork checkouts; never pass tokens, keys, or secrets in chat, prompts, or tool arguments.
+- **Public vs. private context boundary:** Never copy or cite private-repo notes, internal paths, tenant/subscription IDs, or personal figures inside public-repo agent sessions, commits, issues, or PR bodies.
 
 ## Reviewing an outside agent's PR
 

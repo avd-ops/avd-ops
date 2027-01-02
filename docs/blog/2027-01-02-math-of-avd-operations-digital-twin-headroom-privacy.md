@@ -1,5 +1,5 @@
 ---
-title: "The Math of AVD Operations, Part 4: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds"
+title: "The Math of AVD Operations, Part 5: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds"
 date: "2027-01-02"
 summary: "Separating 60% Advisor memory headroom from 80% storage packing and 85% opt-in ceilings, proving EAR(S) monotonicity and FOR(N) dilution, and bounding small-cohort vs. estate privacy."
 author: "Nick Prignano"
@@ -9,16 +9,16 @@ category: "Math"
 tags: ["math", "digital-twin", "capacity", "privacy", "k-anonymity", "reproducibility"]
 repos: ["avd-ops", "avd-inspect", "avd-toolkit"]
 series: "The Math of AVD Operations"
-seriesPart: "4"
+seriesPart: "5"
 mathNote: "math/004-digital-twin-headroom-and-privacy-bounds"
 mathStatus: "verified-numeric"
 standardsRefs: ["ref:advisor-vm-rightsize#user-facing-targets", "ref:avd-prerequisites#rtt-under-150", "ref:avd-insights-use-cases#rtt-ideal-100-poor-200", "ref:session-host-sizing#multisession-vcpu-range", "obs:for-scale-curve-calibration", "gap:scale-and-sharding", "gap:logon-target", "gap:migration-delivery"]
 ---
-# The Math of AVD Operations, Part 4: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds
+# The Math of AVD Operations, Part 5: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds
 
 Reusing an `85%` stress-test headroom ratio or claiming $k$-anonymity ($k \ge 3$) over five estates creates quiet safety and privacy illusions.
 
-In [`M04`](https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md), we formalize the offline capacity-headroom, logon-storm, philosophy-coherence, and disclosure-limitation bounds across `scripts/digital_twin/`, `T4`, and `migration-factory/`. Note that [Decision 0031](https://avd-ops.dev/docs/decisions/0031-digital-twin-architecture.html) (and the [Digital Twin](https://avd-ops.dev/docs/concepts/digital-twin.html) concept) remains `status: deprecated` / reference-only under [Decision 0053](https://avd-ops.dev/docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html) §4: active twin loops are not scheduled, while the offline CLI checks stay available for reference alongside pre-registered `T4` and `T5` simulations.
+In Part 5 of **The Math of AVD Operations** (following [Part 4 on remote display protocol physics](./2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.html)), we publish [`M04`](https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md), formalizing the offline capacity-headroom, logon-storm, philosophy-coherence, and disclosure-limitation bounds across `scripts/digital_twin/`, `T4`, and `migration-factory/`. Note that [Decision 0031](https://avd-ops.dev/docs/decisions/0031-digital-twin-architecture.html) (and the [Digital Twin](https://avd-ops.dev/docs/concepts/digital-twin.html) concept) remains `status: deprecated` / reference-only under [Decision 0053](https://avd-ops.dev/docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html) §4: active twin loops are not scheduled, while the offline CLI checks stay available for reference alongside pre-registered `T4` and `T5` simulations.
 
 ## Plain-language abstract
 

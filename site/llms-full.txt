@@ -779,8 +779,8 @@ Residual risks use stable IDs per plane and an ordinal Exploitability times Blas
 
 | Plane | Top Residual Risks (Sorted Descending) | Primary References |
 |---|---|---|
-| **Plane 1 — Maintainers & devs** | `ECO-M01` (9) code-comment/harness IPI, `prior_art.py` summary sanitization, and `sources.py` bounded HTTP reads done (interactive MCP reads rely on nonce discipline); `ECO-M02` (8) local token replay & optional release env (CI App tokens downscoped); `ECO-M03` (6) supply-chain, release-job pins (`R3`) & `30940238` tag-lock bypass prereq (non-release CI hash-locked; `check_hygiene.py` enforces `# vX.Y.Z`, `docker run` digests & reusable caller `permissions:`; `scan_issue_leaks.py` checks `banned` terms); `ECO-M04` (6) edge-router hardened (`HUB_CSP`, `/assets/*` `ASSET_MINIMAL_CSP` fallback, `redirect: 'manual'`, CORS strip, WebMCP parity; Free-tier `50k/day` WAF trigger); `ECO-M05` (6) fork-PR probing (`R1` confidentiality only; `ADR 0026` Free-fork limits); `ECO-M06` (2) `build-security.mjs` URL + `.lock.json` verification, `pr_preflight.py` leak/security checks, `gh_org_audit.py` `R8`/PVR/`startup_failure` checks done (ADR dedup deferred to Slice 7). | [docs/cicd-opsec-hardening-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cicd-opsec-hardening-spec.md) (`R1`–`R6`, `R8`; `R7` dropped), [docs/outside-agents.md](https://github.com/avd-ops/avd-ops/blob/main/docs/outside-agents.md) |
-| **Plane 2 — Adopters** | `ECO-A01` (9) mutable `main` clones & archived refs; `ECO-A03` (8) over-scoped operator tokens; `ECO-A02` (6) tenant-metadata IPI (`deploy-core.js` smuggling regex parity done; walkthrough notes pending); `ECO-A06` (6) `workbench/` container drift & `S2` Prompt Shields caps; `ECO-A04` (4) unredacted local `avd-inspect` exports; `ECO-A05` (3) portal client-side seam (`site/deploy/` `form-action 'none'` aligned; `*.github.io` browser check open). | [docs/cicd-opsec-hardening-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cicd-opsec-hardening-spec.md) (`R4`, `R5`), [avd-inspect](../repos/avd-inspect.md), [avd-toolkit](../repos/avd-toolkit.md) |
+| **Plane 1 — Maintainers & devs** | `ECO-M01` (9) code-comment/harness IPI, `prior_art.py` summary sanitization, and `sources.py` bounded HTTP reads done (interactive MCP reads rely on nonce discipline); `ECO-M02` (8) CI App tokens downscoped + `outside-agents.md` local-agent TTL/MCP checklist done (optional release env open); `ECO-M03` (6) `R5`/`R6` (`avd-toolkit#51`), `R8` (`27748181`/`30940238`), and org `sha_pinning_required: true` live (`avd-toolkit` `hygiene.yml`/`.avd-ops-tools` bump after Slice 7); `ECO-M04` (6) edge-router hardened (`50k/day` WAF trigger); `ECO-M05` (6) fork-PR probing (`R1` confidentiality only; `ADR 0026` Free-fork limits); `ECO-M06` (2) duplicate `0074`/`0079` renumbered to `0090`/`0091`, `validate.py` uniqueness/leak/date-parity checks done (`C20` awaits `avd-toolkit/standards/security-review.yaml`). | [docs/cicd-opsec-hardening-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cicd-opsec-hardening-spec.md) (`R1`–`R6`, `R8`; `R7` dropped), [docs/outside-agents.md](https://github.com/avd-ops/avd-ops/blob/main/docs/outside-agents.md) |
+| **Plane 2 — Adopters** | `ECO-A01` (9) mutable `main` clones & archived refs (`R4`); `ECO-A03` (8) over-scoped operator tokens; `ECO-A02` (6) tenant-metadata IPI (`deploy-core.js` smuggling regex parity done; walkthrough notes pending); `ECO-A06` (6) `avd-toolkit#51` GHCR provenance attestation (`R5`) & `near-zero-siem-spec.md` `403`/`429` sync done (`S2` Prompt Shields caps apply); `ECO-A04` (4) unredacted local `avd-inspect` exports; `ECO-A05` (3) portal client-side seam (`site/deploy/` `form-action 'none'` aligned; `*.github.io` browser check open). | [docs/cicd-opsec-hardening-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cicd-opsec-hardening-spec.md) (`R4`, `R5`), [avd-inspect](../repos/avd-inspect.md), [avd-toolkit](../repos/avd-toolkit.md) |
 | **Plane 3 — AVD estate seam** | `ECO-E01` (8) unverified containment & `C38` `proofByCloud` (`0/72 lab_verified`, `23/72 static_verified`, `49/72 not_assessed`); `ECO-E02` (6) `securityWaivers[]`/`isLab` erosion; `ECO-E05` (6) burst/meter-exhaustion DoS & quarantine/autoscale billing; `ECO-E03` (4) canary tag drift & raw-log firewall; `ECO-E04` (4) coupled `R2` (`vars.*`) & residual-billing/teardown hazards. | [ADR 0047](../decisions/0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [ADR 0079](../decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md), [DART containment](dart-agentic-containment-recovery.md) |
 
 See the full threat-ID tables, quota notes, Mermaid trust-boundary diagram, prior-art card, and exit-checked follow-up ledger in [docs/ecosystem-threat-model.md](https://github.com/avd-ops/avd-ops/blob/main/docs/ecosystem-threat-model.md).
@@ -797,7 +797,7 @@ Estate-wide AVD attack classes stay in C38, ADR 0047, and LASR; this model track
 
 Freshness targets quarterly review (~90–120 days via monthly cron), paired with advisory event-driven pull request checks on high-risk workflows, edge routing, and paste-back flows.
 
-1. **Quarterly target (~90–120 days via monthly cron):** `scripts/kb/freshness.py --max-age-days 90` monitors this page's YAML `last_reviewed` (not the spec's prose header); monthly `kb-freshness.yml` has ~120-day lag, pauses under `KB_PAUSED`, and hits GitHub's 60-day idle disable.
+1. **Quarterly target (~90–120 days via monthly cron):** `scripts/kb/freshness.py --max-age-days 90` monitors this page's YAML `last_reviewed` (`scripts/kb/validate.py` enforces parity with the spec's prose header); monthly `kb-freshness.yml` has ~120-day lag, pauses under `KB_PAUSED`, and hits GitHub's 60-day idle disable.
 2. **Advisory PR trigger:** `.github/instructions/code-review.instructions.md` rule #8 (`excludeAgent: "coding-agent"`) flags PRs touching `.github/workflows/`, `.github/instructions/`, `workers/app-router/`, `site/deploy/`, `site/assets/webmcp.js`, `scripts/ops/check_hygiene.py`, `scripts/ops/pr_review_gate.py`, `docs/outside-agents.md`, `docs/near-zero-siem-spec.md`, `docs/knowledge/decisions/`, `SECURITY.md`, or major V2/platform releases.
 
 ---
@@ -1775,7 +1775,7 @@ avd-second-brain's handbook (its `wiki/`, decision 0004 there) was the index age
 title: "0003. The family ends at its contracts; work outside it builds on them, never the reverse"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0003-the-family-ends-at-its-contracts.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0003-the-family-ends-at-its-contracts.md
 ---
@@ -2272,7 +2272,7 @@ creation; immutable releases became generally available on 2025-10-28. Revisit w
 organization asks for signed landing zone scripts, or when the family has an organization that
 can be validated instead of an individual.
 
-Amended 2026-12-28 by [Decision 0074](0074-unsigned-attested-release-posture-for-avd-current-state.md): Azure Artifact Signing remains paused/optional behind a dedicated paid-service ADR per [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision), and `avd-current-state` v2.0.0 ships under the `$0/mo` unsigned-with-attestation posture.
+Amended 2026-12-28 by [Decision 0090](0090-unsigned-attested-release-posture-for-avd-current-state.md) (renumbered from duplicate `0074`): Azure Artifact Signing remains paused/optional behind a dedicated paid-service ADR per [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision), and `avd-current-state` v2.0.0 ships under the `$0/mo` unsigned-with-attestation posture.
 
 ---
 
@@ -2620,7 +2620,7 @@ Links to related family decisions and repository registration rules.
 title: "0015. Add avd-gcp as the GCP Hybrid session-host control-plane repo"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "superseded by 0084"
 canonical: https://avd-ops.dev/docs/decisions/0015-add-avd-gcp-hybrid-control-plane.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0015-add-avd-gcp-hybrid-control-plane.md
 ---
@@ -2667,6 +2667,7 @@ Links to related family decisions and repository registration rules.
 - [Decision 0009](0009-split-landing-zone-into-five-control-planes.md) defines the control-plane split and repository registration in `repos.json`.
 - [Decision 0014](0014-add-avd-networking-connectivity-control-plane.md) establishes the pattern for adding sibling control-plane repos with a redacted output contract.
 - Amended by [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md): builds and proves GCP-native non-HCL tooling first with write-ahead manifests, then ports to OpenTofu-compatible HCL (`>= 1.11`) for release.
+- Superseded by [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (after parking in [Decision 0034](0034-consolidate-control-planes-and-park-layers.md) and realignment in [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md)): `avd-gcp` is archived read-only inside `avd-archive`.
 
 ---
 
@@ -2675,7 +2676,7 @@ Links to related family decisions and repository registration rules.
 title: "0016. Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "superseded by 0084"
 canonical: https://avd-ops.dev/docs/decisions/0016-terraform-as-enterprise-iac-option.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0016-terraform-as-enterprise-iac-option.md
 ---
@@ -2717,6 +2718,7 @@ Cross-references to the family knowledge base and `avd-hcl` decision log:
 - Also recorded in `avd-second-brain` as [decision 0028](https://github.com/avd-ops/avd-second-brain/blob/main/docs/knowledge/decisions/0028-terraform-as-enterprise-iac-option.md).
 - See [avd-hcl decision 0001](https://github.com/avd-ops/avd-hcl/blob/main/docs/knowledge/decisions/0001-native-avd-with-the-hashicorp-stack.md).
 - Amended by [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md): parks `avd-hcl` behind `A0`–`A1` live Bicep proofs and shifts the HCL release target to OpenTofu (`>= 1.11`).
+- Superseded by [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (after parking in [Decision 0042](0042-native-first-iac-park-avd-hcl-opentofu-port.md) and realignment in [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md)): `avd-hcl` is archived read-only inside `avd-archive`.
 
 ---
 
@@ -2725,7 +2727,7 @@ Cross-references to the family knowledge base and `avd-hcl` decision log:
 title: "0017. Keep platform and cross-repo decisions in avd-ops, not avd-second-brain"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0017-platform-decisions-live-in-avd-ops.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0017-platform-decisions-live-in-avd-ops.md
 ---
@@ -3500,7 +3502,7 @@ Every public repository in `repos.json` follows these release rules:
 Standard repositories call `avd-ops/avd-ops/.github/workflows/reusable-release.yml@main` from `.github/workflows/release.yml` after their own test/build job. Repositories with specialized release pipelines or stricter workflow guards keep them while aligning to the same gates:
 
 - **`avd-assess`** keeps `release.yml` (bundle determinism, schema diffing, deprecation gate, dual Python/PowerShell verifiers, and strict 3-part SemVer without `-rc` suffixes).
-- **`avd-current-state`** keeps `release-local.yml` (unsigned `$0/mo` release with `main`-ancestry verification, release-note leak scanning, SHA-256 checksums, and GitHub build provenance attestation; Azure Artifact Signing remains paused/optional behind a paid-service ADR per [Decision 0074](0074-unsigned-attested-release-posture-for-avd-current-state.md)).
+- **`avd-current-state`** keeps `release-local.yml` (unsigned `$0/mo` release with `main`-ancestry verification, release-note leak scanning, SHA-256 checksums, and GitHub build provenance attestation; Azure Artifact Signing remains paused/optional behind a paid-service ADR per [Decision 0090](0090-unsigned-attested-release-posture-for-avd-current-state.md)).
 - **`avd-swarm`** keeps a standalone `contents: write`-only `release.yml` (no `id-token: write`, SHA-pinned actions) to satisfy its `W1` workflow guard while running the same SemVer, ancestry, leak-scan, and draft-then-publish gates.
 
 ### 3. Monthly release train cadence (Patch Tuesday + 7 days) and BOM
@@ -3523,7 +3525,7 @@ Related platform decisions:
 
 - [Decision 0008: Code signing](0008-code-signing.md)
 - [Decision 0017: Platform decisions live in avd-ops](0017-platform-decisions-live-in-avd-ops.md)
-- [Decision 0074: Unsigned, attested release posture for avd-current-state v2.0.0](0074-unsigned-attested-release-posture-for-avd-current-state.md)
+- [Decision 0090: Unsigned, attested release posture for avd-current-state v2.0.0](0090-unsigned-attested-release-posture-for-avd-current-state.md)
 
 ---
 
@@ -6484,7 +6486,7 @@ Related decisions, family knowledge pages, and upstream Microsoft Learn referenc
 title: "0070. Establish GDPR and ePrivacy zero-tracking compliance baseline"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0070-gdpr-and-eprivacy-compliance-baseline.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0070-gdpr-and-eprivacy-compliance-baseline.md
 ---
@@ -6893,65 +6895,6 @@ Companion technical specification, prior-art source record, and related architec
 - Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0012](0012-desktop-devops-for-avd-win365-and-intune.md), [0013](0013-azure-us-government-and-gcc-high-support.md), [0036](0036-relax-vendor-and-greenfield-stance-for-research.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0058](0058-dual-track-avd-design-and-research-framework.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0061](0061-scoped-design-analysis-methodology-and-constraint-engine.md), [0062](0062-deterministic-design-interrogation-engine.md), [0063](0063-open-source-near-zero-avd-migration-factory.md), [0064](0064-federalavd-paste-back-deploy-stepper.md), [0065](0065-cross-repo-interrogation-integration.md), [0069](0069-avd-azure-local-and-hybrid-family-support.md), and [0072](0072-enhance-avd-design-engine-front-door.md).
 - Amended by [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (relocates `avd-assess` and `avd-swarm` components to `avd-toolkit` under `standards/` and `workbench/` and `avd-current-state` to `avd-inspect`, while keeping `avd-pricing-catalog/v1` snapshots in `avd-ops`).
 - Status: `accepted` (`2026-12-28`; internal 3-lens `pro` red-team and cold Grok `grok-4.7` external review resolved; ready for Wave 1 implementation).
-
----
-
-<!-- source: https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md -->
----
-title: "0074. Unsigned, attested release posture for avd-current-state v2.0.0"
-summary: ""
-topic: "decisions"
-status: "accepted"
-canonical: https://avd-ops.dev/docs/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0074-unsigned-attested-release-posture-for-avd-current-state.md
----
-
-# 0074. Unsigned, attested release posture for avd-current-state v2.0.0
-
-Ship `avd-current-state` v2.0.0 unsigned at `$0/mo` with GitHub build provenance attestation and SHA-256 checksums, keeping Azure Artifact Signing paused behind a paid-service ADR.
-
-## Context and Problem Statement
-
-Should `avd-current-state` v2.0.0 activate paid Azure Artifact Signing now or ship unsigned with free provenance attestation?
-
-[Decision 0008](0008-code-signing.md) chose free attested releases across the family and reserved Azure Artifact Signing (Public Trust, Basic, `$9.99/mo`) only for artifacts enforced by Windows policy. [Decision 0029](0029-platform-release-standard.md) later described `avd-current-state`'s `release-local.yml` as running Azure Artifact Signing on a Windows runner, creating ambiguity about whether v2.0.0 mandates paid signing. Under [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision), recurring paid services require an explicit decision record explaining why free options fall short.
-
-## Considered Options
-
-Three options were weighed for `avd-current-state` v2.0.0.
-
-- **Unsigned `$0/mo` release with attestation and checksums (chosen):** Pinned release tag ZIP URL, `gh attestation verify`, SHA-256 verification, and Windows `Unblock-File`.
-- **Activate Azure Artifact Signing (`$9.99/mo`):** Adds an Authenticode signature via OIDC, individual identity validation, daily-rotating leaf certificates, and recurring monthly Azure spend.
-- **Unverified raw branch downloads or single-file uploads:** Fails multi-file module imports and gives operators no tamper-evidence guarantee.
-
-## Decision Outcome
-
-Chosen option: "Unsigned `$0/mo` release with attestation and checksums".
-
-Why: `avd-current-state` v2.0.0 runs as an operator-initiated read-only toolkit from local PowerShell or Azure Cloud Shell, where GitHub provenance attestations and SHA-256 checksums verify integrity cross-platform at `$0/mo` without recurring billing or identity-renewal overhead.
-
-- **Distribution and verification flow:** Operators download `avd-current-state-toolkit.zip` from a pinned release tag URL, verify provenance with `gh attestation verify`, verify the `.sha256` checksum asset, and run Windows `Unblock-File` only after verification passes.
-- **Release workflow posture:** `release-local.yml` remains free of mandatory Authenticode signing, enforces `main`-ancestry checks, leak-scans release notes, publishes `.sha256` checksums, and attaches `actions/attest-build-provenance`.
-- **Paid signing gate:** Azure Artifact Signing remains paused and optional. Activating it requires a new paid-service ADR per [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision).
-- **Amendments:** Amends [Decision 0008](0008-code-signing.md) and updates the stale Artifact Signing mandate wording in [Decision 0029](0029-platform-release-standard.md).
-
-### Consequences
-
-- Good, because operators on Windows, macOS, Linux, and Cloud Shell get uniform, zero-cost supply-chain verification with zero stored secrets.
-- Good, because the project avoids `$9.99/mo` recurring spend and personal legal-name certificate publishing until policy enforcement actually requires Authenticode.
-- Bad, because Windows endpoints enforcing `AllSigned` or App Control / AppLocker script policies must re-sign the verified release internally or wait for a future Authenticode-signed artifact.
-
-## More Information
-
-Revisit triggers and related platform decisions.
-
-Revisit if an organization requests Authenticode-signed toolkit releases, if the family establishes a validated organization publisher identity, or when a standalone endpoint log collector requires App Control EKU pinning.
-
-Related decisions:
-
-- [Decision 0008: Code signing](0008-code-signing.md)
-- [Decision 0029: Platform release standard](0029-platform-release-standard.md)
-- [Code signing overview](https://github.com/avd-ops/avd-ops/blob/main/docs/code-signing.md)
 
 ---
 
@@ -7472,85 +7415,6 @@ Companion phased specification, security concepts, and unchanged family decision
 
 ---
 
-<!-- source: https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.md -->
----
-title: "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"
-summary: ""
-topic: "decisions"
-status: "accepted"
-canonical: https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md
----
-
-# 0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm
-
-Define human-invoked learning-capture skills for `avd-assess`, `avd-benchmark`, and `avd-swarm` plus a 9th read-only `learn` MCP Prompt.
-
-## Context and Problem Statement
-
-Completed benchmark runs and resolved triage incidents lack a governed, human-invoked capture path that preserves ADR 0039, ADR 0059, and protected-path boundaries.
-
-Across the active AVD repositories, operators already have automated weekly pin/hygiene reporting in `avd-assess` ([Decision 0039](0039-avd-assess-self-maintenance-loop.md)), `C25` dual-ended benchmark output in `avd-benchmark` ([Decision 0041](0041-platform-agnostic-dual-ended-benchmark.md)), formal validation math in [Decision 0059](0059-formal-validation-mathematics-and-reproducibility.md), and `governance/protected-paths.yml` plus `scripts/check_timelock.py` controls in `avd-swarm`. However, there is no standardized, human-invoked `/learn`-style workflow to distill completed benchmark artifacts, lab findings, resolved triage sessions, or operator corrections into leak-checked, schema-valid PRs — while keeping `gold-standards.yaml`/`baselines.yaml` report-only, keeping `evals/` append-only, preventing cross-repo drift, and routing estate-specific notes strictly to a pinned, verified private companion repository.
-
-## Considered Options
-
-Four options were weighed for capturing benchmark evidence and operational learnings across the active AVD repositories.
-
-- **Option 1 — Co-located human-invoked skills + stdlib preflights + 9th read-only `learn` MCP Prompt (chosen):** Ship `evidence-learn` + stdlib preflight in `avd-assess`, a thin `benchmark-learn` export pointer in `avd-benchmark`, and `swarm-learn` + stdlib preflight + the 9th read-only `learn` MCP Prompt in `avd-swarm` (keeping the 12-tool allowlist frozen).
-- **Option 2 — One monolithic cross-repo `learn` skill in `avd-ops`:** Centralizes prose, but duplicates sibling schemas (`C25`, `protected-paths.yml`, `catalog/kql/`) and risks stale cross-repo rules or accidental multi-repo writes.
-- **Option 3 — Autonomous LLM self-modification / scheduled optimization loop:** Violates [Decision 0039](0039-avd-assess-self-maintenance-loop.md) and [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (no automated `gold-standards.yaml` promotions or unattended LLM writes before post-Half-B MADR and human sign-off).
-- **Option 4 — Expose a mutating `avd_learn_record` MCP tool on `avd-swarm-mcp`:** Breaks the frozen 12-tool positive allowlist and introduces repo/state writes directly inside an external MCP harness boundary ([Decision 0057](0057-m365-copilot-tier1-integration.md)).
-
-### Prior Art and Upstream Validation
-
-Checked `2026-12-29` across `agentskills`, `anthropics`, `modelcontextprotocol`, `microsoft`, `github`, and `avd-ops` KB (`scripts/kb/prior_art.py`). Full record in [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
-
-| Source / Repo | License | Freshness / Spec | Verdict | Impact on Design |
-| :--- | :--- | :--- | :--- | :--- |
-| `agentskills/agentskills` (`agentskills.io`) | Apache-2.0 | `2026-11-04` | Adopt | Standard `SKILL.md` layout and frontmatter across coding agents |
-| `modelcontextprotocol/modelcontextprotocol` | Standard spec reference | `2026-07-28` (`2025-11-25`/`2025-06-18` legacy) | Interop | Wire contract for the 9th read-only `learn` MCP Prompt |
-| `nickprignano/2ndbrain` | Apache-2.0 | Adopted in `credits.json` | Adopt | Existing KB format, validators, and `kb-capture` hooks |
-| `microsoft/skills` & `microsoft/azure-skills` | MIT | `2026-12-28` / `2026-12-29` | Reference / Interop | Lack `C25` quarantine and `protected-paths.yml` governance |
-| `microsoft/SkillOpt` | MIT | `2026-12-29` | Watch / Borrow Pattern | Automated optimization excluded under ADR 0039/0053 |
-| `github/awesome-copilot` & `anthropics/claude-plugins-official` | MIT / Apache-2.0 | `2026-12-29` / `2026-12-25` | Borrow Pattern | Repo-hosted `.claude/skills/` packaging conventions |
-| `rohitg00/pro-workflow` | No `LICENSE` | `2026-12-27` | Exclude (License) | Excluded; zero code or text copied |
-
-No active permissive upstream combines ADR 0039/0059 `C25`/`source: estate` quarantine and report-only `gold-standards.yaml` gates with `protected-paths.yml` escalation, merge-base append-only `evals/`, pinned `$AVD_PRIVATE_REPO` visibility checks, and kill-switch-enforced MCP Prompts.
-
-## Decision Outcome
-
-Adopt Option 1: co-located human-invoked capture skills with stdlib preflight helpers and a 9th read-only `learn` MCP Prompt.
-
-Why: Placing each skill beside the schemas and CI checks it must satisfy keeps rules single-sourced, preserves hash-bound human-confirmed PR boundaries, prevents cross-repo auto-edits, and lets MCP harnesses return a static capture checklist without adding a single write tool.
-
-1. **Co-located topology:** Place canonical `evidence-learn` + stdlib `scripts/preflight_evidence_learn.py` in `avd-assess`, thin `benchmark-learn` export-handoff pointer in `avd-benchmark` (mirroring only the thin-pointer pattern, verifying `Test-AvdBenchmarkResult`, blocking non-AVD `C25` exports, printing passive `lifecycleAttestation` status), and canonical `swarm-learn` + stdlib `scripts/preflight_swarm_learn.py` in `avd-swarm`. Step 3 adds `mcp_server/**` and `spikes/**` to `governance/protected-paths.yml` (omitted in live `baeb3d68`) before shipping the `learn` prompt.
-2. **ADR 0039/0059-aligned `evidence-learn` write boundary:** May draft `evidence/**/*.json` (`C25`, `platform == "avd"`, `source != "estate"`/`"fixture"`, ordered `sampleSessionsBand` enum rank `>= "10-25"` for estate / ADR 0059 stats for lab, recomputed `rawArtifactSha256`, recursive + canonical-hash dedup, Win365 `ExternalAttach` blocked across **all** targets), `observations/*.yaml` (two-PR default-branch SHA pin for `evidenceKind: measured`; no `agrees`/`disagrees` on `gap:`), `gaps/*.md` (retirement needs non-deprecated published `ref:`), own-words `references/*.yaml` (human re-read attestation required for `pin`/`read`/`archive`), and regenerated index/corpus files. `gold-standards.yaml`, `baselines.yaml`, `method.json`, `contracts/fact-register.json`, `endpoints.yaml` (`readAt`), `scripts/**`, `tests/**`, and `.github/**` hard-fail as report-only/read-only until a post-Half-B Optimize MADR.
-3. **`protected-paths.yml` & `runbook.py`-aligned `swarm-learn` write boundary:** Uses a CI-generated JSON sidecar of `protected-paths.yml` (no partial YAML parser). Direct safe targets are strictly append-only `evals/` vs. default-branch merge-base (`evals/baselines/**` and `evals/voice/stance_cases.yml` excluded; red-to-green delta required) and **new** `realpath`-confined `runbooks/<known-agent>/<single-segment>.md` (`trigger: {manual: true, runMode: read-only}`, `expect[].onFail: report` default, `tablePlan: analytics` + `maxScanGb` ceiling, `budget.tokensUsd` ceiling, no `proposes:`; existing runbook bodies frozen). Protected paths emit separate flagged local proposals.
-4. **Public/private firewall & sole KB sink:** Public operational KB lessons emit allowlisted local `handoff/` stubs targeting **`avd-ops/docs/knowledge/`** only ([Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md); archived `avd-second-brain` and `avd-ops/brain/knowledge/` are forbidden sinks). Estate-specific notes route strictly to `$AVD_PRIVATE_REPO` only after strict JSON object verification (`nameWithOwner`, `id`, `visibility == "PRIVATE"`, `isFork is False`, `viewerPermission in {"ADMIN","MAINTAIN"}`, `GH_HOST`, `git remote` binding, pre-push re-check). Secrets remain forbidden in both public and private repos.
-5. **Frozen 12-tool MCP allowlist + 9th read-only `learn` Prompt:** Add `learn` to `avd-swarm-mcp`'s prompt catalog (`assess`, `deploy`, `triage`, `benchmark`, `optimize`, `redteam`, `cost`, `why`, `learn`; `/halt` excluded), keeping the frozen 12-tool allowlist unchanged (expanded from 11 by `avd_workload_model` per `mcp-server-spec.md` §4). Strict enum/ID args (`lane`, `source_kind`, dot-free `target_id` matching `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` rejecting Windows reserved names), static checklist only (`maxBytes` cap, zero unallowlisted repo context), HTTP `403`/`503` kill-switch enforcement on `prompts/get`, `2026-07-28` header/metadata parity, rate limits, Unicode smuggling stripping, and nonce delimiter escaping.
-6. **Shared scanner, hash-bound preview & anti-slop gate:** Reuses `avd-ops/scripts/ops/scan_issue_leaks.py` baseline (extended for canonical IPs, FQDNs, resource IDs, tokens, Unicode smuggling/comments/ANSI, and CRLF-normalized `BREAKING:`/`NOT-BREAKING:` token rejection anywhere in PR text). Deterministic preflights are `$0`/offline; skill runs consume host-LLM tokens. `pure-kb-lesson` (`no-eval`) applies strictly to `avd-ops/docs/knowledge/` handoff-only captures with a closed justification enum. All writes require hash-bound preview confirmation (`--confirm-sha256`).
-
-### Consequences
-
-- Good, because each skill validates against its owning repository's live schemas, wording rules, and allowlists without duplicating policy in `avd-ops`.
-- Good, because ADR 0039/0059 rigor, `protected-paths.yml` escalation (closing the `mcp_server/**`/`spikes/**` gap), pinned `$AVD_PRIVATE_REPO` verification, and the frozen 12-tool `avd-swarm-mcp` boundary remain intact.
-- Good, because cross-lane findings stay visible through allowlisted local `handoff/` stubs without cross-repo auto-edits, remote `gh` writes, or private-data leaks.
-- Bad, because rolling out across three sibling repositories requires staged PRs (Step 1 `avd-ops` spec/ADR -> Step 2 `avd-assess` + `avd-benchmark` -> Step 3 `avd-swarm` prereq + skill + prompt).
-- Bad, because `swarm-learn` requires a human-reviewed protected-path PR whenever the skill itself, `protected-paths.yml`, or `avd-swarm-mcp`'s prompt catalog changes.
-
-## More Information
-
-Companion technical specification, prior-art record, red-team history, and unchanged family invariants.
-
-- Companion specification (including §8 Red-Team Review History): [docs/learn-skills-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/learn-skills-spec.md).
-- Prior-art record: [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
-- Knowledge base hub: [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
-- **Related / unchanged decisions:** [0039](0039-avd-assess-self-maintenance-loop.md) (`avd-assess` bounded maintenance & Optimize deferral), [0041](0041-platform-agnostic-dual-ended-benchmark.md) (dual-ended benchmark `C25`), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (measurement/governance recenter), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (archived `avd-second-brain`, active KB in `avd-ops`), [0057](0057-m365-copilot-tier1-integration.md) (`avd-swarm-mcp` boundaries), and [0059](0059-formal-validation-mathematics-and-reproducibility.md) (formal validation math & `N = 7` default paired floor).
-- **Amended by:** [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (relocates `avd-assess`, `avd-benchmark`, and `avd-swarm` into `avd-toolkit` under `standards/`, `benchmark/`, and `workbench/`).
-- **Status:** `accepted` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; approved for staged Step 1–3 implementation).
-
----
-
 <!-- source: https://avd-ops.dev/docs/decisions/0080-adopter-azure-github-only-boundary.md -->
 ---
 title: "0080. Adopter Azure, Entra, and GitHub-only hosting boundary"
@@ -7649,7 +7513,7 @@ Chosen option: "Two-lane OSS CUA UAT with Playwright for Web, driver-VM Midscene
 
 Why: Permissive upstreams cover core actuation and assertions, so `avd-ops` builds only thin contract-adapter, egress-pinning, Entra-proxy, and allowlist-redaction glue while keeping session hosts clean, public PR CI at `$0`, and VLM traffic inside the adopter trust boundary.
 
-1. **Lane 1 — Web & Portal UAT (`avd-ops`; Workbench owned by `avd-swarm`):** Run lockfile-pinned `microsoft/playwright` (`Apache-2.0`, `npm ci --ignore-scripts`, cached Chromium-only, hardened Actions permissions/SHAs, zero OIDC) in **public commercial GitHub Actions** PR CI at `$0` with zero LLM keys or calls. Private companion repos follow [Decision 0026](0026-github-free-limits-and-near-zero-azure-hosting.md) caps (2,000 min/month, 500 MB storage, no Environment required reviewers on Free), and air-gapped `ussec`/`usnat` Playwright requires Phase 3 offline browser staging. Use `playwright-cli` (`CLI+SKILLS`, [Decision 0079](0079-evidence-and-swarm-learn-skills.md)) or `playwright-mcp` for local authoring, and keep `web-infra-dev/midscene` (`MIT`) visual checks strictly opt-in outside PR CI.
+1. **Lane 1 — Web & Portal UAT (`avd-ops`; Workbench owned by `avd-swarm`):** Run lockfile-pinned `microsoft/playwright` (`Apache-2.0`, `npm ci --ignore-scripts`, cached Chromium-only, hardened Actions permissions/SHAs, zero OIDC) in **public commercial GitHub Actions** PR CI at `$0` with zero LLM keys or calls. Private companion repos follow [Decision 0026](0026-github-free-limits-and-near-zero-azure-hosting.md) caps (2,000 min/month, 500 MB storage, no Environment required reviewers on Free), and air-gapped `ussec`/`usnat` Playwright requires Phase 3 offline browser staging. Use `playwright-cli` (`CLI+SKILLS`, [Decision 0091](0091-evidence-and-swarm-learn-skills.md)) or `playwright-mcp` for local authoring, and keep `web-infra-dev/midscene` (`MIT`) visual checks strictly opt-in outside PR CI.
 2. **Lane 2 — AVD Canary UAT (`avd-benchmark` Slot 3, proposed amendment to [Decision 0060](0060-windows-user-digital-twin-workload-track.md)):** Keep `GHOSTS` (Slot 1) for multi-session load and `FlaUI` (`net48`, Slot 2) for deterministic fallback. In **Phase 2**, run `@midscene/web/playwright` externally on the Tier-2 Driver VM ([Decision 0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md)) driving the **AVD Web Client** (locked Chromium viewport, `deviceScaleFactor: 1`) against **1 single canary session** in a dedicated `maxSessionLimit: 1` pool (`GHOSTS` not installed; zero CUA/Node binaries on SUT). Defer native **`msrdc.exe` + `Devolutions/MsRdpEx` (`MIT`)** to **Phase 2b** behind a Per-Monitor-V2 DPI + Smart-Sizing/letterbox calibration fixture and `HWND`/`process_generation` pinning. Gate optional Phase 3 BYO `NVIDIA/NOCA` `computer_controller` (`v0.0.2`, `2026-12-23`, `:8000` over HTTPS + mTLS/token auth + loopback/Driver-only NSG) on closing its open `browser-use-sdk`/`PyMsgBox` notice item and passing RDP qualification; narrow `microsoft/UFO` (`UFO²`, `MIT`) to Office WinCOM with the Session 0 COM hang caveat; keep `trycua/cua` (`MIT` root `LICENSE.md`) watched pending per-subpackage license audit and RDP qualification.
 3. **Trust-boundary VLM & strict egress pin (extends [Decision 0080](0080-adopter-azure-github-only-boundary.md) with local/in-VNet air-gap VLM parity):** Set **Option B** (single pinned Azure AI Foundry / Azure OpenAI resource in a pinned region via Microsoft Entra ID + Private Endpoint + in-memory Bearer token proxy, PAYG vision tokens under `maxVlmUsd`, zero PTU) as the Phase 2 Commercial default. Keep **Option A** (single pinned operator local GPU or dedicated ephemeral GPU VLM VM — never overloading `infra/sidecar-vm/` or `infra/driver-vm/`) as the deferred `ussec`/`usnat` / zero-API-billing alternative with offline weight staging. Back pre-flight validation with runtime `defaultOutboundAccess: false` + NSG rules, denying wildcard suffixes, broad RFC1918 ranges, redirects, proxy env vars, IMDS, mapped IPv6, and runtime weight pulls.
 4. **Hardened canary, pre-inference separation & crash-safe purge ([Decision 0022](0022-cua-external-executor-plumbing.md)):** Apply `cua-executor-spec.md` §3–§4 canary isolation (disabled redirection, default-deny guest NSG, CA-blocked mailbox-less zero-role test user, SHA-pinned YAML journeys with zero JS eval). Playwright completes Entra/Web Client sign-in over DOM on paused, uncaptured frames; mid-run DOM re-auth redirects abort deterministically, while pixel-only `<canvas>` re-auth detection is explicitly best-effort unless paired with `NOCA`/`FlaUI`. An allowlist-first projector strips `query`/VLM/error prose, splits `rawArtifactSha256` from `redactedArtifactSha256`, and runs Job Object/`D_fire` purge (caches, profiles, dumps, boot diagnostics off) before `Test-AvdBenchmarkResult`.
@@ -7675,7 +7539,7 @@ Full architecture, egress pinning, cost meters, phased rollout, and verified pri
   - Amends [Decision 0060](0060-windows-user-digital-twin-workload-track.md) (upgrades Slot 3 primary from in-guest `UFO²` to Tier-2 Driver VM `@midscene/web/playwright` over the AVD Web Client, with native `msrdc.exe` in Phase 2b; follow-up sync owed for `user-digital-twin-spec.md` §2 `trycua/cua` root license and §7 Session 0 Office COM hang / `terminator` status).
 - Extends [Decision 0080](0080-adopter-azure-github-only-boundary.md) with local/in-VNet air-gap VLM parity.
 - Related specifications: [cua-executor-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/cua-executor-spec.md), [user-digital-twin-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/user-digital-twin-spec.md), and [rpa-workload-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/rpa-workload-spec.md).
-- Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0022](0022-cua-external-executor-plumbing.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0033](0033-open-source-rpa-workload-engine.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), and [0079](0079-evidence-and-swarm-learn-skills.md).
+- Related decisions: [0003](0003-the-family-ends-at-its-contracts.md), [0022](0022-cua-external-executor-plumbing.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0033](0033-open-source-rpa-workload-engine.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md), and [0091](0091-evidence-and-swarm-learn-skills.md).
 
 ---
 
@@ -7730,7 +7594,7 @@ Why: Deterministic alerts, multi-cycle KQL self-baselines, and covariate-matched
    - Keep `maxItems: 7` in `mission-overview/v1` ([Decision 0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md)). Do not add an 8th specialist.
    - Expand **`hosts-and-cloudpcs`** (UX/Input Delay, host performance, FSLogix/RDS `Event` logs, AMA/DCR health, single-session helpdesk triage) and **`cost-and-licensing`** (session-per-core utilization, autoscale efficiency, Log Analytics DCR ingestion-cost auditing) over a shared deterministic Telemetry and Anomaly Engine spanning `catalog/kql/`, `runner/`, and `remediate/`.
    - Pin per-specialist `governance/allowlists/*.yml` ceilings: `cost-and-licensing` stays aggregate-only (zero `Event`, `SigninLogs`, `SecurityEvent`, or single-user queries); `intune-policy` keeps `kql: []`.
-   - Keep `avd-swarm-mcp`'s frozen 12-tool allowlist ([Decision 0079](0079-evidence-and-swarm-learn-skills.md)). Every new query runs by catalog ID through the **single allowlisted MCP tool `avd_evidence_query`**, whose schema accepts a catalog ID and bound parameters only (`kql_catalog_run` is the internal runner entrypoint, not a second MCP tool) — never LLM-authored inline KQL.
+   - Keep `avd-swarm-mcp`'s frozen 12-tool allowlist ([Decision 0091](0091-evidence-and-swarm-learn-skills.md)). Every new query runs by catalog ID through the **single allowlisted MCP tool `avd_evidence_query`**, whose schema accepts a catalog ID and bound parameters only (`kql_catalog_run` is the internal runner entrypoint, not a second MCP tool) — never LLM-authored inline KQL.
    - Give each catalog ID its own bounded `maxTimespan`, `rowCap`, and `maxScanGb` (sizing rolling `Perf` queries via pre-aggregated bins or shorter windows so they do not silently breach `0.5 GB`). Whenever any cap hits, return `truncated: true`, which **blocks both `clear` and full-RCA verdicts**.
    - Require table-level Log Analytics RBAC (`Microsoft.OperationalInsights/workspaces/tables/data/read` ABAC/conditions) or dedicated AVD workspaces when shared, avoiding blanket access to non-AVD logs or PII-heavy tables. Pin OIDC federated-credential subjects on `runbooks.yml` and `alert-job`, explicitly ban write/contributor Azure roles (including `Monitoring Contributor`), and scope GitHub tokens minimally (`issues: write` only where needed).
 3. **Three-layer deterministic detection, statistical rigor, Prompt Shields, Ghost Trap, and kill switch:**
@@ -7848,7 +7712,7 @@ Detailed comparison and citations: [Intelligent AVD monitoring and telemetry tri
 
 Related ADRs, specs, prior-art records, and guardrails governing avd-swarm telemetry, privacy boundaries, cost controls, and Workbench presentation.
 
-- Related decisions: [0013](0013-azure-us-government-and-gcc-high-support.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0032](0032-decouple-adopter-operations-from-github-actions.md), [0036](0036-relax-vendor-and-greenfield-stance-for-research.md), [0041](0041-platform-agnostic-dual-ended-benchmark.md), [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0057](0057-m365-copilot-tier1-integration.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md), [0079](0079-evidence-and-swarm-learn-skills.md), and [0080](0080-adopter-azure-github-only-boundary.md).
+- Related decisions: [0013](0013-azure-us-government-and-gcc-high-support.md), [0026](0026-github-free-limits-and-near-zero-azure-hosting.md), [0032](0032-decouple-adopter-operations-from-github-actions.md), [0036](0036-relax-vendor-and-greenfield-stance-for-research.md), [0041](0041-platform-agnostic-dual-ended-benchmark.md), [0043](0043-foundry-is-an-optional-host-for-avd-swarm-agents.md), [0047](0047-defensible-avd-architecture-and-preauthorized-l1-containment.md), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md), [0057](0057-m365-copilot-tier1-integration.md), [0059](0059-formal-validation-mathematics-and-reproducibility.md), [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md), [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md), [0091](0091-evidence-and-swarm-learn-skills.md), and [0080](0080-adopter-azure-github-only-boundary.md).
 - Supporting specs and records: [Intelligent AVD monitoring and telemetry triage prior art](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/avd-monitoring-agent-prior-art.md), [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md), [near-zero SIEM spec](https://github.com/avd-ops/avd-ops/blob/main/docs/near-zero-siem-spec.md), and [guardrails](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md).
 
 ---
@@ -8016,7 +7880,7 @@ Why: Isolating `avd-inspect` preserves the physical read-only trust and attestat
 
 2. **Per-component SemVer (V2) and unsigned SLSA-attested releases (`$0/mo`):**
    - Use tag globs `standards/v*`, `deploy/v*`, `benchmark/v*`, and `workbench/v*` in `avd-toolkit`, and `v*` in `avd-inspect`, backed by immutable tag rulesets, per-tag concurrency groups, single-job build+attest with `--no-cache`, allowlist zip packaging, and the `standards` digest embedded in each component's CycloneDX SBOM.
-   - Keep release, attestation, and Azure OIDC workflows inside the repo owning the code (not `avd-ops/reusable-release.yml`), pinned by 40-char Action SHAs. Preserve [Decision 0074 — Unsigned Attested Release](0074-unsigned-attested-release-posture-for-avd-current-state.md) (`$0/mo` unsigned provenance attestation; Azure Artifact Signing stays paused behind Guardrail 5). Do not call releases "signed".
+   - Keep release, attestation, and Azure OIDC workflows inside the repo owning the code (not `avd-ops/reusable-release.yml`), pinned by 40-char Action SHAs. Preserve [Decision 0090 — Unsigned Attested Release](0090-unsigned-attested-release-posture-for-avd-current-state.md) (`$0/mo` unsigned provenance attestation; Azure Artifact Signing stays paused behind Guardrail 5). Do not call releases "signed".
 
 3. **Browser origin and CSP hardening:**
    - Split Zone B onto its own hostname (`workbench.avd-ops.app`) and keep Zone A on `avd-ops.app`. Require portals to refuse boot when `location.hostname` ends with `github.io`.
@@ -8052,7 +7916,7 @@ Companion technical blueprint, amended decisions, and preserved platform invaria
 
 - Companion specification and Phase 0–5 runbook: [docs/org-consolidation-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/org-consolidation-spec.md).
 - **Amends:** [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (repo count/names; upstream adoption unchanged), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (6-repo core -> 3-active-repo core + `avd-archive` + 5 stubs; waives `§4` two-30-day window gate; keeps monthly grouped Dependabot), [0066](0066-avd-benchmark-sandbox-runner-and-fleet-kit.md) (`avd-benchmark` -> `avd-toolkit/benchmark/`), [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) (updates `lifecycle.json` registry and remaps Rule B `superseded_paths` to `deploy/`), and [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) (`avd-landing-zone` -> `avd-toolkit/deploy/`, preserving Wave 1 protected rollback tag and Wave 2 live-proof gates).
-- **Unchanged invariants:** [0003](0003-the-family-ends-at-its-contracts.md), [0029](0029-platform-release-standard.md), [0046](0046-centralized-script-and-report-guardrails.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0064](0064-federalavd-paste-back-deploy-stepper.md), [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md), [0074 — Unsigned Attested Release](0074-unsigned-attested-release-posture-for-avd-current-state.md), [0080](0080-adopter-azure-github-only-boundary.md), and [0083](0083-sequential-sandbox-queue-batch-runner.md).
+- **Unchanged invariants:** [0003](0003-the-family-ends-at-its-contracts.md), [0029](0029-platform-release-standard.md), [0046](0046-centralized-script-and-report-guardrails.md), [0055](0055-avd-workbench-single-pane-of-glass.md), [0064](0064-federalavd-paste-back-deploy-stepper.md), [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md), [0090 — Unsigned Attested Release](0090-unsigned-attested-release-posture-for-avd-current-state.md), [0080](0080-adopter-azure-github-only-boundary.md), and [0083](0083-sequential-sandbox-queue-batch-runner.md).
 - **Status:** `accepted` (`2026-12-30`; 1+1 read-only internal 3-lens red-team and cold external review folded in; Phase 0 prep active, `avd-liquidware` transferred to public `nickprignano/lw-automation`).
 
 ---
@@ -8440,6 +8304,148 @@ Links to the collection, catalog schema, inaugural note, and companion decisions
 
 ---
 
+<!-- source: https://avd-ops.dev/docs/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md -->
+---
+title: "0090. Unsigned, attested release posture for avd-current-state v2.0.0"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0090-unsigned-attested-release-posture-for-avd-current-state.md
+---
+
+# 0090. Unsigned, attested release posture for avd-current-state v2.0.0
+
+Ship `avd-current-state` v2.0.0 unsigned at `$0/mo` with GitHub build provenance attestation and SHA-256 checksums, keeping Azure Artifact Signing paused behind a paid-service ADR.
+
+## Context and Problem Statement
+
+Should `avd-current-state` v2.0.0 activate paid Azure Artifact Signing now or ship unsigned with free provenance attestation?
+
+*Renumbered from duplicate `0074` to `0090` on 2027-01-02; `0074` remains unified workload assessment.*
+
+[Decision 0008](0008-code-signing.md) chose free attested releases across the family and reserved Azure Artifact Signing (Public Trust, Basic, `$9.99/mo`) only for artifacts enforced by Windows policy. [Decision 0029](0029-platform-release-standard.md) later described `avd-current-state`'s `release-local.yml` as running Azure Artifact Signing on a Windows runner, creating ambiguity about whether v2.0.0 mandates paid signing. Under [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision), recurring paid services require an explicit decision record explaining why free options fall short.
+
+## Considered Options
+
+Three options were weighed for `avd-current-state` v2.0.0.
+
+- **Unsigned `$0/mo` release with attestation and checksums (chosen):** Pinned release tag ZIP URL, `gh attestation verify`, SHA-256 verification, and Windows `Unblock-File`.
+- **Activate Azure Artifact Signing (`$9.99/mo`):** Adds an Authenticode signature via OIDC, individual identity validation, daily-rotating leaf certificates, and recurring monthly Azure spend.
+- **Unverified raw branch downloads or single-file uploads:** Fails multi-file module imports and gives operators no tamper-evidence guarantee.
+
+## Decision Outcome
+
+Chosen option: "Unsigned `$0/mo` release with attestation and checksums".
+
+Why: `avd-current-state` v2.0.0 runs as an operator-initiated read-only toolkit from local PowerShell or Azure Cloud Shell, where GitHub provenance attestations and SHA-256 checksums verify integrity cross-platform at `$0/mo` without recurring billing or identity-renewal overhead.
+
+- **Distribution and verification flow:** Operators download `avd-current-state-toolkit.zip` from a pinned release tag URL, verify provenance with `gh attestation verify`, verify the `.sha256` checksum asset, and run Windows `Unblock-File` only after verification passes.
+- **Release workflow posture:** `release-local.yml` remains free of mandatory Authenticode signing, enforces `main`-ancestry checks, leak-scans release notes, publishes `.sha256` checksums, and attaches `actions/attest-build-provenance`.
+- **Paid signing gate:** Azure Artifact Signing remains paused and optional. Activating it requires a new paid-service ADR per [Guardrail 5](https://github.com/avd-ops/avd-ops/blob/main/docs/guardrails.md#5-free-and-open-first-paid-services-need-a-decision).
+- **Amendments:** Amends [Decision 0008](0008-code-signing.md) and updates the stale Artifact Signing mandate wording in [Decision 0029](0029-platform-release-standard.md).
+
+### Consequences
+
+- Good, because operators on Windows, macOS, Linux, and Cloud Shell get uniform, zero-cost supply-chain verification with zero stored secrets.
+- Good, because the project avoids `$9.99/mo` recurring spend and personal legal-name certificate publishing until policy enforcement actually requires Authenticode.
+- Bad, because Windows endpoints enforcing `AllSigned` or App Control / AppLocker script policies must re-sign the verified release internally or wait for a future Authenticode-signed artifact.
+
+## More Information
+
+Revisit triggers and related platform decisions.
+
+Revisit if an organization requests Authenticode-signed toolkit releases, if the family establishes a validated organization publisher identity, or when a standalone endpoint log collector requires App Control EKU pinning.
+
+Related decisions:
+
+- [Decision 0008: Code signing](0008-code-signing.md)
+- [Decision 0029: Platform release standard](0029-platform-release-standard.md)
+- [Code signing overview](https://github.com/avd-ops/avd-ops/blob/main/docs/code-signing.md)
+
+---
+
+<!-- source: https://avd-ops.dev/docs/decisions/0091-evidence-and-swarm-learn-skills.md -->
+---
+title: "0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"
+summary: ""
+topic: "decisions"
+status: "accepted"
+canonical: https://avd-ops.dev/docs/decisions/0091-evidence-and-swarm-learn-skills.html
+source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0091-evidence-and-swarm-learn-skills.md
+---
+
+# 0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm
+
+Define human-invoked learning-capture skills for `avd-assess`, `avd-benchmark`, and `avd-swarm` plus a 9th read-only `learn` MCP Prompt.
+
+## Context and Problem Statement
+
+Completed benchmark runs and resolved triage incidents lack a governed, human-invoked capture path that preserves ADR 0039, ADR 0059, and protected-path boundaries.
+
+*Renumbered from duplicate `0079` to `0091` on 2027-01-02; `0079` remains AVD threat register and secure defaults.*
+
+Across the active AVD repositories, operators already have automated weekly pin/hygiene reporting in `avd-assess` ([Decision 0039](0039-avd-assess-self-maintenance-loop.md)), `C25` dual-ended benchmark output in `avd-benchmark` ([Decision 0041](0041-platform-agnostic-dual-ended-benchmark.md)), formal validation math in [Decision 0059](0059-formal-validation-mathematics-and-reproducibility.md), and `governance/protected-paths.yml` plus `scripts/check_timelock.py` controls in `avd-swarm`. However, there is no standardized, human-invoked `/learn`-style workflow to distill completed benchmark artifacts, lab findings, resolved triage sessions, or operator corrections into leak-checked, schema-valid PRs — while keeping `gold-standards.yaml`/`baselines.yaml` report-only, keeping `evals/` append-only, preventing cross-repo drift, and routing estate-specific notes strictly to a pinned, verified private companion repository.
+
+## Considered Options
+
+Four options were weighed for capturing benchmark evidence and operational learnings across the active AVD repositories.
+
+- **Option 1 — Co-located human-invoked skills + stdlib preflights + 9th read-only `learn` MCP Prompt (chosen):** Ship `evidence-learn` + stdlib preflight in `avd-assess`, a thin `benchmark-learn` export pointer in `avd-benchmark`, and `swarm-learn` + stdlib preflight + the 9th read-only `learn` MCP Prompt in `avd-swarm` (keeping the 12-tool allowlist frozen).
+- **Option 2 — One monolithic cross-repo `learn` skill in `avd-ops`:** Centralizes prose, but duplicates sibling schemas (`C25`, `protected-paths.yml`, `catalog/kql/`) and risks stale cross-repo rules or accidental multi-repo writes.
+- **Option 3 — Autonomous LLM self-modification / scheduled optimization loop:** Violates [Decision 0039](0039-avd-assess-self-maintenance-loop.md) and [Decision 0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (no automated `gold-standards.yaml` promotions or unattended LLM writes before post-Half-B MADR and human sign-off).
+- **Option 4 — Expose a mutating `avd_learn_record` MCP tool on `avd-swarm-mcp`:** Breaks the frozen 12-tool positive allowlist and introduces repo/state writes directly inside an external MCP harness boundary ([Decision 0057](0057-m365-copilot-tier1-integration.md)).
+
+### Prior Art and Upstream Validation
+
+Checked `2026-12-29` across `agentskills`, `anthropics`, `modelcontextprotocol`, `microsoft`, `github`, and `avd-ops` KB (`scripts/kb/prior_art.py`). Full record in [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
+
+| Source / Repo | License | Freshness / Spec | Verdict | Impact on Design |
+| :--- | :--- | :--- | :--- | :--- |
+| `agentskills/agentskills` (`agentskills.io`) | Apache-2.0 | `2026-11-04` | Adopt | Standard `SKILL.md` layout and frontmatter across coding agents |
+| `modelcontextprotocol/modelcontextprotocol` | Standard spec reference | `2026-07-28` (`2025-11-25`/`2025-06-18` legacy) | Interop | Wire contract for the 9th read-only `learn` MCP Prompt |
+| `nickprignano/2ndbrain` | Apache-2.0 | Adopted in `credits.json` | Adopt | Existing KB format, validators, and `kb-capture` hooks |
+| `microsoft/skills` & `microsoft/azure-skills` | MIT | `2026-12-28` / `2026-12-29` | Reference / Interop | Lack `C25` quarantine and `protected-paths.yml` governance |
+| `microsoft/SkillOpt` | MIT | `2026-12-29` | Watch / Borrow Pattern | Automated optimization excluded under ADR 0039/0053 |
+| `github/awesome-copilot` & `anthropics/claude-plugins-official` | MIT / Apache-2.0 | `2026-12-29` / `2026-12-25` | Borrow Pattern | Repo-hosted `.claude/skills/` packaging conventions |
+| `rohitg00/pro-workflow` | No `LICENSE` | `2026-12-27` | Exclude (License) | Excluded; zero code or text copied |
+
+No active permissive upstream combines ADR 0039/0059 `C25`/`source: estate` quarantine and report-only `gold-standards.yaml` gates with `protected-paths.yml` escalation, merge-base append-only `evals/`, pinned `$AVD_PRIVATE_REPO` visibility checks, and kill-switch-enforced MCP Prompts.
+
+## Decision Outcome
+
+Adopt Option 1: co-located human-invoked capture skills with stdlib preflight helpers and a 9th read-only `learn` MCP Prompt.
+
+Why: Placing each skill beside the schemas and CI checks it must satisfy keeps rules single-sourced, preserves hash-bound human-confirmed PR boundaries, prevents cross-repo auto-edits, and lets MCP harnesses return a static capture checklist without adding a single write tool.
+
+1. **Co-located topology:** Place canonical `evidence-learn` + stdlib `scripts/preflight_evidence_learn.py` in `avd-assess`, thin `benchmark-learn` export-handoff pointer in `avd-benchmark` (mirroring only the thin-pointer pattern, verifying `Test-AvdBenchmarkResult`, blocking non-AVD `C25` exports, printing passive `lifecycleAttestation` status), and canonical `swarm-learn` + stdlib `scripts/preflight_swarm_learn.py` in `avd-swarm`. Step 3 adds `mcp_server/**` and `spikes/**` to `governance/protected-paths.yml` (omitted in live `baeb3d68`) before shipping the `learn` prompt.
+2. **ADR 0039/0059-aligned `evidence-learn` write boundary:** May draft `evidence/**/*.json` (`C25`, `platform == "avd"`, `source != "estate"`/`"fixture"`, ordered `sampleSessionsBand` enum rank `>= "10-25"` for estate / ADR 0059 stats for lab, recomputed `rawArtifactSha256`, recursive + canonical-hash dedup, Win365 `ExternalAttach` blocked across **all** targets), `observations/*.yaml` (two-PR default-branch SHA pin for `evidenceKind: measured`; no `agrees`/`disagrees` on `gap:`), `gaps/*.md` (retirement needs non-deprecated published `ref:`), own-words `references/*.yaml` (human re-read attestation required for `pin`/`read`/`archive`), and regenerated index/corpus files. `gold-standards.yaml`, `baselines.yaml`, `method.json`, `contracts/fact-register.json`, `endpoints.yaml` (`readAt`), `scripts/**`, `tests/**`, and `.github/**` hard-fail as report-only/read-only until a post-Half-B Optimize MADR.
+3. **`protected-paths.yml` & `runbook.py`-aligned `swarm-learn` write boundary:** Uses a CI-generated JSON sidecar of `protected-paths.yml` (no partial YAML parser). Direct safe targets are strictly append-only `evals/` vs. default-branch merge-base (`evals/baselines/**` and `evals/voice/stance_cases.yml` excluded; red-to-green delta required) and **new** `realpath`-confined `runbooks/<known-agent>/<single-segment>.md` (`trigger: {manual: true, runMode: read-only}`, `expect[].onFail: report` default, `tablePlan: analytics` + `maxScanGb` ceiling, `budget.tokensUsd` ceiling, no `proposes:`; existing runbook bodies frozen). Protected paths emit separate flagged local proposals.
+4. **Public/private firewall & sole KB sink:** Public operational KB lessons emit allowlisted local `handoff/` stubs targeting **`avd-ops/docs/knowledge/`** only ([Decision 0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md); archived `avd-second-brain` and `avd-ops/brain/knowledge/` are forbidden sinks). Estate-specific notes route strictly to `$AVD_PRIVATE_REPO` only after strict JSON object verification (`nameWithOwner`, `id`, `visibility == "PRIVATE"`, `isFork is False`, `viewerPermission in {"ADMIN","MAINTAIN"}`, `GH_HOST`, `git remote` binding, pre-push re-check). Secrets remain forbidden in both public and private repos.
+5. **Frozen 12-tool MCP allowlist + 9th read-only `learn` Prompt:** Add `learn` to `avd-swarm-mcp`'s prompt catalog (`assess`, `deploy`, `triage`, `benchmark`, `optimize`, `redteam`, `cost`, `why`, `learn`; `/halt` excluded), keeping the frozen 12-tool allowlist unchanged (expanded from 11 by `avd_workload_model` per `mcp-server-spec.md` §4). Strict enum/ID args (`lane`, `source_kind`, dot-free `target_id` matching `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` rejecting Windows reserved names), static checklist only (`maxBytes` cap, zero unallowlisted repo context), HTTP `403`/`503` kill-switch enforcement on `prompts/get`, `2026-07-28` header/metadata parity, rate limits, Unicode smuggling stripping, and nonce delimiter escaping.
+6. **Shared scanner, hash-bound preview & anti-slop gate:** Reuses `avd-ops/scripts/ops/scan_issue_leaks.py` baseline (extended for canonical IPs, FQDNs, resource IDs, tokens, Unicode smuggling/comments/ANSI, and CRLF-normalized `BREAKING:`/`NOT-BREAKING:` token rejection anywhere in PR text). Deterministic preflights are `$0`/offline; skill runs consume host-LLM tokens. `pure-kb-lesson` (`no-eval`) applies strictly to `avd-ops/docs/knowledge/` handoff-only captures with a closed justification enum. All writes require hash-bound preview confirmation (`--confirm-sha256`).
+
+### Consequences
+
+- Good, because each skill validates against its owning repository's live schemas, wording rules, and allowlists without duplicating policy in `avd-ops`.
+- Good, because ADR 0039/0059 rigor, `protected-paths.yml` escalation (closing the `mcp_server/**`/`spikes/**` gap), pinned `$AVD_PRIVATE_REPO` verification, and the frozen 12-tool `avd-swarm-mcp` boundary remain intact.
+- Good, because cross-lane findings stay visible through allowlisted local `handoff/` stubs without cross-repo auto-edits, remote `gh` writes, or private-data leaks.
+- Bad, because rolling out across three sibling repositories requires staged PRs (Step 1 `avd-ops` spec/ADR -> Step 2 `avd-assess` + `avd-benchmark` -> Step 3 `avd-swarm` prereq + skill + prompt).
+- Bad, because `swarm-learn` requires a human-reviewed protected-path PR whenever the skill itself, `protected-paths.yml`, or `avd-swarm-mcp`'s prompt catalog changes.
+
+## More Information
+
+Companion technical specification, prior-art record, red-team history, and unchanged family invariants.
+
+- Companion specification (including §8 Red-Team Review History): [docs/learn-skills-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/learn-skills-spec.md).
+- Prior-art record: [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
+- Knowledge base hub: [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
+- **Related / unchanged decisions:** [0039](0039-avd-assess-self-maintenance-loop.md) (`avd-assess` bounded maintenance & Optimize deferral), [0041](0041-platform-agnostic-dual-ended-benchmark.md) (dual-ended benchmark `C25`), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (measurement/governance recenter), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (archived `avd-second-brain`, active KB in `avd-ops`), [0057](0057-m365-copilot-tier1-integration.md) (`avd-swarm-mcp` boundaries), and [0059](0059-formal-validation-mathematics-and-reproducibility.md) (formal validation math & `N = 7` default paired floor).
+- **Amended by:** [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (relocates `avd-assess`, `avd-benchmark`, and `avd-swarm` into `avd-toolkit` under `standards/`, `benchmark/`, and `workbench/`).
+- **Status:** `accepted` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; approved for staged Step 1–3 implementation).
+
+---
+
 <!-- source: https://avd-ops.dev/docs/decisions/index.md -->
 ---
 title: "Decision records"
@@ -8465,7 +8471,7 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 |---|---|---|
 | [0001](0001-adopt-the-2ndbrain-format.md) | Adopt the 2ndbrain knowledge base format, version 1 | Accepted |
 | [0002](0002-avd-ops-is-the-front-door.md) | avd-ops is the front door for the AVD repos | Accepted |
-| [0003](0003-the-family-ends-at-its-contracts.md) | The family ends at its contracts; work outside it builds on them, never the reverse | Proposed |
+| [0003](0003-the-family-ends-at-its-contracts.md) | The family ends at its contracts; work outside it builds on them, never the reverse | Accepted |
 | [0004](0004-submissions-are-github-issue-forms.md) | Every outside submission is a GitHub issue form in the repo that owns it | Accepted |
 | [0005](0005-one-app-shell-for-every-page.md) | One app shell for every avd-ops page, vendored as a pinned copy | Accepted |
 | [0006](0006-run-anywhere.md) | Every operator script runs from either Cloud Shell prompt and on Windows, macOS and Linux | Accepted |
@@ -8477,9 +8483,9 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0012](0012-desktop-devops-for-avd-win365-and-intune.md) | Position avd-second-brain and avd-swarm as Desktop DevOps for AVD, Windows 365 and Intune | Accepted |
 | [0013](0013-azure-us-government-and-gcc-high-support.md) | Support Azure US Government and Microsoft 365 GCC High across all five control planes | Accepted |
 | [0014](0014-add-avd-networking-connectivity-control-plane.md) | Add avd-networking as the Connectivity control-plane repo | Accepted |
-| [0015](0015-add-avd-gcp-hybrid-control-plane.md) | Add avd-gcp as the GCP Hybrid session-host control-plane repo | Proposed |
-| [0016](0016-terraform-as-enterprise-iac-option.md) | Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep | Proposed |
-| [0017](0017-platform-decisions-live-in-avd-ops.md) | Keep platform and cross-repo decisions in avd-ops, not avd-second-brain | Proposed |
+| [0015](0015-add-avd-gcp-hybrid-control-plane.md) | Add avd-gcp as the GCP Hybrid session-host control-plane repo | Superseded by 0084 |
+| [0016](0016-terraform-as-enterprise-iac-option.md) | Position Terraform (avd-hcl) as the enterprise IaC option alongside Bicep | Superseded by 0084 |
+| [0017](0017-platform-decisions-live-in-avd-ops.md) | Keep platform and cross-repo decisions in avd-ops, not avd-second-brain | Accepted |
 | [0018](0018-split-project-site-and-public-demo-domains.md) | Split project site (avd-ops.dev) and public demo hub (avd-ops.app) | Accepted |
 | [0019](0019-multi-subscription-multi-tenant-lab-topology.md) | Multi-subscription and multi-tenant AVD lab topology | Accepted |
 | [0020](0020-lza-bicepparam-starter-export.md) | Frontend Microsoft AVD LZA via an optional C14-to-bicepparam starter export | Accepted |
@@ -8532,18 +8538,16 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0067](0067-caf-naming-tagging-and-governance-bindings.md) | Introduce two-tier CAF naming, tagging, and governance bindings (C19 + C37) | Accepted |
 | [0068](0068-scoped-licensing-trademarks-and-research-cc-by-sa.md) | Scoped licensing, trademark policy, and CC BY-SA 4.0 for research | Accepted |
 | [0069](0069-avd-azure-local-and-hybrid-family-support.md) | First-class Azure Local and AVD Hybrid support across the 5-repo core | Accepted |
-| [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Proposed |
+| [0070](0070-gdpr-and-eprivacy-compliance-baseline.md) | Establish GDPR and ePrivacy zero-tracking compliance baseline | Accepted |
 | [0071](0071-org-repo-lifecycle-and-supersession-enforcement.md) | Enforce repository lifecycle, maintenance scopes, and supersession guardrails | Accepted |
 | [0072](0072-enhance-avd-design-engine-front-door.md) | Enhance the AVD design engine front door across three sequenced waves | Accepted |
 | [0073](0073-adaptive-avd-assistant-and-rename.md) | Rename avd-buddy to AVD Assistant and collapse modes into adaptive stances | Accepted |
 | [0074](0074-unified-workload-assessment-rightsizing-cost-modeling-and-placement.md) | Unify workload assessment, rightsizing, full-stack cost modeling, and target placement across the 5-repo core | Accepted |
-| [0074](0074-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
 | [0075](0075-outcome-first-mission-overview-and-swarm-ux-alignment.md) | Adopt outcome-first mission overview and swarm UX alignment for AVD Workbench and MCP | Accepted |
 | [0076](0076-automated-github-code-review-pilot.md) | Adopt selective, advisory GitHub Copilot PR review pilot for avd-ops | Accepted |
 | [0077](0077-missionlz-platform-landing-zone-and-c37-chaining.md) | Adopt Azure/missionlz as the Platform/Hub Landing Zone layer via C37 chaining | Accepted |
 | [0078](0078-reframe-avd-landing-zone-as-ai-assisted-avd-win365-front-door.md) | Reframe avd-landing-zone as the AI-assisted AVD and Windows 365 landing-zone front door | Accepted |
 | [0079](0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md) | AVD threat register, secure-by-default front door, threat radar, and governed swarm defense | Accepted |
-| [0079](0079-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Accepted |
 | [0080](0080-adopter-azure-github-only-boundary.md) | Adopter Azure, Entra, and GitHub-only hosting boundary | Accepted |
 | [0081](0081-oss-cua-for-uat-architecture.md) | Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT | Proposed |
 | [0082](0082-intelligent-avd-monitoring-and-telemetry-triage.md) | Intelligent AVD monitoring and telemetry triage in avd-swarm | Proposed |
@@ -8554,6 +8558,8 @@ the family numbers its own decisions; refer to a sibling's as `<project> 0012`, 
 | [0087](0087-upstream-map-graph-search-and-blog-sot.md) | Keep the upstream map a graph with search on top, and wire blog and deterministic intake to it | Accepted |
 | [0088](0088-keep-origin-check-and-add-approved-mirrors.md) | Keep the origin check and add approved mirrors | Accepted |
 | [0089](0089-math-research-collection-and-blog-series.md) | Create top-level math/ research collection and MathML blog series | Accepted |
+| [0090](0090-unsigned-attested-release-posture-for-avd-current-state.md) | Unsigned, attested release posture for avd-current-state v2.0.0 | Accepted |
+| [0091](0091-evidence-and-swarm-learn-skills.md) | Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | Accepted |
 <!-- END GENERATED: decision-index -->
 
 ---
@@ -10471,7 +10477,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-hc
 
 Retired read-only HCL IaC reference with no OpenTofu port planned ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)); adopt `Azure/FederalAVD` or upstream AVM.
 
-Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)). That work is archived read-only under `avd-hcl/` in `avd-archive`.
+Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling (former decision 0016, superseded by [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)). That work is archived read-only under `avd-hcl/` in `avd-archive`.
 
 ## What it does
 

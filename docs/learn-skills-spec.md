@@ -1,6 +1,6 @@
 # Technical Specification: Evidence and Swarm Learning-Capture Skills
 
-Status: accepted (`2026-12-29`; architecture spec for [Decision 0079](knowledge/decisions/0079-evidence-and-swarm-learn-skills.md); revised after 1 internal 3-lens red-team + 1 cold external xAI Grok review).
+Status: accepted (`2026-12-29`; architecture spec for [Decision 0091](knowledge/decisions/0091-evidence-and-swarm-learn-skills.md); renumbered from duplicate `0079`; revised after 1 internal 3-lens red-team + 1 cold external xAI Grok review).
 
 > Community research project. Use at your own risk. No warranty. Built on personal time for research and learning; not affiliated with, endorsed by, or supported by the author's employer or Microsoft. Test in a dedicated lab subscription and tenant first.
 

@@ -34,6 +34,7 @@ This hub introduces the five-tier model and 61-solution catalog; use the compani
 | **App delivery** | [AVD App Packaging and Delivery Landscape](./2026-12-27-avd-app-delivery-landscape.html) | Golden images, AVD App Attach, Intune Win32 and EAM, WinGet packagers, FSLogix App Masking, and third-party app layering |
 | **Windows 365 IaC** | [Windows 365 IaC and Automation Landscape](./2026-12-28-windows-365-iac-landscape.html) | Microsoft Graph Cloud PC APIs, UTCM, Terraform providers, Microsoft365DSC, sovereign clouds, and licensing traps |
 | **AVD vs. Windows 365** | [AVD vs. Windows 365: Architecture, Cost, and Sovereign Cloud Matrix](./2026-12-28-avd-vs-windows-365-landscape.html) | Control planes, session models, live-grounded break-even math, and Commercial vs. US Government parity |
+| **Remote display protocols** | [Remote Display Protocols Landscape](./2027-01-02-remote-display-protocols-landscape.html) | Direct Stream (RDP), Citrix HDX/ICA, Amazon DCV, Omnissa Blast Extreme, PCoIP Ultra, HTML5/WebRTC, failure modes, and companion [`M05` physics math](./2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.html) |
 | **Full 61-solution catalog** | [`avd-ops/avd-assess` deployment-landscape.md](https://github.com/avd-ops/avd-assess/blob/e7723db22f70eb7c0674f747e777953dcdb24006/benchmarks/deployment-landscape.md) | Pinned snapshot of the schema-validated catalog (`avd-deployment-landscape/v1`) with source links, lifecycle statuses, and `avd-benchmark` eligibility |
 
 ## Five ways teams deploy AVD today

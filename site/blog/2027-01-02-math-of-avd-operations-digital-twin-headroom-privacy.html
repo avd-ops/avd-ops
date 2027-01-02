@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Math of AVD Operations, Part 4: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds | avd-ops</title>
+<title>The Math of AVD Operations, Part 5: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds | avd-ops</title>
 <meta name="description" content="Separating 60% Advisor memory headroom from 80% storage packing and 85% opt-in ceilings, proving EAR(S) monotonicity and FOR(N) dilution, and bounding small-cohort vs. estate privacy.">
 <link rel="canonical" href="https://avd-ops.dev/blog/2027-01-02-math-of-avd-operations-digital-twin-headroom-privacy.html">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="avd-ops">
-<meta property="og:title" content="The Math of AVD Operations, Part 4: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds">
+<meta property="og:title" content="The Math of AVD Operations, Part 5: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds">
 <meta property="og:description" content="Separating 60% Advisor memory headroom from 80% storage packing and 85% opt-in ceilings, proving EAR(S) monotonicity and FOR(N) dilution, and bounding small-cohort vs. estate privacy.">
 <meta property="og:url" content="https://avd-ops.dev/blog/2027-01-02-math-of-avd-operations-digital-twin-headroom-privacy.html">
 <meta property="og:image" content="https://avd-ops.dev/assets/social-1200x630.png">
@@ -17,7 +17,7 @@
 <meta property="og:image:alt" content="avd-ops">
 <meta property="article:published_time" content="2027-01-02">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="The Math of AVD Operations, Part 4: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds">
+<meta name="twitter:title" content="The Math of AVD Operations, Part 5: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds">
 <meta name="twitter:description" content="Separating 60% Advisor memory headroom from 80% storage packing and 85% opt-in ceilings, proving EAR(S) monotonicity and FOR(N) dilution, and bounding small-cohort vs. estate privacy.">
 <meta name="twitter:image" content="https://avd-ops.dev/assets/social-1200x630.png">
 <link rel="alternate" type="application/atom+xml" title="avd-ops blog" href="feed.xml">
@@ -57,7 +57,7 @@
 <p class="blog-back"><a href="index.html">&larr; All posts</a></p>
 <header class="blog-post-head">
 <div class="blog-meta"><span class="blog-cat">Math</span><time datetime="2027-01-02">2027-01-02</time><span>6 min read</span></div>
-<h1>The Math of AVD Operations, Part 4: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds</h1>
+<h1>The Math of AVD Operations, Part 5: Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds</h1>
 <p class="lede">Separating 60% Advisor memory headroom from 80% storage packing and 85% opt-in ceilings, proving EAR(S) monotonicity and FOR(N) dilution, and bounding small-cohort vs. estate privacy.</p>
 <div class="blog-byline">
 <span class="blog-avatar" aria-hidden="true">NP</span>
@@ -65,13 +65,13 @@
 </div>
 </header>
 <aside class="blog-series-box" aria-label="Series and verification">
-<div class="blog-series-meta"><strong class="blog-series-title">The Math of AVD Operations &middot; Part 4</strong> <span class="blog-badge blog-math-tier">verified-numeric</span></div>
+<div class="blog-series-meta"><strong class="blog-series-title">The Math of AVD Operations &middot; Part 5</strong> <span class="blog-badge blog-math-tier">verified-numeric</span></div>
 <span class="blog-series-links"><a href="https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md">paper.md</a> &middot; <a href="https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/verify.py">verify.py</a> &middot; <span class="blog-series-license">prose CC BY-SA 4.0; code MIT</span></span>
 </aside>
 <figure class="blog-post-cover"><img src="covers/2027-01-02-math-of-avd-operations-digital-twin-headroom-privacy.svg" alt="" width="1200" height="630"></figure>
 <div class="blog-post">
 <p>Reusing an <code>85%</code> stress-test headroom ratio or claiming <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span>-anonymity (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>≥</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">k \ge 3</annotation></semantics></math></span>) over five estates creates quiet safety and privacy illusions.</p>
-<p>In <a href="https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md"><code>M04</code></a>, we formalize the offline capacity-headroom, logon-storm, philosophy-coherence, and disclosure-limitation bounds across <code>scripts/digital_twin/</code>, <code>T4</code>, and <code>migration-factory/</code>. Note that <a href="https://avd-ops.dev/docs/decisions/0031-digital-twin-architecture.html">Decision 0031</a> (and the <a href="https://avd-ops.dev/docs/concepts/digital-twin.html">Digital Twin</a> concept) remains <code>status: deprecated</code> / reference-only under <a href="https://avd-ops.dev/docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> §4: active twin loops are not scheduled, while the offline CLI checks stay available for reference alongside pre-registered <code>T4</code> and <code>T5</code> simulations.</p>
+<p>In Part 5 of <strong>The Math of AVD Operations</strong> (following <a href="./2027-01-02-math-of-avd-operations-remote-protocol-physics-and-ux.html">Part 4 on remote display protocol physics</a>), we publish <a href="https://github.com/avd-ops/avd-ops/blob/main/math/004-digital-twin-headroom-and-privacy-bounds/paper.md"><code>M04</code></a>, formalizing the offline capacity-headroom, logon-storm, philosophy-coherence, and disclosure-limitation bounds across <code>scripts/digital_twin/</code>, <code>T4</code>, and <code>migration-factory/</code>. Note that <a href="https://avd-ops.dev/docs/decisions/0031-digital-twin-architecture.html">Decision 0031</a> (and the <a href="https://avd-ops.dev/docs/concepts/digital-twin.html">Digital Twin</a> concept) remains <code>status: deprecated</code> / reference-only under <a href="https://avd-ops.dev/docs/decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.html">Decision 0053</a> §4: active twin loops are not scheduled, while the offline CLI checks stay available for reference alongside pre-registered <code>T4</code> and <code>T5</code> simulations.</p>
 <h2>Plain-language abstract</h2>
 <p>This note keeps offline capacity planning conservative and prevents small-sample telemetry sharing from promising privacy guarantees the numbers cannot hold.</p>
 <ul>

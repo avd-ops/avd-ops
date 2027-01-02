@@ -2,7 +2,7 @@
 title: "0017. Keep platform and cross-repo decisions in avd-ops, not avd-second-brain"
 summary: ""
 topic: "decisions"
-status: "proposed"
+status: "accepted"
 canonical: https://avd-ops.dev/docs/decisions/0017-platform-decisions-live-in-avd-ops.html
 source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0017-platform-decisions-live-in-avd-ops.md
 ---

@@ -139,7 +139,7 @@ Summary of public updates merged, released, or recorded across the **avd-ops** r
 ## Findings and decisions
 
 - **`avd-ops`** (2026-12-29): [0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.md) (Decision record)
-- **`avd-ops`** (2026-12-29): [0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md) (Decision record)
+- **`avd-ops`** (2026-12-29): [0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0091-evidence-and-swarm-learn-skills.md) (Decision record; renumbered from duplicate `0079`)
 - **`avd-ops`** (2026-12-29): [0080. Adopter Azure, Entra, and GitHub-only hosting boundary](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0080-adopter-azure-github-only-boundary.md) (Decision record)
 - **`avd-ops`** (2026-12-29): [0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0081-oss-cua-for-uat-architecture.md) (Decision record)
 - **`avd-ops`** (2026-12-29): [0082. Intelligent AVD monitoring and telemetry triage in avd-swarm](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0082-intelligent-avd-monitoring-and-telemetry-triage.md) (Decision record)

@@ -1,19 +1,27 @@
 ---
-title: "0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"
-summary: ""
-topic: "decisions"
-status: "accepted"
-canonical: https://avd-ops.dev/docs/decisions/0079-evidence-and-swarm-learn-skills.html
-source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/decisions/0079-evidence-and-swarm-learn-skills.md
+status: accepted
+date: "2026-12-29"
+decision-makers:
+  - owner
+consulted:
+  - internal-red-team
+  - external-red-team
+informed:
+  - contributors
+review: "2027-06-29"
 ---
 
-# 0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm
+# 0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm
 
 Define human-invoked learning-capture skills for `avd-assess`, `avd-benchmark`, and `avd-swarm` plus a 9th read-only `learn` MCP Prompt.
 
 ## Context and Problem Statement
 
 Completed benchmark runs and resolved triage incidents lack a governed, human-invoked capture path that preserves ADR 0039, ADR 0059, and protected-path boundaries.
+
+<!-- more -->
+
+*Renumbered from duplicate `0079` to `0091` on 2027-01-02; `0079` remains AVD threat register and secure defaults.*
 
 Across the active AVD repositories, operators already have automated weekly pin/hygiene reporting in `avd-assess` ([Decision 0039](0039-avd-assess-self-maintenance-loop.md)), `C25` dual-ended benchmark output in `avd-benchmark` ([Decision 0041](0041-platform-agnostic-dual-ended-benchmark.md)), formal validation math in [Decision 0059](0059-formal-validation-mathematics-and-reproducibility.md), and `governance/protected-paths.yml` plus `scripts/check_timelock.py` controls in `avd-swarm`. However, there is no standardized, human-invoked `/learn`-style workflow to distill completed benchmark artifacts, lab findings, resolved triage sessions, or operator corrections into leak-checked, schema-valid PRs — while keeping `gold-standards.yaml`/`baselines.yaml` report-only, keeping `evals/` append-only, preventing cross-repo drift, and routing estate-specific notes strictly to a pinned, verified private companion repository.
 
@@ -28,7 +36,7 @@ Four options were weighed for capturing benchmark evidence and operational learn
 
 ### Prior Art and Upstream Validation
 
-Checked `2026-12-29` across `agentskills`, `anthropics`, `modelcontextprotocol`, `microsoft`, `github`, and `avd-ops` KB (`scripts/kb/prior_art.py`). Full record in [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
+Checked `2026-12-29` across `agentskills`, `anthropics`, `modelcontextprotocol`, `microsoft`, `github`, and `avd-ops` KB (`scripts/kb/prior_art.py`). Full record in [learn-skills-prior-art.md](../sources/learn-skills-prior-art.md).
 
 | Source / Repo | License | Freshness / Spec | Verdict | Impact on Design |
 | :--- | :--- | :--- | :--- | :--- |
@@ -45,6 +53,8 @@ No active permissive upstream combines ADR 0039/0059 `C25`/`source: estate` quar
 ## Decision Outcome
 
 Adopt Option 1: co-located human-invoked capture skills with stdlib preflight helpers and a 9th read-only `learn` MCP Prompt.
+
+<!-- more -->
 
 Why: Placing each skill beside the schemas and CI checks it must satisfy keeps rules single-sourced, preserves hash-bound human-confirmed PR boundaries, prevents cross-repo auto-edits, and lets MCP harnesses return a static capture checklist without adding a single write tool.
 
@@ -67,9 +77,11 @@ Why: Placing each skill beside the schemas and CI checks it must satisfy keeps r
 
 Companion technical specification, prior-art record, red-team history, and unchanged family invariants.
 
-- Companion specification (including §8 Red-Team Review History): [docs/learn-skills-spec.md](https://github.com/avd-ops/avd-ops/blob/main/docs/learn-skills-spec.md).
-- Prior-art record: [learn-skills-prior-art.md](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/sources/learn-skills-prior-art.md).
-- Knowledge base hub: [AI agents in the AVD repos](https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/agents/README.md).
+<!-- more -->
+
+- Companion specification (including §8 Red-Team Review History): [docs/learn-skills-spec.md](../../learn-skills-spec.md).
+- Prior-art record: [learn-skills-prior-art.md](../sources/learn-skills-prior-art.md).
+- Knowledge base hub: [AI agents in the AVD repos](../agents/README.md).
 - **Related / unchanged decisions:** [0039](0039-avd-assess-self-maintenance-loop.md) (`avd-assess` bounded maintenance & Optimize deferral), [0041](0041-platform-agnostic-dual-ended-benchmark.md) (dual-ended benchmark `C25`), [0053](0053-recenter-on-measurement-benchmarking-and-governed-automation.md) (measurement/governance recenter), [0056](0056-ci-policy-reforms-and-staged-repo-consolidation.md) (archived `avd-second-brain`, active KB in `avd-ops`), [0057](0057-m365-copilot-tier1-integration.md) (`avd-swarm-mcp` boundaries), and [0059](0059-formal-validation-mathematics-and-reproducibility.md) (formal validation math & `N = 7` default paired floor).
 - **Amended by:** [Decision 0084](0084-consolidate-org-to-three-active-repos-and-archive-vault.md) (relocates `avd-assess`, `avd-benchmark`, and `avd-swarm` into `avd-toolkit` under `standards/`, `benchmark/`, and `workbench/`).
 - **Status:** `accepted` (`2026-12-29`; 1 internal 3-lens red-team + 1 cold external Grok review folded in; approved for staged Step 1–3 implementation).

@@ -94,6 +94,8 @@ def ri_hourly_from_total(total_val: float, term_years: int) -> float:
     """Convert a 1Y/3Y Reservation upfront total into hourly cost (8760 / 26280)."""
     if isinstance(total_val, bool) or not math.isfinite(total_val) or total_val < 0:
         raise PricingError(f"Invalid reservation total: {total_val!r}")
+    if isinstance(term_years, bool):
+        raise PricingError(f"Unsupported reservation term_years: {term_years!r}")
     if term_years == 1:
         return float(Decimal(str(total_val)) / HOURS_PER_YEAR_RI)
     if term_years == 3:

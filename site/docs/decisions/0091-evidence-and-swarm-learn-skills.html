@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | avd-ops docs</title>
+<title>0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm | avd-ops docs</title>
 <meta name="description" content="">
-<link rel="alternate" type="text/markdown" href="0079-evidence-and-swarm-learn-skills.md">
+<link rel="alternate" type="text/markdown" href="0091-evidence-and-swarm-learn-skills.md">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="../../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="describedby" href="../../llms.txt" type="text/plain">
@@ -35,9 +35,9 @@
 </nav>
 <main id="main"><div class="col">
 <article class="screens">
-<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#0079-add-human-invoked-learning-capture-skills-for-avd-assess-avd-benchmark-and-avd-swarm" title="0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"><span class="n">1</span><span class="t">0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm</span></a></li><li><a href="#context-and-problem-statement" title="Context and Problem Statement"><span class="n">2</span><span class="t">Context and Problem Statement</span></a></li><li><a href="#considered-options" title="Considered Options"><span class="n">3</span><span class="t">Considered Options</span></a></li><li><a href="#decision-outcome" title="Decision Outcome"><span class="n">4</span><span class="t">Decision Outcome</span></a></li><li><a href="#more-information" title="More Information"><span class="n">5</span><span class="t">More Information</span></a></li></ol></nav>
-<section class="screen" id="0079-add-human-invoked-learning-capture-skills-for-avd-assess-avd-benchmark-and-avd-swarm">
-<h1 tabindex="-1">0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm</h1>
+<nav class="sc-steps" aria-label="On this page"><ol><li><a href="#0091-add-human-invoked-learning-capture-skills-for-avd-assess-avd-benchmark-and-avd-swarm" title="0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm"><span class="n">1</span><span class="t">0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm</span></a></li><li><a href="#context-and-problem-statement" title="Context and Problem Statement"><span class="n">2</span><span class="t">Context and Problem Statement</span></a></li><li><a href="#considered-options" title="Considered Options"><span class="n">3</span><span class="t">Considered Options</span></a></li><li><a href="#decision-outcome" title="Decision Outcome"><span class="n">4</span><span class="t">Decision Outcome</span></a></li><li><a href="#more-information" title="More Information"><span class="n">5</span><span class="t">More Information</span></a></li></ol></nav>
+<section class="screen" id="0091-add-human-invoked-learning-capture-skills-for-avd-assess-avd-benchmark-and-avd-swarm">
+<h1 tabindex="-1">0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm</h1>
 <p class="bl">Define human-invoked learning-capture skills for <code>avd-assess</code>, <code>avd-benchmark</code>, and <code>avd-swarm</code> plus a 9th read-only <code>learn</code> MCP Prompt.</p>
 </section>
 <section class="screen" id="context-and-problem-statement">
@@ -45,6 +45,7 @@
 <p class="bl">Completed benchmark runs and resolved triage incidents lack a governed, human-invoked capture path that preserves ADR 0039, ADR 0059, and protected-path boundaries.</p>
 
 <details class="more"><summary>More</summary>
+<p><em>Renumbered from duplicate <code>0079</code> to <code>0091</code> on 2027-01-02; <code>0079</code> remains AVD threat register and secure defaults.</em></p>
 <p>Across the active AVD repositories, operators already have automated weekly pin/hygiene reporting in <code>avd-assess</code> (<a href="0039-avd-assess-self-maintenance-loop.html">Decision 0039</a>), <code>C25</code> dual-ended benchmark output in <code>avd-benchmark</code> (<a href="0041-platform-agnostic-dual-ended-benchmark.html">Decision 0041</a>), formal validation math in <a href="0059-formal-validation-mathematics-and-reproducibility.html">Decision 0059</a>, and <code>governance/protected-paths.yml</code> plus <code>scripts/check_timelock.py</code> controls in <code>avd-swarm</code>. However, there is no standardized, human-invoked <code>/learn</code>-style workflow to distill completed benchmark artifacts, lab findings, resolved triage sessions, or operator corrections into leak-checked, schema-valid PRs — while keeping <code>gold-standards.yaml</code>/<code>baselines.yaml</code> report-only, keeping <code>evals/</code> append-only, preventing cross-repo drift, and routing estate-specific notes strictly to a pinned, verified private companion repository.</p>
 </details>
 </section>
@@ -176,7 +177,7 @@ Source / Repo"><code>rohitg00/pro-workflow</code></td>
 <details class="more linked"><summary>Linked from 3 pages</summary>
 <ul class="backlinks"><li><a href="0081-oss-cua-for-uat-architecture.html">0081. Adopt a two-lane OSS CUA architecture for Web and AVD Canary UAT</a></li><li><a href="0082-intelligent-avd-monitoring-and-telemetry-triage.html">0082. Intelligent AVD monitoring and telemetry triage in avd-swarm</a></li><li><a href="index.html">Decision records</a></li></ul></details>
 </section>
-<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="0079-avd-threat-register-secure-defaults-radar-and-swarm-defense.html" data-page="0079. AVD threat register, secure-by-default front door, threat radar, and governed swarm defense">Back</a><span class="where">0079. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm</span><a class="sc-next" href="0080-adopter-azure-github-only-boundary.html" data-page="0080. Adopter Azure, Entra, and GitHub-only hosting boundary">Next<span class="pg">: 0080. Adopter Azure, Entra, and GitHub-only hosting boundary</span></a></div></nav>
+<nav class="sc-nav" aria-label="Back and next"><div class="in"><a class="sc-back" href="0090-unsigned-attested-release-posture-for-avd-current-state.html" data-page="0090. Unsigned, attested release posture for avd-current-state v2.0.0">Back</a><span class="where">0091. Add human-invoked learning-capture skills for avd-assess, avd-benchmark, and avd-swarm</span><a class="sc-next" href="../getting-started/ai-ready-toolkit.html" data-page="AI-ready AVD toolkit">Next<span class="pg">: AI-ready AVD toolkit</span></a></div></nav>
 </article>
 <script src="../../assets/docs.js" defer></script>
 </div></main>

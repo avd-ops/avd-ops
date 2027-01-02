@@ -868,3 +868,79 @@ class PriorArtTests(unittest.TestCase):
         self.assertNotIn("attacker.example", break_line)
         self.assertNotIn("![x](", break_line)
 
+
+class ValidateGuardsTests(unittest.TestCase):
+    def setUp(self):
+        import validate as kb_validate
+
+        self.validate = kb_validate
+        self.validate.errors.clear()
+
+    def tearDown(self):
+        self.validate.errors.clear()
+
+    def test_duplicate_adr_prefix_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dec_dir = root / "docs" / "knowledge" / "decisions"
+            dec_dir.mkdir(parents=True)
+            body = "---\nstatus: accepted\ndate: \"2027-01-01\"\n---\n\n# 0099. First\n\n## Context and Problem Statement\nx\n\n## Considered Options\nx\n\n## Decision Outcome\nx\n"
+            a = dec_dir / "0099-alpha.md"
+            b = dec_dir / "0099-beta.md"
+            a.write_text(body, encoding="utf-8")
+            b.write_text(body, encoding="utf-8")
+            with (
+                mock.patch.object(self.validate, "ROOT", root),
+                mock.patch.object(self.validate, "KB_DIR", root / "docs" / "knowledge"),
+                mock.patch.object(self.validate.kblib, "decision_records", return_value=[a, b]),
+            ):
+                self.validate.check_decisions()
+            self.assertTrue(any("duplicate ADR number 0099" in e for e in self.validate.errors))
+
+    def test_check_leaks_flags_guid_user_path_and_banned_term(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            md = root / "sample.md"
+            md.write_text(
+                "\n".join(
+                    [
+                        "Allowed 1st-party: 9cdead84-a844-4324-93f2-b2e6bb768d07",
+                        "Allowed placeholder: 00000000-0000-0000-0000-000000000000",
+                        "Allowed infra IP: 168.63.129.16 and 169.254.169.254",
+                        "Allowed email: user@example.com",
+                        "Leaked email: contact@not-allowed.invalid",
+                        "Leaked guid: 12345678-1234-4324-8324-123456789abc",
+                        "Leaked path: C:\\Users\\realperson\\repo",
+                        "Leaked term: forbidden-word-xyz",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            with mock.patch.object(self.validate, "ROOT", root):
+                self.validate.check_leaks(md, banned_terms=["forbidden-word-xyz"])
+            joined = "\n".join(self.validate.errors)
+            self.assertEqual(len(self.validate.errors), 4, joined)
+            self.assertIn("email address", joined)
+            self.assertIn("GUID/UUID literal", joined)
+            self.assertIn("local user directory path", joined)
+            self.assertIn("disallowed private repo/banned term", joined)
+
+    def test_threat_model_date_parity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            prose = root / "docs" / "ecosystem-threat-model.md"
+            kb = root / "docs" / "knowledge" / "concepts" / "ecosystem-threat-model.md"
+            prose.parent.mkdir(parents=True)
+            kb.parent.mkdir(parents=True)
+            prose.write_text("- **Last reviewed (prose):** `2027-01-02`\n", encoding="utf-8")
+            kb.write_text("---\nlast_reviewed: 2027-01-01\n---\n\n# Ecosystem threat model\n", encoding="utf-8")
+            with mock.patch.object(self.validate, "ROOT", root):
+                self.validate.check_threat_model_date_parity(root=root)
+                self.assertEqual(len(self.validate.errors), 1)
+                self.assertIn("does not match", self.validate.errors[0])
+
+                self.validate.errors.clear()
+                kb.write_text("---\nlast_reviewed: 2027-01-02\n---\n\n# Ecosystem threat model\n", encoding="utf-8")
+                self.validate.check_threat_model_date_parity(root=root)
+                self.assertEqual(self.validate.errors, [])
+

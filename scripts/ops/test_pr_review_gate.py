@@ -779,6 +779,8 @@ class TriageTests(unittest.TestCase):
             recorded_cmds.append(list(cmd))
             if cmd[:3] == ["gh", "pr", "view"]:
                 return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout="[]")
             if cmd[:3] == ["gh", "api", "graphql"]:
                 self.assertNotIn("--paginate", cmd)
                 self.assertIn("owner=avd-ops", cmd)
@@ -827,6 +829,8 @@ class TriageTests(unittest.TestCase):
         def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             if cmd[:3] == ["gh", "pr", "view"]:
                 return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout="[]")
             return _completed(cmd, stdout=json.dumps(gql_resp))
 
         with mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd):
@@ -857,6 +861,8 @@ class TriageTests(unittest.TestCase):
         def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             if cmd[:3] == ["gh", "pr", "view"]:
                 return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout="[]")
             return _completed(cmd, stdout=json.dumps(gql_resp))
 
         with mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd):
@@ -903,6 +909,8 @@ class TriageTests(unittest.TestCase):
         def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
             if cmd[:3] == ["gh", "pr", "view"]:
                 return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout="[]")
             return _completed(cmd, stdout=json.dumps(gql_resp))
 
         with (
@@ -1027,6 +1035,8 @@ class TriageTests(unittest.TestCase):
                     cmd,
                     stdout=json.dumps(self._pr_view(merge_state="BLOCKED", rollup=rollup)),
                 )
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout="[]")
             return _completed(cmd, stdout=json.dumps(gql_resp))
 
         with mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd):
@@ -1061,6 +1071,8 @@ class TriageTests(unittest.TestCase):
                 raise subprocess.TimeoutExpired(cmd=cmd, timeout=1.0)
             if cmd[:3] == ["gh", "pr", "view"]:
                 return _completed(cmd, stdout=json.dumps(self._pr_view(merge_state="CLEAN")))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout="[]")
             return _completed(cmd, stdout=json.dumps(gql_resp))
 
         stderr_buf = io.StringIO()
@@ -1364,6 +1376,46 @@ class TriageTests(unittest.TestCase):
         self.assertEqual(res_to["unresolved_observed"], 1)
         self.assertEqual(sleeps, [])
         self.assertIn("timed out", timeout_stderr.getvalue())
+
+    def test_no_poll_still_checks_timeline_and_reports_pending_without_sleeping(self) -> None:
+        gql_empty = {
+            "data": {
+                "repository": {
+                    "pullRequest": {
+                        "reviewThreads": {
+                            "pageInfo": {"hasNextPage": False, "endCursor": None},
+                            "nodes": [],
+                        }
+                    }
+                }
+            }
+        }
+        timeline_in_progress = [
+            [{"event": "copilot_work_started"}],
+        ]
+        sleeps: list[float] = []
+
+        def fake_cmd(cmd: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            if cmd[:3] == ["gh", "pr", "view"]:
+                return _completed(cmd, stdout=json.dumps(self._pr_view()))
+            if cmd[:2] == ["gh", "api"] and "timeline" in " ".join(cmd):
+                return _completed(cmd, stdout=json.dumps(timeline_in_progress))
+            return _completed(cmd, stdout=json.dumps(gql_empty))
+
+        with (
+            mock.patch.object(pr_review_gate, "_run_cmd", side_effect=fake_cmd),
+            mock.patch.object(pr_review_gate.time, "sleep", side_effect=sleeps.append),
+        ):
+            res, rc = pr_review_gate.triage_pr(
+                repo="avd-ops/avd-ops",
+                pr_number=644,
+                no_poll=True,
+            )
+
+        self.assertEqual(rc, 0)
+        self.assertTrue(res["copilot_review_pending"])
+        self.assertFalse(res["review_pending_timeout"])
+        self.assertEqual(sleeps, [])
 
 
 class ResolveTests(unittest.TestCase):

@@ -11,7 +11,7 @@ source: https://github.com/avd-ops/avd-ops/blob/main/docs/knowledge/repos/avd-hc
 
 Retired read-only HCL IaC reference with no OpenTofu port planned ([decision 0053](../decisions/0053-recenter-on-measurement-benchmarking-and-governed-automation.md), [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)); adopt `Azure/FederalAVD` or upstream AVM.
 
-Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling ([decision 0016](../decisions/0016-terraform-as-enterprise-iac-option.md)). That work is archived read-only under `avd-hcl/` in `avd-archive`.
+Historically, Terraform offered enterprise platform teams multi-provider dependency graphs, explicit state diffs, and HCL policy-as-code tooling (former decision 0016, superseded by [decision 0084](../decisions/0084-consolidate-org-to-three-active-repos-and-archive-vault.md)). That work is archived read-only under `avd-hcl/` in `avd-archive`.
 
 ## What it does
 
