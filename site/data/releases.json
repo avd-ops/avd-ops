@@ -3,6 +3,42 @@
   "fetchedAt": "2027-01-02",
   "releases": [
     {
+      "repo": "avd-toolkit",
+      "repoFull": "avd-ops/avd-toolkit",
+      "layer": "intelligence",
+      "maturity": "proven",
+      "tagName": "workbench/v0.4.2",
+      "name": "workbench v0.4.2",
+      "prerelease": false,
+      "publishedAt": "2027-01-02",
+      "publishedAtRaw": "2027-01-02T19:11:19Z",
+      "url": "https://github.com/avd-ops/avd-toolkit/releases/tag/workbench/v0.4.2",
+      "author": "github-actions[bot]",
+      "body": "`avd-ops/avd-toolkit` `workbench/v0.4.2` (workbench `0.4.2`, commit `16341d4f1a010c0da6c55f2f8a65df909c18c948`).\n\nArtifacts are **unsigned, `.sha256`-verified (`$0/mo`; SLSA/provenance-attested components ship under `standards/`, `deploy/`, and `benchmark/`, while `release-workbench.yml` omits `id-token: write` per W1)** with a CycloneDX SBOM.\n\nCommunity research project. Use at your own risk. No warranty. Provided \"as is\" under MIT; not affiliated with employer or Microsoft.\n\n## What's Changed\n* fix(ci): add standalone gitleaks workflow, GHCR SLSA provenance attestation, and refresh reusable-security pin by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/51\n* fix(workbench): resolve 5 Tier 1 live dogfood bugs by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/53\n* chore(workbench): bump package version to 0.4.2 for release parity by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/55\n* feat(standards): write back remote display protocol physics refs and Learn contradictions by @nickprignano in https://github.com/avd-ops/avd-toolkit/pull/54\n\n\n**Full Changelog**: https://github.com/avd-ops/avd-toolkit/compare/workbench/v0.4.0...workbench/v0.4.2",
+      "assets": [
+        {
+          "name": "avd-toolkit-workbench-0.4.2.cdx.json",
+          "size": 861,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.2/avd-toolkit-workbench-0.4.2.cdx.json"
+        },
+        {
+          "name": "avd-toolkit-workbench-0.4.2.cdx.json.sha256",
+          "size": 103,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.2/avd-toolkit-workbench-0.4.2.cdx.json.sha256"
+        },
+        {
+          "name": "avd_swarm_mcp-0.4.2-py3-none-any.whl",
+          "size": 637647,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.2/avd_swarm_mcp-0.4.2-py3-none-any.whl"
+        },
+        {
+          "name": "avd_swarm_mcp-0.4.2-py3-none-any.whl.sha256",
+          "size": 103,
+          "downloadUrl": "https://github.com/avd-ops/avd-toolkit/releases/download/workbench/v0.4.2/avd_swarm_mcp-0.4.2-py3-none-any.whl.sha256"
+        }
+      ]
+    },
+    {
       "repo": "avd-inspect",
       "repoFull": "avd-ops/avd-inspect",
       "layer": "assess",
