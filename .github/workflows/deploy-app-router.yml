@@ -2,8 +2,9 @@ name: deploy-app-router
 
 # Deploys workers/app-router/ (the avd-ops-app Cloudflare Worker) to https://avd-ops.app/.
 # Runs unit tests first and skips deployment cleanly on forks without Cloudflare secrets.
-# Configure CLOUDFLARE_API_TOKEN (Edit Cloudflare Workers template scoped to the avd-ops.app zone)
-# and CLOUDFLARE_ACCOUNT_ID as repository or cloudflare-app-router environment secrets.
+# Configure CLOUDFLARE_API_TOKEN (Edit Cloudflare Workers template scoped to the avd-ops.app zone,
+# covering avd-ops.app and workbench.avd-ops.app) and CLOUDFLARE_ACCOUNT_ID as secrets in the
+# main-only cloudflare-app-router environment (not repository-level secrets).
 
 on:
   push:
@@ -52,7 +53,7 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping Cloudflare Worker deploy: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets (repo or cloudflare-app-router environment) to enable automated deploys."
+            echo "::notice::Skipping Cloudflare Worker deploy: set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets in the main-only cloudflare-app-router environment to enable automated deploys."
             if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
               echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets are required for manual deploy."
               exit 1

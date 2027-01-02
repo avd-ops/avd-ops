@@ -67,7 +67,7 @@ test('deploy-data.js matches contracts, schemas, and snapshots (build-deploy-dat
 
 test('site/deploy/index.html enforces strict CSP, DS 3.1.0 wizard layout, CLI bridge controls, and valid local links', () => {
   const html = read('site/deploy/index.html');
-  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'self'; object-src 'none'">/);
+  assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.match(html, /<meta name="color-scheme" content="light dark">/);
   assert.match(html, /<ol class="wz-progress" id="steps-bar"/);

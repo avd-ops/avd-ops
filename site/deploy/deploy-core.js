@@ -105,8 +105,8 @@
   const RESERVED_LAB_TAG_KEYS = new Set(['avdops-lab-run', 'teardowndeadlineutc', 'avdops-lab-subscription']);
   const ASTRAL_TAG_TEST_RE = /[\u{E0000}-\u{E007F}]/u;
   const ASTRAL_TAG_GLOBAL_RE = /[\u{E0000}-\u{E007F}]/gu;
-  const SMUGGLE_BMP_RE = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
-  const SMUGGLING_CHAR_RE_TEST = /[\u0080-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
+  const SMUGGLE_BMP_RE = /[\u0080-\u009f\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb]/g;
+  const SMUGGLING_CHAR_RE_TEST = /[\u0080-\u009f\u00ad\u034f\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb]/;
   const STRICT_RG_NAME_RE = /^(?!\.\.?$)[A-Za-z0-9._()-]{0,89}[A-Za-z0-9_()-]$/;
   const KV_NAME_OVERRIDE_RE = /^[a-zA-Z](?!.*--)[a-zA-Z0-9-]{1,22}[a-zA-Z0-9]$/;
   const ALLOWED_NAMING_COMPONENTS = new Set([

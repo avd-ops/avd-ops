@@ -28,6 +28,8 @@ const SECURITY_HEADERS = {
   'x-avd-ops-demo': 'static-sample'
 };
 
+export const HUB_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+
 export const HUB_CUSTOMIZER_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
 
 const MINIMAL_CSP = "default-src 'none'; frame-ancestors 'none'";
@@ -250,9 +252,9 @@ export function rewriteInspectAssetRefs(html) {
   return rewriteAssetRefs(html, '/inspect-assets/');
 }
 
-export function enforceFrameAncestorsNone(upstreamCsp) {
+export function enforceFrameAncestorsNone(upstreamCsp, fallbackCsp = "frame-ancestors 'none'") {
   if (!upstreamCsp || typeof upstreamCsp !== 'string' || !upstreamCsp.trim()) {
-    return "frame-ancestors 'none'";
+    return fallbackCsp;
   }
   const directives = upstreamCsp
     .split(';')
@@ -283,6 +285,13 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
   headers.delete('service-worker-allowed');
   headers.delete('content-security-policy');
   headers.delete('content-security-policy-report-only');
+  if (opts.stripUpstreamCors) {
+    for (const key of [...headers.keys()]) {
+      if (key.toLowerCase().startsWith('access-control-')) {
+        headers.delete(key);
+      }
+    }
+  }
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
   }
@@ -290,7 +299,10 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
     headers.set('content-security-policy', opts.csp);
   }
   if (opts.preserveUpstreamCsp && !opts.minimalCsp) {
-    headers.set('content-security-policy', enforceFrameAncestorsNone(upstreamCsp));
+    headers.set(
+      'content-security-policy',
+      enforceFrameAncestorsNone(upstreamCsp, opts.absentCspFallback || "frame-ancestors 'none'")
+    );
   }
   if (opts.deployCsp) {
     headers.set('content-security-policy', DEPLOY_CSP);
@@ -356,7 +368,7 @@ export async function handleRequest(request, fetchImpl = fetch) {
     return respondText(request, renderHubHtml(), 'text/html; charset=utf-8', {
       vary: 'Accept',
       link: DISCOVERY_LINK_HEADER
-    }, { csp: HUB_CUSTOMIZER_CSP });
+    }, { csp: HUB_CSP });
   }
 
   if (resolved.kind === 'hub_md') {
@@ -482,7 +494,8 @@ export async function handleRequest(request, fetchImpl = fetch) {
   }
   const fetchInit = {
     method: request.method,
-    headers: fetchHeaders
+    headers: fetchHeaders,
+    redirect: 'manual'
   };
   if (isSriAssetPath) {
     fetchInit.cf = { cacheTtlByStatus: { '200-299': 0, '400-599': 0 } };
@@ -497,17 +510,72 @@ export async function handleRequest(request, fetchImpl = fetch) {
   const isWorkbench = resolved.zone === 'B';
   const isIntake = url.hostname !== 'workbench.avd-ops.app' && isIntakePath(url.pathname);
   const isBenchmark = url.hostname !== 'workbench.avd-ops.app' && isBenchmarkPath(url.pathname);
+
+  if (upstream.status >= 300 && upstream.status < 400 && upstream.status !== 304) {
+    const rawLoc = upstream.headers.get('location');
+    if (rawLoc && !url.pathname.endsWith('/')) {
+      let targetObj;
+      let locObj;
+      try {
+        targetObj = new URL(resolved.targetUrl);
+        locObj = new URL(rawLoc, targetObj);
+      } catch {
+        targetObj = null;
+        locObj = null;
+      }
+      if (
+        targetObj &&
+        locObj &&
+        locObj.protocol === 'https:' &&
+        locObj.origin === targetObj.origin &&
+        locObj.pathname === `${targetObj.pathname}/`
+      ) {
+        return new Response(null, {
+          status: upstream.status,
+          headers: withSecurityHeaders(
+            {
+              location: `${url.origin}${url.pathname}/${url.search}`,
+              'cache-control': 'no-store'
+            },
+            null,
+            {
+              deployCsp: zoneA,
+              workbenchCsp: isWorkbench,
+              intakeCsp: isIntake,
+              benchmarkCsp: isBenchmark,
+              minimalCsp,
+              stripUpstreamCors: true
+            }
+          )
+        });
+      }
+    }
+    return new Response('Bad Gateway', {
+      status: 502,
+      headers: withSecurityHeaders(
+        { 'cache-control': 'no-store' },
+        'text/plain; charset=utf-8',
+        { csp: MINIMAL_CSP }
+      )
+    });
+  }
+
   const preserveUpstreamCsp = !zoneA && !isWorkbench && !isIntake && !isBenchmark && !minimalCsp && (
     lowerPath.startsWith('/linecheck/') ||
     lowerPath.startsWith('/assets/')
   );
+  const absentCspFallback = lowerPath.startsWith('/assets/') && !minimalCsp
+    ? ASSET_MINIMAL_CSP
+    : undefined;
   const headers = withSecurityHeaders(upstream.headers, null, {
     deployCsp: zoneA,
     workbenchCsp: isWorkbench,
     intakeCsp: isIntake,
     benchmarkCsp: isBenchmark,
     minimalCsp,
-    preserveUpstreamCsp
+    preserveUpstreamCsp,
+    absentCspFallback,
+    stripUpstreamCors: true
   });
   if ((isAssetRoute || isSriAssetPath) && upstream.status >= 400) {
     headers.set('cache-control', 'no-store');
