@@ -1711,6 +1711,8 @@ test('Slice 4 edge-router hardening: /assets absent-CSP fallback, redirect: manu
         'access-control-expose-headers': 'X-Secret',
         'access-control-allow-methods': 'GET, POST',
         'access-control-allow-headers': 'Authorization',
+        'access-control-max-age': '86400',
+        'access-control-allow-private-network': 'true',
       },
     })
   );
@@ -1721,6 +1723,8 @@ test('Slice 4 edge-router hardening: /assets absent-CSP fallback, redirect: manu
     'access-control-expose-headers',
     'access-control-allow-methods',
     'access-control-allow-headers',
+    'access-control-max-age',
+    'access-control-allow-private-network',
   ]) {
     assert.equal(corsRes.headers.get(h), null, `expected ${h} to be stripped`);
   }

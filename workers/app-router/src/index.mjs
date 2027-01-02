@@ -286,11 +286,11 @@ function withSecurityHeaders(headersInit, contentType, opts = {}) {
   headers.delete('content-security-policy');
   headers.delete('content-security-policy-report-only');
   if (opts.stripUpstreamCors) {
-    headers.delete('access-control-allow-origin');
-    headers.delete('access-control-allow-credentials');
-    headers.delete('access-control-expose-headers');
-    headers.delete('access-control-allow-methods');
-    headers.delete('access-control-allow-headers');
+    for (const key of [...headers.keys()]) {
+      if (key.toLowerCase().startsWith('access-control-')) {
+        headers.delete(key);
+      }
+    }
   }
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
