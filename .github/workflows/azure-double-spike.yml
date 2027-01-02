@@ -131,9 +131,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          AZURE_DOUBLE_TAG="v0.1.1-next.169"
-          AZURE_DOUBLE_ASSET="azure-double-0.1.1-next.169-x86_64-unknown-linux-musl.tar.gz"
-          AZURE_DOUBLE_SHA256="d1bdddf817798289ce035ccebd5084802dd2bd572e074af3ebe1054d80753545"
+          AZURE_DOUBLE_TAG="v0.2.0"
+          AZURE_DOUBLE_ASSET="azure-double-0.2.0-x86_64-unknown-linux-musl.tar.gz"
+          AZURE_DOUBLE_SHA256="8ca811cd258f70f22dbe184f177565d9558a28faacb0f23776cb0bf12af7cc7d"
           BASE_URL="https://github.com/Azure/double/releases/download/${AZURE_DOUBLE_TAG}"
 
           curl --fail --show-error --location --proto '=https' --tlsv1.2 --max-time 10 --retry 2 --retry-all-errors \
