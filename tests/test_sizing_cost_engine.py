@@ -376,9 +376,9 @@ class TestCanonicalAndBounds(unittest.TestCase):
         self.assertEqual(len(vis3), 2)
         self.assertIs(has_sup3, False)
 
-        # L3: non-finite (NaN, +Inf, -Inf) and negative userCount fail closed in both
-        # apply_k_anonymity_and_complementary_suppression and compute_plan_fingerprint.
-        for bad_count in (float("nan"), float("inf"), float("-inf"), -1, -5.5):
+        # L3: non-finite (NaN, +Inf, -Inf), negative, and out-of-range ints (e.g. 10**400)
+        # fail closed without OverflowError in both k-anonymity and compute_plan_fingerprint.
+        for bad_count in (float("nan"), float("inf"), float("-inf"), -1, -5.5, 2**53, 10**400):
             vis_bad, sup_bad = apply_k_anonymity_and_complementary_suppression(
                 [{"userCount": bad_count}, {"userCount": 25}, {"userCount": 40}], k=10
             )
@@ -1069,8 +1069,8 @@ class TestAutoscaleAndTco(unittest.TestCase):
         self.assertEqual(res_d2["models"]["ri1y"]["breakEvenUtilizationPct"], 51.98)
         self.assertIs(res_d2["models"]["ri1y"]["riTrapDetected"], False)
 
-        # Invalid ri_years raises PricingError.
-        for bad_term in (0, 2, 5):
+        # Invalid ri_years (including bool True/False since bool subclasses int) raises PricingError.
+        for bad_term in (0, 2, 5, True, False):
             with self.assertRaises(PricingError):
                 _ri_hourly_dec_from_total(1000.0, bad_term)
             with self.assertRaises(PricingError):

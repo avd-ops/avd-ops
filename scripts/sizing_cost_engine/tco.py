@@ -39,12 +39,9 @@ def _ri_hourly_dec_from_total(total_val: float | Decimal, term_years: int) -> De
     """Convert a 1Y/3Y Reservation upfront total into exact Decimal hourly rate."""
     if isinstance(total_val, bool):
         raise PricingError(f"Invalid reservation total: {total_val!r}")
-    if term_years == 1:
-        divisor = HOURS_PER_YEAR_RI
-    elif term_years == 3:
-        divisor = HOURS_PER_3YEAR_RI
-    else:
-        raise PricingError(f"Unsupported reservation term_years: {term_years}")
+    if isinstance(term_years, bool) or term_years not in (1, 3):
+        raise PricingError(f"Unsupported reservation term_years: {term_years!r}")
+    divisor = HOURS_PER_YEAR_RI if term_years == 1 else HOURS_PER_3YEAR_RI
     dec = total_val if isinstance(total_val, Decimal) else Decimal(str(total_val))
     if not dec.is_finite() or dec < 0:
         raise PricingError(f"Invalid reservation total: {total_val!r}")
@@ -128,8 +125,8 @@ def compute_five_models(
         *,
         ri_years: int | None = None,
     ) -> dict[str, Any]:
-        if ri_years is not None and ri_years not in (1, 3):
-            raise PricingError(f"Unsupported reservation term_years: {ri_years}")
+        if ri_years is not None and (isinstance(ri_years, bool) or ri_years not in (1, 3)):
+            raise PricingError(f"Unsupported reservation term_years: {ri_years!r}")
 
         if meter_key not in vm_spec:
             return {
