@@ -19,6 +19,8 @@ Interactive architecture intake breaks under free-form LLM prompts: answers drif
 
 Decisions [0061](https://avd-ops.dev/docs/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.html) and [0062](https://avd-ops.dev/docs/decisions/0062-deterministic-design-interrogation-engine.html) replace open-ended prompting with a zero-LLM Dynamic Constraint Satisfaction Problem (DCSP) solver over three scopes (`est-*`, `sub-*`, `hp-*`). In [`M02`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md), we formalize its proofs, check every witness offline with pure-stdlib Python, and reconcile the locked `T6` calibration sweep with live `scripts/interrogation/interrogate.py`.
 
+> **Update (January 2, 2027):** Merged [PR #637](https://github.com/avd-ops/avd-ops/pull/637) hardened `scripts/interrogation/interrogate.py`, `constraints.yaml`, and `pricing.py` against ADRs 0061, 0062, 0065, and 0074 and updated `M02` `paper.md` §7; the January 1 derivations below remain intact, and the post-hardening reconciliation is logged in Corrections and updates below.
+
 ## Plain-language abstract
 
 This note replaces free-form AI prompts with deterministic logic so identical AVD intake answers always produce the same checks, conflict explanations, and cost warnings.
@@ -99,7 +101,7 @@ Adding two hard rules between the frozen `T6` calibration simulator and `scripts
 | `40%` | `26.0` / `26.0` / `30.0` | `23.5` / `24.0` / `25.5` |
 | GAC deductions verified | `788 / 788` | `457 / 457` |
 
-Live `run_h64_sweep` (`ahbHourly`) reproduces Sweep 4B (`7` cells) identically and matches Sweep 4A (`42` cells, `30.8%–42.6%` savings at $f = 0.50$ and `66.9%–83.7%` at $f \le 0.10$ strictly against the all-personal fallback) on splits, all-personal totals, and savings percentages—with three exact `.xx5` cells differing by `$0.01/mo` in `splitMo` from binary64 rounding (`(100, 0.02)`, `(500, 0.02)`, `(1000, 0.15)`). Full implementation-vs-spec deltas—including single-variable vs. joint tuple replacement, `max_arity = 4` vs. ADR `0061`/`0062`'s `<= 3`, `aggregateRules` ceilings, `<10` cohort retention, waiver expiry/freshness gaps, and Provisioned v1 vs. v2 storage billing—are itemized in [`paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md).
+Live `run_h64_sweep` (`ahbHourly`) reproduces Sweep 4B (`7` cells) identically and matches Sweep 4A (`42` cells, `30.8%–42.6%` savings at $f = 0.50$ and `66.9%–83.7%` at $f \le 0.10$ strictly against the all-personal fallback) on splits, all-personal totals, and savings percentages—with three exact `.xx5` cells differing by `$0.01/mo` in `splitMo` from binary64 rounding (`(100, 0.02)`, `(500, 0.02)`, `(1000, 0.15)`). Following [PR #637](https://github.com/avd-ops/avd-ops/pull/637) (which resolved joint `<= 256` tuple repair, `SatBudgetExceededError` propagation to `incomplete`, Provisioned v2 SSD/HDD `aggregateRules` ceilings, `<10` complementary suppression, `ADR 0065` `designFingerprint`, fail-closed waiver/UTC freshness checks, and Provisioned v2 cost-guard billing), the remaining intentional scope boundaries (`max_arity = 4` via `scp-mobile-byod-mam` vs. ADR `0061`/`0062`'s `<= 3`, and `run_interrogation` `ahub_eligible_attested=False` vs. `run_h64_sweep` `True`) are itemized in [`paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md).
 
 ## Reproduce the checks
 
@@ -114,3 +116,9 @@ python3 scripts/math/build_math.py --check
 ```
 
 Next up in the series: **`M03`**, characterizing UX-bounded FinOps cost surfaces and AVD vs. Windows 365 duty-cycle crossover geometry (`T7`). Read the full paper in [`math/002-deterministic-design-interrogation-csp/paper.md`](https://github.com/avd-ops/avd-ops/blob/main/math/002-deterministic-design-interrogation-csp/paper.md) and browse the full roadmap in [`math/CONTENTS.md`](https://github.com/avd-ops/avd-ops/blob/main/math/CONTENTS.md).
+
+## Corrections and updates
+
+Material factual fixes and implementation reconciliations applied after initial publication are logged below.
+
+- **January 2, 2027 ([PR #637](https://github.com/avd-ops/avd-ops/pull/637)):** Reconciled the post-hardening delta summary after PR #637 updated `interrogate.py`, `constraints.yaml` (`10` `aggregateRules` covering Provisioned v2 SSD/HDD data/throughput and SSD uncached/cached metadata IOPS ceilings), and `pricing.py` (joint `<= 256` tuple repair, `UNKNOWN` propagation to `incomplete`, `<10` complementary suppression, `ADR 0065` `designFingerprint`, fail-closed waiver/UTC freshness checks, and `storage_tier` Provisioned v2 cost-guard billing), leaving `max_arity = 4` (`scp-mobile-byod-mam`) and the `ahub_eligible_attested` defaults as the remaining intentional scope boundaries in `paper.md` §7.
