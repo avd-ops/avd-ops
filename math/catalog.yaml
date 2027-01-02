@@ -36,14 +36,28 @@ entries:
     title: "Deterministic Design Interrogation as a Dynamic Constraint Satisfaction Problem"
     track: "foundational"
     domain: "constraint-satisfaction"
-    status: "planned"
-    verificationTier: "proof-sketch"
-    summary: "Formalizes AVD architecture intake (T6) as a zero-LLM dynamic CSP over finite domains, monotonic feasibility cuts, conflict-directed explanation sets, and deterministic convergence."
+    status: "published"
+    verificationTier: "verified-numeric"
+    summary: "Formalizes AVD architecture intake (T6) as a zero-LLM dynamic CSP with Kleene K3 monotonicity, uncapped GAC-vs-SAT separation & K3/capped-GAC incomparability witnesses, QuickXPlain/FastDiag priority repair, 1D Provisioned v1 fixed-floor cost subadditivity, and fail-closed governance contracts."
+    dir: "math/002-deterministic-design-interrogation-csp"
+    paper: "math/002-deterministic-design-interrogation-csp/paper.md"
+    verifier: "math/002-deterministic-design-interrogation-csp/verify.py"
+    leanDir: "math/002-deterministic-design-interrogation-csp/lean"
+    blogPost: "docs/blog/2027-01-01-math-of-avd-operations-design-interrogation-csp.md"
     linkedSpecs:
       - "docs/thesis/T6-deterministic-avd-design-interrogation.md"
+      - "docs/deterministic-design-interrogation-spec.md"
+      - "docs/knowledge/decisions/0061-scoped-design-analysis-methodology-and-constraint-engine.md"
       - "docs/knowledge/decisions/0062-deterministic-design-interrogation-engine.md"
+      - "docs/knowledge/decisions/0065-cross-repo-interrogation-integration.md"
+      - "docs/knowledge/decisions/0072-enhance-avd-design-engine-front-door.md"
     linkedCode:
       - "scripts/interrogation/interrogate.py"
+    publishedDate: "2027-01-01"
+    writtenBy:
+      - "Gemini"
+    reviewedBy:
+      - "Nick Prignano"
 
   - id: "M03"
     slug: "003-ux-bounded-finops-crossover-geometry"

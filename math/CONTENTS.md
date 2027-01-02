@@ -4,14 +4,14 @@
 
 Formal derivations, exact small-N statistics, deterministic constraint models, and open problems behind avd-ops. Companion blog series: [The Math of AVD Operations](https://avd-ops.dev/blog/).
 
-**Catalog summary:** 1 published · 5 planned · 6 total entries.
+**Catalog summary:** 2 published · 4 planned · 6 total entries.
 
 ## Foundational Notes
 
 | ID | Title | Status | Verification tier | Artifacts |
 |---|---|---|---|---|
 | `M01` | Small-N Exact Validation Math: Sign-Flip Inference, Holm Attainability, Censoring, and Three-State Logic | `published` | `verified-numeric` | [paper](001-small-n-exact-validation/paper.md) · [verify.py](001-small-n-exact-validation/verify.py) · [lean](001-small-n-exact-validation/lean/README.md) · [blog](../docs/blog/2027-01-01-math-of-avd-operations-small-n-validation.md) |
-| `M02` | Deterministic Design Interrogation as a Dynamic Constraint Satisfaction Problem | `planned` | `proof-sketch` | — |
+| `M02` | Deterministic Design Interrogation as a Dynamic Constraint Satisfaction Problem | `published` | `verified-numeric` | [paper](002-deterministic-design-interrogation-csp/paper.md) · [verify.py](002-deterministic-design-interrogation-csp/verify.py) · [lean](002-deterministic-design-interrogation-csp/lean/README.md) · [blog](../docs/blog/2027-01-01-math-of-avd-operations-design-interrogation-csp.md) |
 | `M03` | UX-Bounded FinOps and AVD vs. Windows 365 Crossover Geometry | `planned` | `proof-sketch` | — |
 | `M04` | Digital Twin Capacity Headroom and Small-Cohort Privacy Bounds | `planned` | `proof-sketch` | — |
 

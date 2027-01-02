@@ -57,6 +57,7 @@ Links to the companion specification and related decisions.
 <!-- more -->
 
 - Specification: [docs/deterministic-design-interrogation-spec.md](../../deterministic-design-interrogation-spec.md).
+- Formal math note (`M02`): [math/002-deterministic-design-interrogation-csp/paper.md](../../../math/002-deterministic-design-interrogation-csp/paper.md).
 - Extended decision: [0061](0061-scoped-design-analysis-methodology-and-constraint-engine.md).
 - Validation math & reproducibility: [0059](0059-formal-validation-mathematics-and-reproducibility.md).
 - Related decision: [0058](0058-dual-track-avd-design-and-research-framework.md).

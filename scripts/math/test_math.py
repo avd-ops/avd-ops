@@ -62,15 +62,19 @@ class MathCatalogTest(unittest.TestCase):
         self.assertTrue(any("lean" in e.lower() for e in errors), f"Expected lean error, got {errors}")
 
         # Planned entry claiming verified-numeric must fail (schema requires verifier; validator requires published).
+        planned_idx = next(
+            i for i, e in enumerate(self.catalog["entries"]) if e["status"] == "planned"
+        )
+        planned_slug = self.catalog["entries"][planned_idx]["slug"]
         planned_bad = copy.deepcopy(self.catalog)
-        planned_bad["entries"][1]["verificationTier"] = "verified-numeric"
+        planned_bad["entries"][planned_idx]["verificationTier"] = "verified-numeric"
         errors = build_math.validate_catalog(planned_bad)
         self.assertTrue(
             any("verifier" in e or "published" in e for e in errors),
             f"Expected verifier/status error, got {errors}",
         )
         planned_with_ver = copy.deepcopy(planned_bad)
-        planned_with_ver["entries"][1]["verifier"] = "math/002-deterministic-design-interrogation-csp/verify.py"
+        planned_with_ver["entries"][planned_idx]["verifier"] = f"math/{planned_slug}/verify.py"
         errors = build_math.validate_catalog(planned_with_ver)
         self.assertTrue(any("published" in e for e in errors), f"Expected tier/status error, got {errors}")
 
