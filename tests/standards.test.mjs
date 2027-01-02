@@ -28,10 +28,10 @@ const pages = ['standards', 'standards/methods', 'standards/sources'].flatMap((d
     .map((f) => `site/${d}/${f}`)
 );
 
-const EXPECTED_COMMIT = '890767b51d250f6e3a1bbf450beac95337852d7d';
+const EXPECTED_COMMIT = '16341d4f1a010c0da6c55f2f8a65df909c18c948';
 const EXPECTED_COUNTS = {
-  references: 352,
-  claims: 1305,
+  references: 361,
+  claims: 1328,
   observations: 59,
   gaps: 55,
   dimensions: 205,
@@ -40,7 +40,7 @@ const EXPECTED_COUNTS = {
   checks: 81,
   routes: 25,
   methods: 22,
-  totalAtlasItems: 1747,
+  totalAtlasItems: 1770,
 };
 
 const escHtml = (s) =>

@@ -12,7 +12,7 @@ series: "The Math of AVD Operations"
 seriesPart: "4"
 mathNote: "math/005-remote-display-protocol-physics-and-ux-math"
 mathStatus: "verified-numeric"
-standardsRefs: ["ref:avd-connection-latency", "ref:wvdconnectiongraphicsdata-table", "ref:wvdconnectionnetworkdata-table", "ref:graphics-encoding", "ref:rdp-shortpath", "gap:remote-protocols-scope"]
+standardsRefs: ["ref:avd-connection-latency", "ref:wvdconnectiongraphicsdata-table", "ref:wvdconnectionnetworkdata-table", "ref:graphics-encoding", "ref:rdp-shortpath", "ref:avd-hostpools-logs", "gap:remote-protocols-scope"]
 ---
 # The Math of AVD Operations, Part 4: Remote Display Protocol Physics and UX Perception
 
@@ -122,7 +122,7 @@ Microsoft Learn ([`connection-latency`](https://learn.microsoft.com/en-us/azure/
 
 $$\mathbb{E}[E \mid \text{logged}] - \mathbb{E}[E] = p_G(\mu_L - \mu_G) + p_U(\mu_L - \mu_U)$$
 
-When $p_U = 0$, $0 < p_G < 1$, and $\mu_L > \mu_G$, this simplifies to $p_G(\mu_L - \mu_G) > 0$. For an unsuppressed healthy session spending `85%` of intervals in `Good` (`60 ms`), `12%` in `Okay` (`180 ms`), and `3%` in `Bad` (`360 ms`), the true interval-scalar mean is **`83.40 ms`**, yet logged rows average **`216.00 ms`**—a **`2.59x` upward bias**, amplified further relative to the frame-level mean because `EndToEndDelayInMs` logs the worst frame per 2-minute window. Note also that `WVDConnectionNetworkData`, `WVDConnectionGraphicsDataPreview`, and `WVDMultiLinkAdd` are Analytics-tier-only with `Costs to export = Yes` for non-Log-Analytics Platform Logs exports, and `WVDConnectionGraphicsDataPreview` / `WVDMultiLinkAdd` lack ingestion-time DCR transforms (`microsoft-desktopvirtualization-hostpools-logs`). Use `WVDConnectionGraphicsDataPreview` for incident diagnosis, never as a baseline (`ref:avd-connection-latency#graphics-baseline-caveat`); the exact-`15 fps`, mixed-second, and worst-frame caveats are queued for a companion `avd-toolkit/standards/` PR (ADR 0087).
+When $p_U = 0$, $0 < p_G < 1$, and $\mu_L > \mu_G$, this simplifies to $p_G(\mu_L - \mu_G) > 0$. For an unsuppressed healthy session spending `85%` of intervals in `Good` (`60 ms`), `12%` in `Okay` (`180 ms`), and `3%` in `Bad` (`360 ms`), the true interval-scalar mean is **`83.40 ms`**, yet logged rows average **`216.00 ms`**—a **`2.59x` upward bias**, amplified further relative to the frame-level mean because `EndToEndDelayInMs` logs the worst frame per 2-minute window. Note also that `WVDConnectionNetworkData`, `WVDConnectionGraphicsDataPreview`, and `WVDMultiLinkAdd` are Analytics-tier-only with `Costs to export = Yes` for non-Log-Analytics Platform Logs exports, and `WVDConnectionGraphicsDataPreview` / `WVDMultiLinkAdd` lack ingestion-time DCR transforms (`microsoft-desktopvirtualization-hostpools-logs`). Use `WVDConnectionGraphicsDataPreview` for incident diagnosis, never as a baseline (`ref:avd-connection-latency#graphics-baseline-caveat`); the exact-`15 fps`, mixed-second, and worst-frame caveats are recorded in `ref:avd-connection-latency#classification-edge-gaps` and `ref:avd-connection-latency#worst-frame-delay-amplification` (`avd-ops/avd-toolkit#54`).
 
 ## Reproduce offline
 
